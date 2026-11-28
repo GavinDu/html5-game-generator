@@ -40,6 +40,8 @@ public actor PlayerLaunchCoordinator {
     private var currentStage: PlayerLaunchStage = .idle
     private var activeTask: Task<Void, Error>?
     private var activeLaunchID: UUID?
+    private var lifecycleRevision = UUID()
+    private var controlOperationID: UUID?
 
     public init(
         packageTransport: any GamePackageTransport,
@@ -62,6 +64,9 @@ public actor PlayerLaunchCoordinator {
         activeTask?.cancel()
         activeTask = nil
         activeLaunchID = launchID
+        lifecycleRevision = launchID
+        controlOperationID = nil
+        transition(to: .fetchingPackage, launchID: launchID)
         await runtime.stop()
         guard activeLaunchID == launchID else { throw PlayerFailure.cancelled }
 
@@ -70,7 +75,6 @@ public actor PlayerLaunchCoordinator {
         defer {
             if activeLaunchID == launchID {
                 activeTask = nil
-                activeLaunchID = nil
             }
         }
         try await task.value
@@ -80,38 +84,59 @@ public actor PlayerLaunchCoordinator {
     /// Returns false when paused/stopped or when the host has no input bridge.
     @discardableResult
     public func sendInput(_ event: PlayerInputEvent) async -> Bool {
-        guard currentStage == .running,
+        guard currentStage == .running, controlOperationID == nil,
+              let launchID = activeLaunchID,
               let inputHost = runtime as? any PlayerInputRuntimeHost else {
             return false
         }
+        let revision = lifecycleRevision
         await inputHost.sendInput(event)
-        return true
+        return lifecycleRevision == revision && activeLaunchID == launchID && currentStage == .running &&
+            controlOperationID == nil
     }
 
     public func pause() async {
-        guard currentStage == .running else { return }
+        guard currentStage == .running, controlOperationID == nil,
+              let launchID = activeLaunchID else { return }
+        let operation = UUID()
+        controlOperationID = operation
+        lifecycleRevision = operation
+        defer { if controlOperationID == operation { controlOperationID = nil } }
         await runtime.pause()
-        transition(to: .paused)
+        guard activeLaunchID == launchID, controlOperationID == operation,
+              currentStage == .running else { return }
+        transition(to: .paused, launchID: launchID)
     }
 
     public func resume() async throws {
-        guard currentStage == .paused else { return }
+        guard currentStage == .paused, controlOperationID == nil,
+              let launchID = activeLaunchID else { return }
+        let operation = UUID()
+        controlOperationID = operation
+        lifecycleRevision = operation
+        defer { if controlOperationID == operation { controlOperationID = nil } }
         try await runtime.resume()
-        transition(to: .running)
+        guard activeLaunchID == launchID, controlOperationID == operation,
+              currentStage == .paused else { throw PlayerFailure.cancelled }
+        transition(to: .running, launchID: launchID)
     }
 
     public func stop() async {
+        let revision = UUID()
+        lifecycleRevision = revision
         activeLaunchID = nil
+        controlOperationID = nil
         activeTask?.cancel()
         activeTask = nil
         await runtime.stop()
-        transition(to: .stopped)
+        guard lifecycleRevision == revision else { return }
+        publish(.stopped)
     }
 
     private func performLaunch(gameID: String, version: String?, launchID: UUID) async throws {
         do {
             try Task.checkCancellation()
-            transition(to: .fetchingPackage, launchID: launchID)
+            guard activeLaunchID == launchID else { throw PlayerFailure.cancelled }
             let bytes = try await packageTransport.fetchPackage(gameID: gameID, version: version)
             try Task.checkCancellation()
             transition(to: .validatingPackage, launchID: launchID)
@@ -142,7 +167,8 @@ public actor PlayerLaunchCoordinator {
             transition(to: .startingRuntime, launchID: launchID)
             try await runtime.start(package: package, assets: assets)
             try Task.checkCancellation()
-            transition(to: .running)
+            guard activeLaunchID == launchID else { throw PlayerFailure.cancelled }
+            transition(to: .running, launchID: launchID)
         } catch is CancellationError {
             transition(to: .failed(.cancelled), launchID: launchID)
             throw PlayerFailure.cancelled
@@ -158,8 +184,12 @@ public actor PlayerLaunchCoordinator {
         }
     }
 
-    private func transition(to stage: PlayerLaunchStage, launchID: UUID? = nil) {
-        if let launchID, activeLaunchID != launchID { return }
+    private func transition(to stage: PlayerLaunchStage, launchID: UUID) {
+        guard activeLaunchID == launchID else { return }
+        publish(stage)
+    }
+
+    private func publish(_ stage: PlayerLaunchStage) {
         currentStage = stage
         onStageChange(stage)
     }
