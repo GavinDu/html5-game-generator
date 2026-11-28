@@ -45,13 +45,17 @@ private actor StubRuntimeHost: PlayerInputRuntimeHost {
 /// Deterministic suspension barrier: arm before issuing an operation,
 /// observe entry, then release it after the competing lifecycle action.
 private actor GatedRuntimeHost: PlayerInputRuntimeHost {
-    enum Command: Equatable { case pause, resume, stop, input }
+    enum Command: Equatable { case start, pause, resume, stop, input }
     private var armed: Command?
     private var blocked: CheckedContinuation<Void, Never>?
     private var entryWaiter: CheckedContinuation<Void, Never>?
     private(set) var pauses = 0
+    private var failResumeAfterGate = false
 
-    func arm(_ command: Command) { armed = command }
+    func arm(_ command: Command, failResume: Bool = false) {
+        armed = command
+        failResumeAfterGate = failResume
+    }
     func waitForEntry() async {
         if blocked != nil { return }
         await withCheckedContinuation { entryWaiter = $0 }
@@ -70,9 +74,13 @@ private actor GatedRuntimeHost: PlayerInputRuntimeHost {
             entryWaiter = nil
         }
     }
-    func start(package: GamePackageEnvelope, assets: [String: Data]) async throws {}
+    func start(package: GamePackageEnvelope, assets: [String: Data]) async throws { await gate(.start) }
     func pause() async { pauses += 1; await gate(.pause) }
-    func resume() async throws { await gate(.resume) }
+    func resume() async throws {
+        let shouldFail = armed == .resume && failResumeAfterGate
+        await gate(.resume)
+        if shouldFail { throw PlayerFailure.network("fixture resume failure") }
+    }
     func stop() async { await gate(.stop) }
     func sendInput(_ event: PlayerInputEvent) async { await gate(.input) }
 }
@@ -310,6 +318,42 @@ final class PlayerLaunchCoordinatorTests: XCTestCase {
         await runtime.release()
         let admitted = await old.value
         XCTAssertFalse(admitted)
+        let stage = await coordinator.stage
+        XCTAssertEqual(stage, .running)
+    }
+
+    func testSuspendedStartCannotPublishIntoSuccessorLaunch() async throws {
+        let (package, assets) = fixturePackage()
+        let runtime = GatedRuntimeHost()
+        let coordinator = PlayerLaunchCoordinator(packageTransport: StubPackageTransport(data: package),
+            assetTransport: StubAssetTransport(responses: assets), runtime: runtime)
+        await runtime.arm(.start)
+        let old = Task { try await coordinator.launch(gameID: "game-123") }
+        await runtime.waitForEntry()
+        let starting = await coordinator.stage
+        XCTAssertEqual(starting, .startingRuntime)
+        try await coordinator.launch(gameID: "game-123")
+        await runtime.release()
+        do { try await old.value; XCTFail("superseded start succeeded") }
+        catch { XCTAssertEqual(error as? PlayerFailure, .cancelled) }
+        let stage = await coordinator.stage
+        XCTAssertEqual(stage, .running)
+    }
+
+    func testSuspendedResumeFailureCannotEscapeAsCurrentSessionError() async throws {
+        let (package, assets) = fixturePackage()
+        let runtime = GatedRuntimeHost()
+        let coordinator = PlayerLaunchCoordinator(packageTransport: StubPackageTransport(data: package),
+            assetTransport: StubAssetTransport(responses: assets), runtime: runtime)
+        try await coordinator.launch(gameID: "game-123")
+        await coordinator.pause()
+        await runtime.arm(.resume, failResume: true)
+        let old = Task { try await coordinator.resume() }
+        await runtime.waitForEntry()
+        try await coordinator.launch(gameID: "game-123")
+        await runtime.release()
+        do { try await old.value; XCTFail("superseded resume succeeded") }
+        catch { XCTAssertEqual(error as? PlayerFailure, .cancelled) }
         let stage = await coordinator.stage
         XCTAssertEqual(stage, .running)
     }
