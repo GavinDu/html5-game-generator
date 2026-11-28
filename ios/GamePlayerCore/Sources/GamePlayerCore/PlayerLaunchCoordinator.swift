@@ -66,6 +66,8 @@ public actor PlayerLaunchCoordinator {
         activeLaunchID = launchID
         lifecycleRevision = launchID
         controlOperationID = nil
+        // Enter the admitted launch phase before suspension so old controls
+        // cannot use the prior running stage while the host is retiring.
         transition(to: .fetchingPackage, launchID: launchID)
         await runtime.stop()
         guard activeLaunchID == launchID else { throw PlayerFailure.cancelled }
@@ -77,11 +79,19 @@ public actor PlayerLaunchCoordinator {
                 activeTask = nil
             }
         }
-        try await task.value
+        do {
+            try await task.value
+        } catch {
+            guard activeLaunchID == launchID else { throw PlayerFailure.cancelled }
+            throw error
+        }
+        guard activeLaunchID == launchID else { throw PlayerFailure.cancelled }
     }
 
     /// Sends semantic input only while the runtime is actively playing.
-    /// Returns false when paused/stopped or when the host has no input bridge.
+    /// Returns false when not admitted or when admission expires during
+    /// suspension. False does not prove that the host did not consume the
+    /// event; callers must not blindly replay it into a successor session.
     @discardableResult
     public func sendInput(_ event: PlayerInputEvent) async -> Bool {
         guard currentStage == .running, controlOperationID == nil,
@@ -115,7 +125,14 @@ public actor PlayerLaunchCoordinator {
         controlOperationID = operation
         lifecycleRevision = operation
         defer { if controlOperationID == operation { controlOperationID = nil } }
-        try await runtime.resume()
+        do {
+            try await runtime.resume()
+        } catch {
+            guard activeLaunchID == launchID, controlOperationID == operation else {
+                throw PlayerFailure.cancelled
+            }
+            throw error
+        }
         guard activeLaunchID == launchID, controlOperationID == operation,
               currentStage == .paused else { throw PlayerFailure.cancelled }
         transition(to: .running, launchID: launchID)
