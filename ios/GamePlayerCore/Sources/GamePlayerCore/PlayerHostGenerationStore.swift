@@ -19,7 +19,9 @@ actor PlayerHostGenerationStore<State: Sendable> {
     /// Reject delayed or duplicate acquisitions, even after retirement.
     /// Revoke previous authority before replacing state synchronously.
     func begin(sequence: UInt64, effect: @Sendable (inout State) -> Void) -> Generation? {
-        guard sequence > highWater else { return nil }
+        // The terminal sequence belongs exclusively to stop, even if a
+        // caller bypasses the coordinator allocator.
+        guard sequence > highWater, sequence < UInt64.max else { return nil }
         highWater = sequence
         let generation = authority.beginGeneration()
         effect(&state)

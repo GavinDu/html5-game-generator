@@ -40,20 +40,41 @@ final class PlayerHostGenerationStoreTests: XCTestCase {
         XCTAssertEqual(log, ["first", "second", "stop", "third"])
     }
 
-    func testZeroAndExhaustedSequenceCannotAcquire() async throws {
+    func testZeroAndTerminalSequenceCannotAcquire() async throws {
         let store = PlayerHostGenerationStore(state: 0)
         let zero = await store.begin(sequence: 0) { $0 += 100 }
-        let max = await store.begin(sequence: UInt64.max) { $0 += 1 }
-        let token = try XCTUnwrap(max)
-        let retired = await store.retire(token) { $0 += 1 }
+        let forbidden = await store.begin(sequence: UInt64.max) { $0 += 100 }
+        let last = await store.begin(sequence: UInt64.max - 1) { $0 += 1 }
+        let token = try XCTUnwrap(last)
+        let stopped = await store.fenceStop(sequence: UInt64.max) { $0 += 1 }
+        let late = await store.apply(token) { $0 += 100 }
         let wrapped = await store.begin(sequence: 1) { $0 += 100 }
-        let duplicate = await store.begin(sequence: UInt64.max) { $0 += 100 }
+        let duplicate = await store.fenceStop(sequence: UInt64.max) { $0 += 100 }
         let count = await store.inspect { $0 }
         XCTAssertNil(zero)
-        XCTAssertTrue(retired)
+        XCTAssertNil(forbidden)
+        XCTAssertTrue(stopped)
+        XCTAssertFalse(late)
         XCTAssertNil(wrapped)
-        XCTAssertNil(duplicate)
+        XCTAssertFalse(duplicate)
         XCTAssertEqual(count, 2)
+    }
+
+    func testAllocatorAndStoreShareTerminalFenceContract() async throws {
+        var allocator = PlayerHostCommandSequence(lastIssued: UInt64.max - 2)
+        let store = PlayerHostGenerationStore(state: [String]())
+        let launchSequence = try XCTUnwrap(allocator.reserveLaunch())
+        let generation = await store.begin(sequence: launchSequence) { $0.append("start") }
+        let token = try XCTUnwrap(generation)
+        XCTAssertNil(allocator.reserveLaunch())
+        let stopSequence = try XCTUnwrap(allocator.reserveStop())
+        let stopped = await store.fenceStop(sequence: stopSequence) { $0.append("stop") }
+        let rejected = await store.apply(token) { $0.append("stale input") }
+        let log = await store.inspect { $0 }
+        XCTAssertTrue(stopped)
+        XCTAssertFalse(rejected)
+        XCTAssertEqual(log, ["start", "stop"])
+        XCTAssertNil(allocator.reserveStop())
     }
 
     func testTokensCannotCrossStoreBoundaries() async throws {
