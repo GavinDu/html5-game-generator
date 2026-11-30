@@ -96,7 +96,7 @@ func validateGIFLZWImage(subblocks []byte, litWidth int, pixels uint64, paletteE
 // unbounded array of frame allocations. This second streaming pass is bounded
 // by the previously accepted 128 frames and 64M total decoded indexes.
 func gifLZWFrameBudget(data []byte) error {
-	if err := gifFrameMetadataBudget(data); err != nil {
+	if _, err := gifCompositedCanvasPixels(data); err != nil {
 		return err
 	}
 	cursor := 13
