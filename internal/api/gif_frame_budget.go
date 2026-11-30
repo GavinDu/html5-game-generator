@@ -23,6 +23,17 @@ func gifFrameMetadataBudget(data []byte) error {
 // gifFrameMetadataPixels returns the already bounded sum of *all* GIF frame
 // rectangles for the containing game package's aggregate decoded-pixel budget.
 func gifFrameMetadataPixels(data []byte) (uint64, error) {
+	return gifFrameBudgetPixels(data, false)
+}
+
+// gifCompositedCanvasPixels charges one full logical canvas for every image
+// frame, even when GIF compression stores only a small changed rectangle.
+// This is an admission estimate, not a measured decoder allocation.
+func gifCompositedCanvasPixels(data []byte) (uint64, error) {
+	return gifFrameBudgetPixels(data, true)
+}
+
+func gifFrameBudgetPixels(data []byte, composite bool) (uint64, error) {
 	if len(data) < 13 ||
 		(string(data[:6]) != "GIF87a" && string(data[:6]) != "GIF89a") {
 		return 0, fmt.Errorf("GIF header missing or truncated")
@@ -41,6 +52,10 @@ func gifFrameMetadataPixels(data []byte) (uint64, error) {
 		cursor += tableBytes
 	}
 
+	canvasPixels := uint64(canvasWidth) * uint64(canvasHeight)
+	if composite && (canvasWidth > maxRasterDimension || canvasHeight > maxRasterDimension || canvasPixels > maxRasterPixels) {
+		return 0, fmt.Errorf("GIF logical canvas exceeds raster admission bounds")
+	}
 	var decodedPixels uint64
 	frames := 0
 	for {
@@ -87,12 +102,16 @@ func gifFrameMetadataPixels(data []byte) (uint64, error) {
 			if framePixels > maxRasterPixels {
 				return 0, fmt.Errorf("GIF frame exceeds decoded pixel budget")
 			}
-			if frames >= maxGIFFrames ||
-				decodedPixels > maxGIFDecodedFramePixels-framePixels {
+			cost := framePixels
+			if composite {
+				cost = canvasPixels
+			}
+			if frames >= maxGIFFrames || cost > maxGIFDecodedFramePixels ||
+				decodedPixels > maxGIFDecodedFramePixels-cost {
 				return 0, fmt.Errorf("GIF animation exceeds frame or aggregate decoded pixel budget")
 			}
 			frames++
-			decodedPixels += framePixels
+			decodedPixels += cost
 			if packed&0x80 != 0 {
 				tableBytes := 3 * (1 << (int(packed&0x07) + 1))
 				if len(data)-cursor < tableBytes {
