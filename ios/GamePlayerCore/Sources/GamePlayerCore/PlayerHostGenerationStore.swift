@@ -12,6 +12,7 @@ actor PlayerHostGenerationStore<State: Sendable> {
     typealias Generation = PlayerHostEffectAuthority.Generation
     private var authority = PlayerHostEffectAuthority()
     private var highWater: UInt64 = 0
+    private var orderedCommands = PlayerHostOrderedCommandSequence()
     private var state: State
 
     init(state: State) { self.state = state }
@@ -24,6 +25,7 @@ actor PlayerHostGenerationStore<State: Sendable> {
         guard sequence > highWater, sequence < UInt64.max else { return nil }
         highWater = sequence
         let generation = authority.beginGeneration()
+        orderedCommands = PlayerHostOrderedCommandSequence()
         effect(&state)
         return generation
     }
@@ -33,6 +35,19 @@ actor PlayerHostGenerationStore<State: Sendable> {
         guard authority.current == generation else { return false }
         effect(&state)
         return true
+    }
+
+    /// Ordered semantic effects must use this boundary, not unsequenced apply.
+    /// This is admission, not a queue: gaps are explicit and never buffered,
+    /// and a past ordinal does not acknowledge an identical payload.
+    func applyOrdered(
+        _ generation: Generation, ordinal: UInt64,
+        effect: @Sendable (inout State) -> Void
+    ) -> PlayerHostOrderedCommandAdmission {
+        guard authority.current == generation else { return .staleOwner }
+        let decision = orderedCommands.admit(ordinal)
+        if decision == .applied { effect(&state) }
+        return decision
     }
 
     @discardableResult
