@@ -19,8 +19,8 @@ func encodeSparseCanvasGIF(t *testing.T, side, frames int) []byte {
 	palette := color.Palette{color.Black, color.White}
 	anim := &gif.GIF{
 		Config: image.Config{ColorModel: palette, Width: side, Height: side},
-		Image: make([]*image.Paletted, frames),
-		Delay: make([]int, frames),
+		Image:  make([]*image.Paletted, frames),
+		Delay:  make([]int, frames),
 	}
 	for i := range anim.Image {
 		anim.Image[i] = image.NewPaletted(image.Rect(1, 1, 2, 2), palette)
