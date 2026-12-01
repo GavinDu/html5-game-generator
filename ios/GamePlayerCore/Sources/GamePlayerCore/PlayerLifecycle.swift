@@ -201,7 +201,10 @@ public struct PlayerLifecycle: Sendable {
 
     public init() {}
 
-    public mutating func beginLoad() { state = .loading }
+    public mutating func beginLoad() {
+        activeGame = nil
+        state = .loading
+    }
 
     public mutating func packageReady(gameID: String, version: String) {
         activeGame = (gameID, version)
@@ -209,7 +212,7 @@ public struct PlayerLifecycle: Sendable {
     }
 
     public mutating func start() {
-        guard let game = activeGame else { return }
+        guard case .ready = state, let game = activeGame else { return }
         state = .playing(gameID: game.id, packageVersion: game.version)
     }
 
@@ -229,7 +232,10 @@ public struct PlayerLifecycle: Sendable {
         state = .playing(gameID: game.id, packageVersion: game.version)
     }
 
-    public mutating func fail(_ failure: PlayerFailure) { state = .failed(failure) }
+    public mutating func fail(_ failure: PlayerFailure) {
+        activeGame = nil
+        state = .failed(failure)
+    }
 
     public mutating func retry() {
         guard case .failed = state else { return }
@@ -238,7 +244,7 @@ public struct PlayerLifecycle: Sendable {
     }
 
     public mutating func complete() {
-        guard let game = activeGame else { return }
+        guard case .playing = state, let game = activeGame else { return }
         state = .completed(gameID: game.id, packageVersion: game.version)
     }
 
