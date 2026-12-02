@@ -45,6 +45,70 @@ final class PlayerLifecycleTests: XCTestCase {
         player.reset()
         XCTAssertEqual(player.state, .idle)
     }
+    func testReplacementLoadClearsPreviousGameAndRejectsStartOrCompletion() {
+        var player = PlayerLifecycle()
+        player.packageReady(gameID: "old", version: "v1")
+        player.start()
+        player.beginLoad()
+        XCTAssertNil(player.activeGame)
+        player.start()
+        player.complete()
+        player.pause(.user)
+        player.resume()
+        XCTAssertEqual(player.state, .loading)
+        player.packageReady(gameID: "new", version: "v2")
+        player.start()
+        XCTAssertEqual(player.state, .playing(gameID: "new", packageVersion: "v2"))
+    }
+
+    func testFailureRevokesPreviousGameUntilNewPackageReady() {
+        var player = PlayerLifecycle()
+        player.packageReady(gameID: "old", version: "v1")
+        player.start()
+        player.fail(.cancelled)
+        XCTAssertNil(player.activeGame)
+        player.start()
+        player.complete()
+        player.pause(.user)
+        player.resume()
+        XCTAssertEqual(player.state, .failed(.cancelled))
+        player.retry()
+        player.start()
+        XCTAssertEqual(player.state, .loading)
+    }
+
+    func testCompletionIsNotImplicitRestartAuthority() {
+        var player = PlayerLifecycle()
+        player.packageReady(gameID: "g", version: "v1")
+        player.start()
+        player.complete()
+        player.start()
+        player.pause(.user)
+        player.resume()
+        player.complete()
+        XCTAssertEqual(player.state, .completed(gameID: "g", packageVersion: "v1"))
+        XCTAssertEqual(player.activeGame?.id, "g")
+        player.beginLoad()
+        XCTAssertNil(player.activeGame)
+        XCTAssertEqual(player.state, .loading)
+    }
+
+    func testCompletionRequiresPlayingAndStartCannotBypassPause() {
+        var player = PlayerLifecycle()
+        player.complete()
+        XCTAssertEqual(player.state, .idle)
+        player.packageReady(gameID: "g", version: "v1")
+        player.complete()
+        XCTAssertEqual(player.state, .ready(gameID: "g", packageVersion: "v1"))
+        player.start()
+        player.pause(.user)
+        player.start()
+        player.complete()
+        XCTAssertEqual(player.state, .paused(gameID: "g", packageVersion: "v1", reason: .user))
+        player.resume()
+        player.complete()
+        XCTAssertEqual(player.state, .completed(gameID: "g", packageVersion: "v1"))
+    }
 }
 
 final class PlayerContractTests: XCTestCase {

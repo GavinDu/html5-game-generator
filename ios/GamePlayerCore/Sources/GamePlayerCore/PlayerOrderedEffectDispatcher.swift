@@ -27,17 +27,18 @@ actor PlayerOrderedEffectDispatcher<State: Sendable> {
     }
 
     /// Begin synchronously revokes local admission before the store hop.
+    /// Returns the opaque owner only for an admitted, still-current begin.
     /// A superseded result never installs a new local queue. The store
     /// separately fences out-of-order acquisitions at actual mutation.
-    func begin(effect: @escaping Effect) async -> Bool {
-        guard !Task.isCancelled, let next = sequence.reserveLaunch() else { return false }
+    func begin(effect: @escaping Effect) async -> Owner? {
+        guard !Task.isCancelled, let next = sequence.reserveLaunch() else { return nil }
         retireLocal()
         epoch = next
         let admitted = await store.begin(sequence: next, effect: effect)
-        guard epoch == next, let admitted else { return false }
+        guard epoch == next, let admitted else { return nil }
         owner = admitted
         queue = Queue()
-        return true
+        return admitted
     }
 
     /// True means this exact stop fence was accepted and remains current,
@@ -53,8 +54,11 @@ actor PlayerOrderedEffectDispatcher<State: Sendable> {
     /// A cancelled caller before admission is rejected. Once admitted, the
     /// command belongs to this generation, not the caller task; cancellation
     /// is not an acknowledgement or proof of nonexecution.
-    func submit(_ effect: @escaping Effect) async -> Result {
-        guard !Task.isCancelled, let owner, queue != nil else { return .unavailable }
+    /// The producer must capture its originating owner before suspension.
+    /// Never infer it from the current session at late admission.
+    func submit(owner expectedOwner: Owner, _ effect: @escaping Effect) async -> Result {
+        guard !Task.isCancelled, let owner, owner == expectedOwner,
+              queue != nil else { return .unavailable }
         let admittedEpoch = epoch
         return await withCheckedContinuation { continuation in
             guard let admission = queue?.enqueue(effect) else {
