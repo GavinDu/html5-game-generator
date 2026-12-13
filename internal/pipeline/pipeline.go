@@ -1,6 +1,8 @@
 // Package pipeline runs the async generation job: spec -> (user confirm) ->
-// art -> codegen -> validate -> publish. Stage implementations are stubs
-// with the real interfaces; each records latency/tokens/cost.
+// art -> codegen -> validate -> publish. ANALYZE and SPEC call a
+// creative.Analyzer/Specifier (a model provider, or the Stub); ART cuts
+// sprites out of the creator's drawing; CODEGEN compiles a mechanic kit to
+// Game IR. Every stage records latency/tokens/cost.
 package pipeline
 
 import (
@@ -16,11 +18,13 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"doodlequest/internal/creative"
 	"doodlequest/internal/expression"
 	"doodlequest/internal/gameir"
 	"doodlequest/internal/media"
 	"doodlequest/internal/model"
 	"doodlequest/internal/store"
+	"doodlequest/internal/validator"
 )
 
 // stageOrder is the full pipeline. Spec runs first and pauses for user
@@ -47,6 +51,9 @@ type BrowserGate func(ctx context.Context, gameID string, ir *gameir.Document) e
 
 type Runner struct {
 	store               store.Store
+	analyzer            creative.Analyzer
+	specifier           creative.Specifier
+	providerName        string
 	confirmMu           sync.Mutex // serializes confirmation check + running transition
 	browserGateMu       sync.RWMutex
 	browserGate         BrowserGate
@@ -80,7 +87,72 @@ func runBrowserGate(ctx context.Context, gate BrowserGate, gameID string, ir *ga
 	}
 }
 
-func NewRunner(st store.Store) *Runner { return &Runner{store: st} }
+func NewRunner(st store.Store) *Runner {
+	return &Runner{store: st, analyzer: creative.Stub{}, specifier: creative.Stub{}, providerName: "stub"}
+}
+
+// ConfigureCreative installs the model provider for ANALYZE and SPEC.
+// Call before serving; nil arguments keep the Stub.
+func (r *Runner) ConfigureCreative(name string, a creative.Analyzer, s creative.Specifier) {
+	if a != nil {
+		r.analyzer = a
+	}
+	if s != nil {
+		r.specifier = s
+	}
+	if name != "" {
+		r.providerName = name
+	}
+}
+
+// Provider names the configured creative provider ("stub" by default).
+func (r *Runner) Provider() string { return r.providerName }
+
+// MaxSpecRevisions bounds the generate -> validate -> revise loop.
+const MaxSpecRevisions = 2
+
+// SourceArtifact is where a game's downscaled source drawing is kept. It is
+// never declared in Game IR, so delivery endpoints cannot serve it.
+const SourceArtifact = "source/drawing.jpg"
+
+// AnalyzeImage runs ANALYZE on an uploaded image: decode (bounded),
+// downscale, and ask the analyzer for elements. It returns the downscaled
+// JPEG so the caller can keep it for ART. With no image, keywords become
+// elements (stub behaviour) and no model is called.
+func (r *Runner) AnalyzeImage(ctx context.Context, images []model.ImageInput, keywords []string) (*creative.Analysis, []byte, *model.LLMUsage, error) {
+	var dataURL string
+	for _, img := range images {
+		if img.DataURL != "" {
+			dataURL = img.DataURL
+			break
+		}
+	}
+	if dataURL == "" {
+		els, intent := creative.StubElements(keywords)
+		return &creative.Analysis{Elements: els, Intent: intent}, nil, &model.LLMUsage{Provider: "stub"}, nil
+	}
+	img, err := media.DecodeDataURL(dataURL)
+	if err != nil {
+		return nil, nil, nil, &InputError{err}
+	}
+	jpeg := media.EncodeJPEG(media.Downscale(img, media.SourceMaxEdge), 85)
+	a, usage, err := r.analyzer.Analyze(ctx, jpeg, keywords)
+	if err != nil {
+		return nil, nil, usage, err
+	}
+	if len(a.Elements) == 0 {
+		// The stub reads keywords only; an image with no keywords still
+		// needs a hero.
+		a.Elements, a.Intent = creative.StubElements(nil)
+	}
+	return a, jpeg, usage, nil
+}
+
+// InputError marks a creator-input problem (as opposed to a provider failure).
+type InputError struct{ Err error }
+
+func (e *InputError) Error() string { return e.Err.Error() }
+func (e *InputError) Unwrap() error { return e.Err }
 
 func newID() string {
 	var b [9]byte
@@ -107,41 +179,6 @@ func stageIdx(j *model.Job, n model.StageName) int {
 	return -1
 }
 
-// StubVisionAnalyze pretends to read the kid's drawing: keywords become
-// elements, and an intent is guessed from them. The real vision model
-// replaces this function; the contract (elements + intent) stays.
-func StubVisionAnalyze(images []model.ImageInput, keywords []string) ([]model.Element, string) {
-	kinds := []string{"character", "prop", "prop", "background"}
-	labels := keywords
-	if len(labels) == 0 {
-		labels = []string{"dragon", "castle"}
-	}
-	elements := make([]model.Element, 0, len(labels))
-	for i, l := range labels {
-		l = strings.ToLower(strings.TrimSpace(l))
-		if l == "" {
-			continue
-		}
-		kind := kinds[i%len(kinds)]
-		elements = append(elements, model.Element{
-			ID:          fmt.Sprintf("el_%d", i+1),
-			Label:       l,
-			Kind:        kind,
-			Description: fmt.Sprintf("a kid's drawing of a %s (vision stub)", l),
-		})
-	}
-	intent := fmt.Sprintf("A tap-to-collect game starring %s", joinLabels(elements))
-	return elements, intent
-}
-
-func joinLabels(els []model.Element) string {
-	ls := make([]string, len(els))
-	for i, e := range els {
-		ls[i] = e.Label
-	}
-	return strings.Join(ls, ", ")
-}
-
 // capTitle preserves the existing byte budget without cutting a UTF-8
 // character in half. Remix parents can have bilingual or emoji titles; raw
 // s[:n] produced invalid UTF-8 when the boundary landed inside a code point.
@@ -158,44 +195,6 @@ func capTitle(s string, n int) string {
 		cut--
 	}
 	return strings.TrimSpace(s[:cut])
-}
-
-// buildDesignDoc is the stub SPEC stage: elements + intent -> design doc.
-// The real SPEC LLM replaces this; output schema stays.
-func buildDesignDoc(elements []model.Element, intent string, keywords []string) *model.DesignDoc {
-	star := "dragon"
-	if len(elements) > 0 {
-		star = elements[0].Label
-	}
-	titleStar := strings.Title(star)
-	mood := "adventurous"
-	if len(keywords) > 0 {
-		for _, k := range keywords {
-			switch strings.ToLower(k) {
-			case "spooky", "scary", "ghost":
-				mood = "spooky"
-			case "calm", "sleepy", "bedtime":
-				mood = "calm"
-			}
-		}
-	}
-	return &model.DesignDoc{
-		Title:         fmt.Sprintf("%s's Big Day", titleStr(titleStar)),
-		Plot:          fmt.Sprintf("%s wakes up to find the sky raining stars. %s must catch 10 falling stars before bedtime!", titleStar, titleStar),
-		Mechanics:     "Tap to move your character left/right. Catch falling stars. First to 10 wins.",
-		Controls:      []string{"tap"},
-		WinCondition:  "Catch 10 stars",
-		LoseCondition: "None — endless until you win (kid-friendly)",
-		Elements:      elements,
-		MusicMood:     mood,
-	}
-}
-
-func titleStr(s string) string {
-	if s == "" {
-		return s
-	}
-	return strings.ToUpper(s[:1]) + s[1:]
 }
 
 // CreateAndStart creates the job and runs the SPEC stage, then pauses for
@@ -257,19 +256,24 @@ func (r *Runner) runSpec(jobID string, elements []model.Element, intent string, 
 		return
 	}
 	job.Status = model.JobRunning
-	r.runStage(job, model.StageSpec, func() error {
-		job.DesignDoc = buildDesignDoc(elements, intent, keywords)
+	r.runStageUsage(job, model.StageSpec, func(record func(*model.LLMUsage)) error {
 		if game, ok := r.store.GetGame(job.GameID); ok && game.ParentGameID != "" {
+			// A remix keeps its parent's canonical gameplay; no model call.
+			job.DesignDoc = creative.StubDesignDoc(elements, keywords)
 			parent, found := r.store.GetGame(game.ParentGameID)
 			if !found || parent.Manifest == nil {
 				return fmt.Errorf("remix parent %q is unavailable", game.ParentGameID)
 			}
 			applyRemixDesignDoc(job.DesignDoc, parent)
+			return nil
 		}
-		return nil
+		doc, err := r.specifyWithRevisions(job.GameID, creative.SpecRequest{Elements: elements, Intent: intent, Keywords: keywords}, record)
+		job.DesignDoc = doc
+		return err
 	})
 	if job.Status == model.JobFailed {
-		r.finishFailed(job, "spec stage failed")
+		// Keep the stage's actionable reason (e.g. the oracle's problems).
+		r.finishFailed(job, job.Error)
 		return
 	}
 	job.Status = model.JobAwaitingConfirm
@@ -317,9 +321,25 @@ func (r *Runner) runRemaining(jobID string) {
 		return
 	}
 	doc := job.DesignDoc
+	// Kit designs are re-checked after confirmation: a creator's edits must
+	// not reach CODEGEN as an uncompilable design.
+	if problems := DesignProblems(doc, job.GameID); len(problems) > 0 {
+		r.runStage(job, model.StageArt, func() error {
+			return fmt.Errorf("confirmed design is invalid: %s", strings.Join(problems, "; "))
+		})
+		r.stopOnStageFailure(job)
+		return
+	}
+	// cut records sprites cut out of the creator's own drawing.
+	cut := map[string]bool{}
 
-	// ART: polish sprites + music.
+	// ART: the creator's drawing first, procedural art as the fallback.
 	r.runStage(job, model.StageArt, func() error {
+		if child, ok := r.store.GetGame(job.GameID); ok && child.ParentGameID == "" {
+			r.renderPlannedArt(job.GameID, doc, cut)
+			r.store.PutArtifact(job.GameID, "audio/theme.wav", media.MusicWAV(doc.MusicMood), "audio/wav")
+			return nil
+		}
 		if child, ok := r.store.GetGame(job.GameID); ok && child.ParentGameID != "" {
 			parent, found := r.store.GetGame(child.ParentGameID)
 			if !found || parent.Manifest == nil {
@@ -385,6 +405,11 @@ func (r *Runner) runRemaining(jobID string) {
 			if err != nil {
 				return err
 			}
+		} else if doc.Kit != "" {
+			var err error
+			if canonicalIR, err = compileKit(doc, job.GameID, cut); err != nil {
+				return err
+			}
 		} else {
 			canonicalIR = buildGameIR(doc, job.GameID)
 		}
@@ -403,6 +428,13 @@ func (r *Runner) runRemaining(jobID string) {
 	r.runStage(job, model.StageValidate, func() error {
 		if err := gameir.Validate(canonicalIR); err != nil {
 			return fmt.Errorf("invalid generated Game IR: %w", err)
+		}
+		// Kit games must also pass every static experience check
+		// (slots, balance, failure model, ramp, milestones).
+		if doc.Kit != "" {
+			if problems := validator.ExperienceProblems(canonicalIR); len(problems) > 0 {
+				return fmt.Errorf("generated game failed experience checks: %s", strings.Join(problems, "; "))
+			}
 		}
 		// Static IR validation does not verify persisted artifact bytes.
 		// Fail the job before PUBLISH if a referenced hero, sound or other
@@ -466,30 +498,24 @@ func (r *Runner) runRemaining(jobID string) {
 			}
 		}
 		if !preserveParentAssets {
-			for i, el := range doc.Elements {
-				if i >= 4 {
-					break
+			plan := planArt(doc)
+			// Manifest order (hero, decorations, hazard, collectible) keeps
+			// the legacy el_1..el_4 + star listing unchanged.
+			ordered := append([]spriteRef{plan.Hero}, plan.Decorations...)
+			if plan.Hazard != nil {
+				ordered = append(ordered, *plan.Hazard)
+			}
+			ordered = append(ordered, plan.Collectible)
+			for _, ref := range ordered {
+				source := "generated"
+				switch {
+				case cut[ref.AssetID]:
+					source = "user_drawing"
+				case ref.Procedure == "star":
+					source = "procedural"
 				}
-				spriteID := fmt.Sprintf("el_%d", i+1)
-				// The stub renderer uses synthetic PNGs, not uploaded drawing pixels.
-				m.Assets.Sprites = append(m.Assets.Sprites, model.SpriteAsset{
-					ID:     spriteID,
-					Src:    "sprites/" + spriteID + ".png",
-					Source: "generated",
-					Label:  el.Label,
-				})
+				m.Assets.Sprites = append(m.Assets.Sprites, model.SpriteAsset{ID: ref.AssetID, Src: ref.URI, Source: source, Label: ref.Alt})
 			}
-			// Mirror CODEGEN's fallback asset in the bundle manifest so the
-			// player's image URI resolves even when the confirmed source
-			// questionnaire contained no identified elements.
-			if len(doc.Elements) == 0 {
-				m.Assets.Sprites = append(m.Assets.Sprites, model.SpriteAsset{
-					ID: "player", Src: "sprites/el_1.png", Source: "generated", Label: "friendly player",
-				})
-			}
-			m.Assets.Sprites = append(m.Assets.Sprites, model.SpriteAsset{
-				ID: "star", Src: "sprites/star.png", Source: "procedural", Label: "star",
-			})
 			m.Assets.Music = model.MusicAsset{Src: "audio/theme.wav", Mood: doc.MusicMood, Source: "library"}
 		}
 		m.Visibility = game.Visibility
@@ -537,6 +563,12 @@ func (r *Runner) finishFailed(job *model.Job, errMsg string) {
 }
 
 func (r *Runner) runStage(job *model.Job, name model.StageName, fn func() error) {
+	r.runStageUsage(job, name, func(func(*model.LLMUsage)) error { return fn() })
+}
+
+// runStageUsage runs one stage; fn reports each model call through record
+// so the stage carries real provider, token and cost totals.
+func (r *Runner) runStageUsage(job *model.Job, name model.StageName, fn func(record func(*model.LLMUsage)) error) {
 	i := stageIdx(job, name)
 	if i < 0 {
 		return
@@ -549,13 +581,24 @@ func (r *Runner) runStage(job *model.Job, name model.StageName, fn func() error)
 	job.UpdatedAt = now
 	r.store.UpdateJob(job)
 
+	st.TokensIn, st.TokensOut, st.CostUSD = 0, 0, 0
+	record := func(u *model.LLMUsage) {
+		if u == nil {
+			return
+		}
+		if u.Provider != "" && u.Provider != "stub" {
+			st.Provider = u.Provider + ":" + u.Model
+		}
+		st.TokensIn += u.TokensIn
+		st.TokensOut += u.TokensOut
+		st.CostUSD += u.CostUSD
+	}
 	start := time.Now()
-	err := fn()
+	err := fn(record)
 
 	end := time.Now()
 	st.EndedAt = &end
 	st.LatencyMs = end.Sub(start).Milliseconds()
-	st.TokensIn, st.TokensOut, st.CostUSD = 0, 0, 0 // stub: instrumented, zero cost
 	if err != nil {
 		st.Status = model.StageFailed
 		st.Error = err.Error()

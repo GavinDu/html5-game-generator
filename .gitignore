@@ -30,3 +30,8 @@
 /godot/*/assets/*.jpg
 /godot/*/web/
 /godot/*/web-export/
+
+# Local tool installs and runtime state written by tests/servers
+node_modules/
+/telemetry/
+/internal/*/telemetry/

@@ -1,6 +1,6 @@
 # Epic: Real Generation v1 — drawing/photo → playable game
 
-Status: **active, top priority** (opened 2026-12-13). Shared by `html5-game-generator` (owner) and `Hephaestus` (Create flow).
+Status: **active, top priority** (opened 2026-12-13). Phases 0–4 implemented 2026-12-13; the remaining exit criteria need a real drawing benchmark set, an Anthropic credential, and a device run (see "Remaining to close"). Shared by `html5-game-generator` (owner) and `Hephaestus` (Create flow).
 
 ## Why this is next
 
@@ -51,25 +51,47 @@ Key decision: **the LLM never writes raw Game IR in v1.** It fills a typed GameS
 - [x] Retire the unlinked standalone `ios/GamePlayerCore` package and its CI workflow (Runtime ADR question 3: **retire**; Hephaestus `PixiPlayer` is the single host lifecycle).
 - [x] Freeze policy below; READMEs reconciled with code.
 
-### Phase 1 — real analysis + spec
-- `Analyzer` and `Specifier` interfaces in `internal/pipeline`; stub implementations stay as the no-key/test default.
-- LLM adapter behind env config (provider key + model); structured output validated against a Go GameSpec schema; unknown fields fail closed.
-- Real tokens/cost/latency in `StageRecord`.
-- Exit: on the benchmark set, ≥90% of analyses produce a schema-valid GameSpec.
+### Phase 1 — real analysis + spec ✅
+- [x] `creative.Analyzer` / `creative.Specifier` contract (`internal/creative`); `Stub` stays the no-provider default.
+- [x] Claude adapter (`internal/llm`, official Go SDK): structured outputs (`output_config.format`) with element-ID enums built per request, `effort: medium`, server-side refusal fallback, refusal/truncation/invalid-JSON handled as errors.
+- [x] `Heuristic` provider: model-free blob detection + role assignment; offline baseline and benchmark control.
+- [x] Real tokens/cost/latency recorded on the ingest result and the SPEC stage (summed across revisions).
+- [ ] Exit: ≥90% schema-valid GameSpecs on the real benchmark set (needs credential + drawings).
 
-### Phase 2 — the creator's art
-- Element bounding boxes from ANALYZE → crop → background removal → bounded PNG (existing decode budgets apply).
-- Exit: generated games show sprites cut from the uploaded image; human check "looks like my drawing" on the benchmark set.
+### Phase 2 — the creator's art ✅
+- [x] Upload decoded with a pixel bound, downscaled to 1024px, kept privately (`source/drawing.jpg`, never declared in IR, never deliverable).
+- [x] `media.Cutout`: crop box → border-connected background flood-fill (enclosed highlights kept) → trim → ≤256px transparent PNG. Assets are recorded as `user_drawing`; any failed cutout falls back to procedural art.
+- [x] Server restores analysed boxes onto client-supplied elements by ID.
+- [ ] Exit: human "looks like my drawing" rating on the real benchmark set.
 
-### Phase 3 — mechanic-kit compiler
-- 3–4 kits covering the shipped inventory mechanics: **catcher** (Bobo, Penguin), **dodger/lane** (Escape), **fly-and-collect** (Ribbon), plus one **tap-puzzle**.
-- Each kit: slot schema, compiler, golden IR fixtures, negative fixtures, playtest bot pass.
-- `buildGameIR` template becomes the catcher kit.
+### Phase 3 — mechanic-kit compiler ✅ (2 kits)
+- [x] **catcher** and **dodger** kits (`internal/pipeline/kits.go`). Pacing is derived from the target so the platform balance model passes by construction; every target 5–30 for both kits passes structural validation and all experience checks (test).
+- [x] Legacy template stays for designs with no kit (stub provider, remixes). Known defect recorded by test: the legacy catcher fails the balance check (10 stars in ~9s vs a 90s session).
+- [ ] More kits (fly-and-collect, tap-puzzle) by creator demand.
 
-### Phase 4 — generate → validate → repair loop
-- Required playtest gate (`ConfigureBrowserGate(..., required=true)`) in the generation path.
-- Bounded repair: validator/playtest errors → SPEC retry, max N, then an actionable creator-facing failure.
-- iOS Create → Play verified end-to-end on a device.
+### Phase 4 — generate → validate → revise loop ✅ (static oracle)
+- [x] `DesignProblems` oracle: design validation + dry-run kit compile + `gameir.Validate` + `validator.ExperienceProblems`. SPEC revises with the problems up to 2 times, so the creator only confirms a design that compiles; the job fails with the actual reasons otherwise (previously overwritten by "spec stage failed").
+- [x] Creator edits are re-checked after confirmation; experience checks also gate VALIDATE for kit games.
+- [x] iOS contract fix: the app decoded elements as `{name, role}` while the backend sends `{id, label, kind}`, so every real ingest failed to decode. `Element` now mirrors the backend and round-trips boxes.
+- [x] `cmd/genbench`: runs drawings through the real pipeline, reports pass rate / latency / cost, exports passing games as inventory folders for the browser bot.
+- [ ] Browser playtest gate required in production generation (needs a deployed worker with browsers).
+- [ ] iOS Create → Play on a physical device.
+
+## How to run
+
+```sh
+# Offline baseline (no model): synthetic drawings built from shipped kid-drawn sprites
+go run ./cmd/genbench -synthetic -provider heuristic -export /tmp/geninv
+# Real model on real drawings
+DQ_LLM_MODEL=claude-opus-5-5 go run ./cmd/genbench -images ./drawings -provider anthropic -report report.json
+# Server: DQ_LLM_PROVIDER=anthropic|heuristic (unset = legacy stub); DQ_LLM_MODEL overrides the model.
+```
+
+## Remaining to close
+1. Collect ~30 real drawing photos (with consent) and run `genbench -provider anthropic`; record pass rate, median latency and cost here.
+2. Human rating of "looks like my drawing" on that set.
+3. Enable the browser playtest gate in the generation deployment.
+4. Device run of Create → Play (the iOS contract fix above has unit coverage but no device evidence yet).
 
 ## Epic exit criteria
 - ≥70% of a ~30-drawing benchmark set yields a game that passes the playtest gate without manual edits.

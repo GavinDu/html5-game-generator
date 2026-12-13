@@ -50,6 +50,10 @@ type IngestResult struct {
 	GuessedIntent string    `json:"guessed_intent"`
 	Keywords      []string  `json:"keywords"`
 	CreatedAt     time.Time `json:"created_at"`
+	// HasSource is true when the uploaded image was kept (downscaled) so
+	// ART can cut sprites out of it; Usage is the analysis model call.
+	HasSource bool      `json:"has_source,omitempty"`
+	Usage     *LLMUsage `json:"usage,omitempty"`
 }
 
 // DesignDoc is the structured game design the user confirms before codegen.
@@ -62,6 +66,28 @@ type DesignDoc struct {
 	LoseCondition string    `json:"lose_condition"`
 	Elements      []Element `json:"elements"`
 	MusicMood     string    `json:"music_mood"`
+
+	// Generation contract (Real Generation v1). Kit selects a mechanic kit
+	// compiled deterministically to Game IR; role fields reference Elements
+	// by ID. An empty Kit is the legacy catcher (first element is the hero,
+	// a procedural star is the collectible).
+	Kit              string `json:"kit,omitempty"`            // catcher | dodger
+	HeroID           string `json:"hero_id,omitempty"`        // element the player controls
+	CollectibleID    string `json:"collectible_id,omitempty"` // element to collect ("" = procedural)
+	CollectibleLabel string `json:"collectible_label,omitempty"`
+	HazardID         string `json:"hazard_id,omitempty"` // dodger: element to avoid ("" = procedural)
+	HazardLabel      string `json:"hazard_label,omitempty"`
+	Target           int    `json:"target,omitempty"` // pickups needed to win
+}
+
+// LLMUsage records one model call's provider, tokens, cost and latency.
+type LLMUsage struct {
+	Provider  string  `json:"provider"`
+	Model     string  `json:"model,omitempty"`
+	TokensIn  int     `json:"tokens_in"`
+	TokensOut int     `json:"tokens_out"`
+	CostUSD   float64 `json:"cost_usd"`
+	LatencyMs int64   `json:"latency_ms"`
 }
 
 type StageName string

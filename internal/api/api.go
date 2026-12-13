@@ -532,13 +532,33 @@ func (s *Server) handleIngest(w http.ResponseWriter, r *http.Request) {
 	if !decodeJSONLimit(w, r, &req, maxPhotoBodyBytes) {
 		return
 	}
-	elements, intent := pipeline.StubVisionAnalyze(req.Images, req.Keywords)
+	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Minute)
+	defer cancel()
+	analysis, sourceJPEG, usage, err := s.runner.AnalyzeImage(ctx, req.Images, req.Keywords)
+	if err != nil {
+		var inputErr *pipeline.InputError
+		if errors.As(err, &inputErr) {
+			writeErrorCode(w, http.StatusBadRequest, "invalid_image", err.Error())
+			return
+		}
+		log.Printf("ingest: analysis failed: %v", err)
+		writeErrorCode(w, http.StatusBadGateway, "analysis_failed",
+			"We couldn't read this drawing right now. Please try again.")
+		return
+	}
 	res := &model.IngestResult{
 		IngestID:      pipeline.NewID(),
-		Elements:      elements,
-		GuessedIntent: intent,
+		Elements:      analysis.Elements,
+		GuessedIntent: analysis.Intent,
 		Keywords:      req.Keywords,
 		CreatedAt:     time.Now(),
+		HasSource:     len(sourceJPEG) > 0,
+		Usage:         usage,
+	}
+	if res.HasSource {
+		// Kept privately under the ingest's own namespace; copied onto the
+		// game at create time so ART can cut sprites out of it.
+		s.store.PutArtifact(ingestNamespace(res.IngestID), pipeline.SourceArtifact, sourceJPEG, "image/jpeg")
 	}
 	s.store.CreateIngest(res)
 	writeJSON(w, http.StatusOK, res)
@@ -604,10 +624,16 @@ func (s *Server) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 			intent = parent.Intent
 		}
 	}
+	var sourceIngest string
 	if req.IngestID != "" {
 		if ing, ok := s.store.GetIngest(req.IngestID); ok {
 			if len(elements) == 0 {
 				elements = ing.Elements
+			} else {
+				elements = withIngestBoxes(elements, ing.Elements)
+			}
+			if ing.HasSource {
+				sourceIngest = ing.IngestID
 			}
 			if intent == "" {
 				intent = ing.GuessedIntent
@@ -636,6 +662,11 @@ func (s *Server) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 		UpdatedAt:          now,
 	}
 	s.store.CreateGame(game)
+	if sourceIngest != "" && req.ParentGameID == "" {
+		if data, ct, ok := s.store.GetArtifact(ingestNamespace(sourceIngest), pipeline.SourceArtifact); ok {
+			s.store.PutArtifact(game.ID, pipeline.SourceArtifact, data, ct)
+		}
+	}
 	job := s.runner.CreateAndStart(game, elements, intent, req.Keywords)
 	game.JobID = job.ID
 	s.store.UpdateGame(game)
@@ -1361,4 +1392,28 @@ func feedScore(g *model.Game, reactions map[string]int, engagement map[string]fl
 	fresh := 1 / (1 + age/24)
 	eng := float64(reactions[g.ID]) + engagement[g.ID]
 	return fresh + 0.03*eng
+}
+
+// ingestNamespace is the artifact owner key for an ingest's private source
+// image. It can never collide with a game ID (which has no colon) and no
+// delivery route resolves it.
+func ingestNamespace(ingestID string) string { return "ingest:" + ingestID }
+
+// withIngestBoxes restores analysed bounding boxes onto client-supplied
+// elements by ID; clients that do not round-trip boxes still get sprites
+// cut from the drawing. Client boxes are never trusted over the analysis.
+func withIngestBoxes(elements, analysed []model.Element) []model.Element {
+	boxes := map[string]*[4]float64{}
+	for _, e := range analysed {
+		if e.Box != nil {
+			box := *e.Box
+			boxes[e.ID] = &box
+		}
+	}
+	out := make([]model.Element, len(elements))
+	for i, e := range elements {
+		e.Box = boxes[e.ID]
+		out[i] = e
+	}
+	return out
 }

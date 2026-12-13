@@ -2,8 +2,8 @@
 
 Go backend for the AI game-generation platform: kids' drawings in,
 playable games out. Implements the API and async pipeline from
-`architecture-and-execution-plan.md`. Standard library only — no
-dependencies, so it builds anywhere (including Replit) with `go build`.
+`architecture-and-execution-plan.md`. Dependencies: `lib/pq` and the
+official Anthropic Go SDK; builds anywhere (including Replit) with `go build`.
 
 ## Layout
 
@@ -23,6 +23,10 @@ Game IR is the **only** gameplay artifact. GameShim JavaScript generation and th
 
 The backend exposes `POST /v1/game-ir/validate`, `GET /v1/games/{id}/game-ir`, `GET /v1/games/{id}/package` (package version 2.0), and `GET /v1/games/{id}/assets/{assetId}`.
 
+## Creative provider
+
+`DQ_LLM_PROVIDER` selects ANALYZE + SPEC: `anthropic` (Claude via the official Go SDK; `DQ_LLM_MODEL`, default `claude-opus-5-5`; credentials from `ANTHROPIC_API_KEY` or an `ant auth login` profile), `heuristic` (no model; drawn shapes found and cut out of the photo), or unset for the legacy stub template. `go run ./cmd/genbench` measures a provider end to end; see [`docs/EPIC_REAL_GENERATION_V1.md`](docs/EPIC_REAL_GENERATION_V1.md).
+
 ## Pipeline
 
 Every stage records latency, tokens, and cost (`StageRecord`) from day one —
@@ -30,9 +34,9 @@ currently all `provider: "stub"` with zero cost. Swap order for production:
 
 | Stage | Stub today | Real implementation |
 |---|---|---|
-| ingest (sync) | keywords → elements | vision model reads the drawing |
-| spec | template design doc | SPEC LLM (structured output) |
-| art | painted PNGs + synth WAV | style-preserving image edit; licensed music library |
+| ingest (sync) | keywords → elements | ✅ vision model reads the drawing (`internal/llm`) |
+| spec | template design doc | ✅ kit design via structured output + validate/revise loop |
+| art | painted PNGs + synth WAV | ✅ sprites cut from the creator's drawing; music still synthesized |
 | codegen | template Game IR (catcher) | LLM GameSpec → mechanic-kit compiler → Game IR |
 | validate | static checks | Playwright headless playtest + vision judge |
 | publish | in-memory manifest | object storage + CDN |

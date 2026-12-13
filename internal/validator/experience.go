@@ -401,3 +401,22 @@ func expMilestonesCheck(doc *gameir.Document) Check {
 	return mk(id, StatusPass, "milestones declared with visuals", fmt.Sprintf("%d milestones, %d visuals", len(exp.Milestones), len(exp.MilestoneVisuals)),
 		"progress is visible by construction", "game-ir.json", "")
 }
+
+// ExperienceProblems runs the IR-only experience checks against a
+// document and returns one line per failing check (evidence + suggested
+// fix). It is the static oracle of the generation loop: a design whose
+// compiled IR fails any of these checks is revised before a creator sees it.
+func ExperienceProblems(doc *gameir.Document) []string {
+	var out []string
+	for _, c := range experienceChecks(doc, gameir.Validate(doc)) {
+		if c.Status != StatusFail {
+			continue
+		}
+		line := c.CheckID + ": " + c.Evidence
+		if c.Suggestion != "" {
+			line += " (fix: " + c.Suggestion + ")"
+		}
+		out = append(out, line)
+	}
+	return out
+}
