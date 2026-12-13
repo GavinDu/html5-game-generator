@@ -66,7 +66,8 @@ Key decision: **the LLM never writes raw Game IR in v1.** It fills a typed GameS
 
 ### Phase 3 — mechanic-kit compiler ✅ (2 kits)
 - [x] **catcher** and **dodger** kits (`internal/pipeline/kits.go`). Pacing is derived from the target so the platform balance model passes by construction; every target 5–30 for both kits passes structural validation and all experience checks (test).
-- [x] Legacy template stays for designs with no kit (stub provider, remixes). Known defect recorded by test: the legacy catcher fails the balance check (10 stars in ~9s vs a 90s session).
+- [x] Kits use the shipped games' physics pattern (kinematic player, recycling dynamic sensor pickups/hazards). Browser playtests (probe.mjs) on 6 generated games: first reward ~4s on all; catcher wins reached.
+- [x] The no-provider stub now emits a catcher kit design, so the default path ships games that score and can be won (browser-verified). The legacy template remains only for remixes and old confirmed designs without a kit; it never registers a pickup (no physics block, so no contacts) and fails the balance check.
 - [ ] More kits (fly-and-collect, tap-puzzle) by creator demand.
 
 ### Phase 4 — generate → validate → revise loop ✅ (static oracle)

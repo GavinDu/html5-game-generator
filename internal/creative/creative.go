@@ -58,8 +58,17 @@ func (Stub) Analyze(_ context.Context, _ []byte, keywords []string) (*Analysis, 
 	return &Analysis{Elements: els, Intent: intent}, &model.LLMUsage{Provider: "stub"}, nil
 }
 
+// Specify returns the template story as a catcher kit design (the first
+// element is the hero, a procedural star is the collectible), so even the
+// no-provider path produces a game whose pickups actually collide.
 func (Stub) Specify(_ context.Context, req SpecRequest) (*model.DesignDoc, *model.LLMUsage, error) {
-	return StubDesignDoc(req.Elements, req.Keywords), &model.LLMUsage{Provider: "stub"}, nil
+	doc := StubDesignDoc(req.Elements, req.Keywords)
+	if len(req.Elements) > 0 {
+		doc.Kit, doc.HeroID, doc.CollectibleLabel, doc.Target = "catcher", req.Elements[0].ID, "star", 10
+		doc.Controls = []string{"drag", "tap"}
+		doc.Mechanics = "Drag your character left and right to catch falling stars."
+	}
+	return doc, &model.LLMUsage{Provider: "stub"}, nil
 }
 
 // StubElements: keywords become elements, and an intent is guessed.
