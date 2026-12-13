@@ -114,24 +114,46 @@ func (p artPlan) imageAsset(ref spriteRef, cut map[string]bool) gameir.Asset {
 	return gameir.Asset{ID: ref.AssetID, Kind: "image", URI: ref.URI, MIMEType: "image/png", Source: source, AltText: ref.Alt}
 }
 
-// kitPacing derives the pickup spawn interval and the session length from
-// the target so the platform balance model (expected win time within
-// 0.7-1.3x of the session target) holds by construction. Sessions aim
-// for ~40s: one short, complete play in the feed.
-func kitPacing(target int, catchRate float64) (intervalMs, sessionSec int, ramp []gameir.ExpRampStep) {
-	interval := clampF(40000*catchRate/float64(target), 700, 2500)
-	late := math.Round(interval * 0.85)
-	ramp = []gameir.ExpRampStep{
-		{At: 0, SpawnIntervalMs: int(interval), SpeedMul: 1},
-		{At: 0.6, SpawnIntervalMs: int(late), SpeedMul: 1.2},
-	}
-	mean := (interval + late) / 2
-	sessionSec = int(math.Round(float64(target) * mean / (1000 * catchRate)))
-	sessionSec = int(clampF(float64(sessionSec), 10, 1200))
-	return int(interval), sessionSec, ramp
+// Physics pattern (matches the shipped inventory games): the player is a
+// kinematic body; pickups and hazards are dynamic sensor bodies with zero
+// gravity and an initial fall velocity, marked recycle so they return to
+// the top when missed. Rapier reports no contacts between two kinematic
+// bodies, so entities without a physics block can never be collected.
+const (
+	worldH        = 844.0
+	pickupPool    = 4
+	pickupSpeed   = 150.0
+	hazardSpeed   = 175.0
+	kitCatchRate  = 0.5
+	groupPlayer   = 0
+	groupPickup   = 1
+	groupHazard   = 3
+	pickupSize    = 44.0
+	hazardSize    = 56.0
+	heroSize      = 80.0
+	pickupRespawn = -40.0
+)
+
+// kitSession is the session length the recycle balance model predicts for
+// target (expected win within 0.7-1.3x of the session target by
+// construction): pool N pickups each crossing the world in worldH/v seconds.
+func kitSession(target int) int {
+	fall := worldH / pickupSpeed
+	expected := float64(target) * fall / (kitCatchRate * pickupPool)
+	return int(clampF(math.Round(expected), 10, 1200))
 }
 
 func clampF(v, lo, hi float64) float64 { return math.Max(lo, math.Min(hi, v)) }
+
+func sensorBody(speed float64, member int) *gameir.Physics {
+	return &gameir.Physics{
+		Body: "dynamic", Shape: "ball", Sensor: true, GravityScale: floatPtr(0),
+		InitialVelocity: []float64{0, speed}, CanSleep: boolPtr(false), ActiveEvents: boolPtr(true),
+		CollisionGroups: &gameir.CollisionGroups{Memberships: []int{member}, Filter: []int{groupPlayer}},
+	}
+}
+
+func boolPtr(v bool) *bool { return &v }
 
 // compileKit compiles a kit design. cut lists asset IDs whose bytes were
 // cut out of the creator's drawing (recorded as user_drawing).
@@ -144,44 +166,53 @@ func compileKit(doc *model.DesignDoc, gameID string, cut map[string]bool) (*game
 		return nil, fmt.Errorf("hero_id %q does not match an element", doc.HeroID)
 	}
 	target := int(clampF(float64(doc.Target), 5, 30))
-	const catchRate = 0.7
-	interval, session, ramp := kitPacing(target, catchRate)
-	fallSpeed := 170.0
+	session := kitSession(target)
 	hero, pick := plan.Hero.AssetID, plan.Collectible.AssetID
 
 	assets := []gameir.Asset{plan.imageAsset(plan.Hero, cut), plan.imageAsset(plan.Collectible, cut)}
 	entities := []gameir.Entity{{
-		ID: hero, Kind: "player", AssetID: hero, Position: []float64{195, 700}, Size: []float64{80, 80},
-		Components: []string{"movement", "collider", "score"},
+		ID: hero, Kind: "player", AssetID: hero, Position: []float64{195, 720}, Size: []float64{heroSize, heroSize},
+		Components: []string{"movement", "collider", "score", "physics_body"},
+		Physics: &gameir.Physics{
+			Body: "kinematic_position", Shape: "ball", ActiveEvents: boolPtr(true),
+			CollisionGroups: &gameir.CollisionGroups{Memberships: []int{groupPlayer}, Filter: []int{groupPickup, groupHazard}},
+		},
 		Properties: map[string]any{"sourceLabel": plan.Hero.Alt},
 	}}
-	// Two pickups already falling make the first reward arrive within ~3s.
-	for i, pos := range [][]float64{{120, 260}, {270, 170}} {
-		entities = append(entities, gameir.Entity{
-			ID: fmt.Sprintf("%s-%d", pick, i+1), Kind: "pickup", AssetID: pick, Position: pos, Size: []float64{40, 40},
-			Components: []string{"collider", "collectible"}, Behavior: &gameir.Behavior{Type: "fall", Speed: &fallSpeed},
-		})
-	}
-	pickupTemplate := gameir.Entity{
-		ID: pick + "-template", Kind: "pickup", AssetID: pick, Position: []float64{195, 100}, Size: []float64{40, 40},
-		Components: []string{"collider", "collectible"}, Behavior: &gameir.Behavior{Type: "fall", Speed: &fallSpeed},
-	}
-	collect := []gameir.Action{{Type: "add_score", Value: 1}, {Type: "destroy_entity"}}
-	targetScore := float64(target)
 	rules := []gameir.Rule{
 		{ID: "start-theme", When: gameir.Condition{Event: "game_start"}, Actions: []gameir.Action{{Type: "play_sound", AssetID: "theme"}}},
-		{ID: "collect-1", When: gameir.Condition{Event: "collected", Source: hero, Target: pick + "-1"}, Actions: collect},
-		{ID: "collect-2", When: gameir.Condition{Event: "collected", Source: hero, Target: pick + "-2"}, Actions: collect},
-		{ID: "collect-spawned", When: gameir.Condition{Event: "collected", Source: hero, Target: pickupTemplate.ID}, Actions: collect},
-		{ID: "spawn-pickups", When: gameir.Condition{Event: "timer_elapsed", Value: floatPtr(float64(interval) / 1000)}, Actions: []gameir.Action{{Type: "spawn_entity", Target: pickupTemplate.ID}}},
-		{ID: "win", When: gameir.Condition{Event: "score_reached", Source: hero, Value: &targetScore}, Actions: []gameir.Action{{Type: "show_text", Value: "You did it!"}, {Type: "end_game", Value: true}}},
 	}
+	// A fixed pool of pickups staggered down the screen: the first one
+	// reaches the player within ~3s and density never grows.
+	for i := 0; i < pickupPool; i++ {
+		id := fmt.Sprintf("%s-%d", pick, i+1)
+		x := 60 + float64(i)*90
+		entities = append(entities, gameir.Entity{
+			ID: id, Kind: "pickup", AssetID: pick, Position: []float64{x, 260 - float64(i)*190},
+			Size: []float64{pickupSize, pickupSize}, Components: []string{"collider", "collectible", "physics_body"},
+			Physics: sensorBody(pickupSpeed, groupPickup), Properties: map[string]any{"recycle": true},
+		})
+		rules = append(rules, gameir.Rule{
+			ID: "collect-" + id, When: gameir.Condition{Event: "collected", Source: hero, Target: id},
+			Actions: []gameir.Action{
+				{Type: "add_score", Target: hero, Value: 1},
+				{Type: "teleport_entity", Target: id, Value: []any{x, pickupRespawn}},
+				{Type: "set_velocity", Target: id, Value: []any{0, pickupSpeed}},
+			},
+		})
+	}
+	targetScore := float64(target)
+	rules = append(rules, gameir.Rule{
+		ID: "win", When: gameir.Condition{Event: "score_reached", Source: hero, Value: &targetScore},
+		Actions: []gameir.Action{{Type: "show_text", Value: "You did it!"}, {Type: "end_game", Value: true}},
+	})
 
 	collectibleName := plan.Collectible.Alt
 	label := strings.TrimSpace(doc.WinCondition)
 	if label == "" || len(label) > 60 {
 		label = capTitle(fmt.Sprintf("Catch %d %s", target, collectibleName), 60)
 	}
+	ramp := []gameir.ExpRampStep{{At: 0, SpeedMul: 1}, {At: 0.6, SpeedMul: 1.15}, {At: 0.85, SpeedMul: 1.3}}
 	exp := &gameir.Experience{
 		Archetype:        "catcher",
 		Controls:         gameir.ExpControls{Scheme: "drag_x", Hint: capTitle("Drag to move "+plan.Hero.Alt, 80)},
@@ -189,30 +220,33 @@ func compileKit(doc *model.DesignDoc, gameID string, cut map[string]bool) (*game
 		HUD:              gameir.ExpHUD{Left: "objective_progress", Right: "score"},
 		Start:            gameir.ExpStart{Mode: "tap_to_start"},
 		Failure:          gameir.ExpFailure{Mode: "gentle"},
-		Pacing:           gameir.ExpPacing{TargetSessionSec: session, FirstRewardWithinSec: 3, ExpectedCatchRate: catchRate, Ramp: ramp},
+		Pacing:           gameir.ExpPacing{TargetSessionSec: session, FirstRewardWithinSec: 5, ExpectedCatchRate: kitCatchRate, Ramp: ramp},
 		Milestones:       []float64{0.25, 0.5, 0.75, 1},
 		MilestoneVisuals: map[string]string{"0.25": pick, "0.5": pick, "0.75": pick, "1": hero},
 		Result:           gameir.ExpResult{Win: gameir.ExpResultSide{Title: "You did it!"}},
 		Leaderboard:      gameir.ExpLeaderboard{Metric: "score", Order: "desc"},
 		Feedback:         gameir.ExpFeedback{Juice: "standard"},
 	}
-	tags := []string{"generated", "kit:" + doc.Kit}
+	caps := []string{"shell.v1", "audio", "physics.bodies", "physics.colliders"}
 
 	if doc.Kit == "dodger" {
 		hz := plan.Hazard
 		assets = append(assets, plan.imageAsset(*hz, cut))
-		hazardSpeed := 190.0
-		// A fixed set of falling hazards recycles to new columns when it
-		// leaves the screen: constant density, never an unbounded stream.
-		for i, pos := range [][]float64{{80, -120}, {300, -420}, {190, -720}} {
+		for i, pos := range [][]float64{{300, -120}, {90, -420}, {200, -700}} {
 			id := fmt.Sprintf("%s-hazard-%d", hz.AssetID, i+1)
 			entities = append(entities, gameir.Entity{
-				ID: id, Kind: "obstacle", AssetID: hz.AssetID, Position: pos, Size: []float64{56, 56},
-				Components: []string{"collider"}, Behavior: &gameir.Behavior{Type: "fall", Speed: &hazardSpeed},
+				ID: id, Kind: "obstacle", AssetID: hz.AssetID, Position: pos, Size: []float64{hazardSize, hazardSize},
+				Components: []string{"collider", "physics_body"},
+				Physics:    sensorBody(hazardSpeed, groupHazard), Properties: map[string]any{"recycle": true},
 			})
 			rules = append(rules, gameir.Rule{
-				ID: fmt.Sprintf("hit-%d", i+1), When: gameir.Condition{Event: "collision", Source: hero, Target: id},
-				Actions: []gameir.Action{{Type: "change_health", Value: -1}, {Type: "show_text", Value: "Ouch!"}},
+				ID: "hit-" + id, When: gameir.Condition{Event: "collision", Source: hero, Target: id},
+				Actions: []gameir.Action{
+					{Type: "change_health", Value: -1},
+					{Type: "show_text", Value: "Ouch!"},
+					{Type: "teleport_entity", Target: id, Value: []any{pos[0], -80}},
+					{Type: "set_velocity", Target: id, Value: []any{0, hazardSpeed}},
+				},
 			})
 		}
 		exp.Archetype = "dodger"
@@ -225,7 +259,7 @@ func compileKit(doc *model.DesignDoc, gameID string, cut map[string]bool) (*game
 		assets = append(assets, plan.imageAsset(d, cut))
 		entities = append(entities, gameir.Entity{
 			ID: d.AssetID, Kind: "decoration", AssetID: d.AssetID,
-			Position: []float64{float64(45 + i*300), 800}, Size: []float64{56, 56},
+			Position: []float64{float64(40 + i*310), 808}, Size: []float64{52, 52},
 			Properties: map[string]any{"sourceLabel": d.Alt},
 		})
 	}
@@ -233,16 +267,16 @@ func compileKit(doc *model.DesignDoc, gameID string, cut map[string]bool) (*game
 
 	return &gameir.Document{
 		IRVersion:    gameir.Version12,
-		Capabilities: []string{"shell.v1", "audio"},
+		Capabilities: caps,
 		Game: gameir.Game{
 			ID: gameID, Title: doc.Title, Description: doc.Plot,
 			EntryScene: "main", Orientation: "portrait", SessionTargetSeconds: session, Audience: "family",
 		},
 		Assets:        assets,
-		Scenes:        []gameir.Scene{{ID: "main", Entities: entities, Templates: []gameir.Entity{pickupTemplate}}},
+		Scenes:        []gameir.Scene{{ID: "main", WorldSize: []float64{390, worldH}, Entities: entities}},
 		InputBindings: []gameir.InputBinding{{Action: "move", Input: "drag"}, {Action: "move", Input: "tap"}},
 		Rules:         rules,
 		Experience:    exp,
-		Metadata:      gameir.Metadata{Tags: tags},
+		Metadata:      gameir.Metadata{Tags: []string{"generated", "kit:" + doc.Kit}},
 	}, nil
 }

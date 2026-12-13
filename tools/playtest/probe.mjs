@@ -710,7 +710,12 @@ async function main() {
   }
   const engine = browserName === 'webkit' ? webkit : chromium;
   // Optional Obscura/CDP execution backend; default is local Playwright.
-  const browser = obscuraCDP ? await chromium.connectOverCDP(obscuraCDP) : await engine.launch();
+  // PLAYTEST_CHROME_CHANNEL=chrome runs Chromium checks on the locally
+  // installed Google Chrome (local runs only; CI keeps the pinned build,
+  // so a local result on another Chrome version is not CI evidence).
+  const channel = browserName === 'chromium' ? (process.env.PLAYTEST_CHROME_CHANNEL || '') : '';
+  const browser = obscuraCDP ? await chromium.connectOverCDP(obscuraCDP)
+    : await engine.launch(channel ? { channel } : {});
   try {
     const gameIds = gameIdsArg.length ? gameIdsArg : await feedGames();
     const games = [];

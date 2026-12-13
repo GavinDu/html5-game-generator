@@ -68,6 +68,7 @@ func main() {
 	provider := flag.String("provider", "heuristic", "stub | heuristic | anthropic")
 	export := flag.String("export", "", "write passing games as inventory folders here")
 	reportPath := flag.String("report", "", "write the JSON report here")
+	exportFailed := flag.Bool("export-failed", false, "also export published games that failed the bench (e.g. legacy stub designs) for diagnosis")
 	flag.Parse()
 
 	var inputs []input
@@ -104,9 +105,9 @@ func main() {
 	var results []result
 	for _, in := range inputs {
 		r := runOne(st, runner, in)
-		if r.Pass && *export != "" {
+		if (r.Pass || (*exportFailed && r.GameID != "")) && *export != "" {
 			dir, err := exportGame(st, r.GameID, *export)
-			if err != nil {
+			if err != nil && r.Pass {
 				r.Pass, r.Error = false, "export: "+err.Error()
 			}
 			r.ExportDir = dir
