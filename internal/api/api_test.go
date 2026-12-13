@@ -185,7 +185,6 @@ func TestFullPipeline(t *testing.T) {
 	bundleBase := "/v1/games/" + created.Game.ID + "/bundle"
 	for _, p := range []string{
 		bundleBase + "/" + manifest.Entry,
-		bundleBase + "/game.js", // transitional HTML5 oracle
 		bundleBase + "/" + manifest.Assets.Music.Src,
 	} {
 		rec = do(t, srv, "GET", p, nil, "parent-1")
@@ -195,6 +194,10 @@ func TestFullPipeline(t *testing.T) {
 		if got := rec.Header().Get("Cache-Control"); got != "private, no-store" {
 			t.Fatalf("artifact %s cache policy = %q", p, got)
 		}
+	}
+	// GameShim JavaScript is no longer generated or served.
+	if rec = do(t, srv, "GET", bundleBase+"/game.js", nil, "parent-1"); rec.Code == 200 {
+		t.Fatalf("GameShim game.js is still served: %d", rec.Code)
 	}
 	// Every sprite URL exactly as the manifest declares it must be fetchable.
 	for _, sp := range manifest.Assets.Sprites {

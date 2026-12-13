@@ -62,7 +62,7 @@ func TestDeliveryRespectsSharingAndModeration(t *testing.T) {
 	seedReadyGame(st, "g-public")
 	seedReadyGame(st, "g-private")
 	mutate("g-private", func(g *model.Game) { g.Visibility = model.VisibilityPrivate })
-	st.PutArtifact("g-private", "game.js", []byte("private-js"), "text/javascript")
+	st.PutArtifact("g-private", "game-ir.json", []byte("{}"), "application/json")
 	seedReadyGame(st, "g-quar")
 	mutate("g-quar", func(g *model.Game) { g.Quarantined = true })
 	seedReadyGame(st, "g-rejected")
@@ -95,12 +95,12 @@ func TestDeliveryRespectsSharingAndModeration(t *testing.T) {
 			t.Errorf("%s/owner: %d, want 200", id, c)
 		}
 	}
-	// Transitional GameShim endpoints must obey the same visibility gate as
-	// the canonical package API; otherwise a private game remains playable
-	// through the legacy bundle URL.
+	// Bundle endpoints must obey the same visibility gate as the canonical
+	// package API; otherwise a private game remains readable through a
+	// bundle URL.
 	for _, path := range []string{
 		"/v1/games/g-private/bundle",
-		"/v1/games/g-private/bundle/game.js",
+		"/v1/games/g-private/bundle/game-ir.json",
 	} {
 		if c := getAs(t, srv, path, "stranger").Code; c != http.StatusNotFound {
 			t.Errorf("legacy delivery %s/stranger: %d, want 404", path, c)

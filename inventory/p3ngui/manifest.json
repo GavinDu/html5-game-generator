@@ -5,8 +5,8 @@
   "intent": "Guide a cheerful penguin to catch floating hearts and relight the six colors of the winter aurora.",
   "visibility": "public",
   "version": 6,
-  "shim": "gameshim/v1",
-  "entry": "game.js",
+  "shim": "gameir/v1.2",
+  "entry": "game-ir.json",
   "controls": [
     "tap"
   ],

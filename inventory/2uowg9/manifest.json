@@ -34,7 +34,7 @@
       "label": "escape route"
     }
   ],
-  "entry": "game.js",
+  "entry": "game-ir.json",
   "game_id": "escape-from-injection",
   "intent": "Dodge the syringes and outrun the chaser as long as you can — escape further and further until you are finally caught",
   "music": {
@@ -43,7 +43,7 @@
     "src": "audio/theme.wav"
   },
   "owner": "doodlequest",
-  "shim": "gameshim/v1",
+  "shim": "gameir/v1.2",
   "sprites": [
     {
       "file": "assets/blob.png.b64",

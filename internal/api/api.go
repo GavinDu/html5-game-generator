@@ -218,7 +218,6 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("PUT /v1/games/{id}/preview", s.handleSetPreviewMetadata)
 	mux.HandleFunc("POST /v1/games/{id}/confirm", s.handleConfirm)
 	mux.HandleFunc("GET /v1/games/{id}/bundle", s.handleGetBundle)
-	mux.HandleFunc("GET /v1/games/{id}/bundle/game.js", s.handleGameJS)
 	mux.HandleFunc("GET /v1/games/{id}/bundle/game-ir.json", s.handleGameIRArtifact)
 	mux.HandleFunc("GET /v1/games/{id}/bundle/sprites/{sprite}", s.handleSprite)
 	mux.HandleFunc("GET /v1/games/{id}/bundle/audio/theme.wav", s.handleMusic)
@@ -397,8 +396,8 @@ func (s *Server) handleRoot(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/player", http.StatusFound)
 }
 
-// GET /player — the web player: lists public games, runs any bundle
-// through the GameShim v1 runtime.
+// GET /player — the web player: lists public games and runs their
+// canonical Game IR through the PixiJS + Rapier runtime.
 func (s *Server) handlePlayer(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
@@ -699,8 +698,8 @@ func (s *Server) handleGetBundle(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	// GameShim is transitional. Never let shared caches retain its bytes
-	// across visibility or moderation changes.
+	// Bundle manifests carry no immutable version URL. Never let shared
+	// caches retain them across visibility or moderation changes.
 	w.Header().Set("Cache-Control", "private, no-store")
 	if game.Manifest == nil {
 		writeErr(w, http.StatusConflict, "bundle not published yet")
@@ -724,10 +723,6 @@ func (s *Server) serveArtifact(w http.ResponseWriter, r *http.Request, name stri
 	w.Header().Set("Content-Type", ct)
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(data)
-}
-
-func (s *Server) handleGameJS(w http.ResponseWriter, r *http.Request) {
-	s.serveArtifact(w, r, "game.js")
 }
 
 func (s *Server) handleGameIRArtifact(w http.ResponseWriter, r *http.Request) {

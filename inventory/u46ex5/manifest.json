@@ -46,7 +46,7 @@
    "label": "rainbow shard"
   }
  ],
- "entry": "game.js",
+ "entry": "game-ir.json",
  "game_id": "sample-ribbon-sky",
  "intent": "Fly into the dark sky-holes so the ribbons stitch them shut; bonk wind demons with the golden staff",
  "music": {
@@ -55,7 +55,7 @@
   "src": "audio/theme.wav"
  },
  "owner": "doodlequest",
- "shim": "gameshim/v1",
+ "shim": "gameir/v1.2",
  "sprites": [
   {
    "file": "assets/bg.jpg.b64",

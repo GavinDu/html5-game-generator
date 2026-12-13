@@ -20,7 +20,6 @@ import (
 	"doodlequest/internal/gameir"
 	"doodlequest/internal/media"
 	"doodlequest/internal/model"
-	"doodlequest/internal/shim"
 	"doodlequest/internal/store"
 )
 
@@ -371,9 +370,8 @@ func (r *Runner) runRemaining(jobID string) {
 		return
 	}
 
-	// CODEGEN: produce the canonical declarative Game IR. The GameShim output
-	// is retained only as a temporary HTML5 test oracle during migration.
-	var gameJS string
+	// CODEGEN: produce the canonical declarative Game IR. Game IR is the only
+	// generated gameplay artifact; GameShim JavaScript was removed.
 	var canonicalIR *gameir.Document
 	r.runStage(job, model.StageCodegen, func() error {
 		child, _ := r.store.GetGame(job.GameID)
@@ -395,16 +393,13 @@ func (r *Runner) runRemaining(jobID string) {
 			return fmt.Errorf("encode Game IR: %w", err)
 		}
 		r.store.PutArtifact(job.GameID, "game-ir.json", data, "application/json")
-		gameJS = shim.BuildGameJS(doc, "el_1")
-		r.store.PutArtifact(job.GameID, "game.js", []byte(gameJS), "application/javascript")
 		return nil
 	})
 	if r.stopOnStageFailure(job) {
 		return
 	}
 
-	// VALIDATE: semantic Game IR validation is authoritative; the legacy
-	// static check only keeps the temporary HTML5 oracle safe during migration.
+	// VALIDATE: semantic Game IR validation is authoritative.
 	r.runStage(job, model.StageValidate, func() error {
 		if err := gameir.Validate(canonicalIR); err != nil {
 			return fmt.Errorf("invalid generated Game IR: %w", err)
@@ -420,9 +415,6 @@ func (r *Runner) runRemaining(jobID string) {
 			if err := expression.ValidateAgainstGameIR(game.PlayableExpression, canonicalIR); err != nil {
 				return fmt.Errorf("playable expression does not match generated Game IR: %w", err)
 			}
-		}
-		if err := staticChecks(gameJS); err != nil {
-			return fmt.Errorf("temporary HTML5 reference failed static checks: %w", err)
 		}
 		// A required browser gate must execute on the canonical IR BEFORE any
 		// manifest/ready state exists. Inconclusive or missing evidence fails
@@ -601,23 +593,6 @@ func validateGeneratedAssets(st store.Store, gameID string, ir *gameir.Document)
 				return fmt.Errorf("asset %q (%s) SHA-256 mismatch", asset.ID, asset.URI)
 			}
 		}
-	}
-	return nil
-}
-
-// staticChecks enforces the shim hard rules that don't need a browser:
-// no network, no eval, Shim.end reachable.
-func staticChecks(gameJS string) error {
-	if gameJS == "" {
-		return fmt.Errorf("empty game.js")
-	}
-	for _, banned := range []string{"fetch(", "XMLHttpRequest", "eval(", "import("} {
-		if strings.Contains(gameJS, banned) {
-			return fmt.Errorf("banned construct %q in game.js", banned)
-		}
-	}
-	if !strings.Contains(gameJS, "Shim.end(") {
-		return fmt.Errorf("game.js never calls Shim.end")
 	}
 	return nil
 }

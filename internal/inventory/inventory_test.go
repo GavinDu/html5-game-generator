@@ -30,7 +30,7 @@ func writeGame(t *testing.T, root, dir, manifest string, files map[string]string
 const testManifest = `{
   "game_id": "test-game", "title": "Test", "owner": "tester",
   "intent": "testing", "visibility": "public", "version": 1,
-  "shim": "gameshim/v1", "entry": "game.js", "controls": ["tap"],
+  "shim": "gameir/v1.2", "entry": "game-ir.json", "controls": ["tap"],
   "elements": [{"id":"el_1","label":"x","kind":"prop","description":"x"}],
   "music": {"src": "audio/theme.wav", "mood": "calm", "source": "library"},
   "sprites": [
@@ -44,8 +44,8 @@ func TestLoad(t *testing.T) {
 	root := t.TempDir()
 	b64 := base64.StdEncoding.EncodeToString([]byte("fakepng"))
 	writeGame(t, root, "abc123", testManifest, map[string]string{
-		"game.js":           "var x = 1;",
 		"assets/s1.png.b64": b64,
+		"game-ir.json":      testIR,
 	})
 	// Non-conforming dir names are ignored.
 	if err := os.Mkdir(filepath.Join(root, "notes"), 0o755); err != nil {
@@ -63,7 +63,7 @@ func TestLoad(t *testing.T) {
 	if g.Title != "Test" || g.Manifest == nil || len(g.Manifest.Assets.Sprites) != 3 {
 		t.Fatalf("bad game record: %+v", g)
 	}
-	for _, want := range []string{"game.js", "sprites/s1.png", "sprites/heart.png", "sprites/band3.png", "audio/theme.wav"} {
+	for _, want := range []string{"game-ir.json", "sprites/s1.png", "sprites/heart.png", "sprites/band3.png", "audio/theme.wav"} {
 		if _, _, ok := st.GetArtifact("test-game", want); !ok {
 			t.Fatalf("missing artifact %s", want)
 		}
@@ -80,8 +80,8 @@ func TestLoad(t *testing.T) {
 
 func TestLoadDuplicateGameID(t *testing.T) {
 	root := t.TempDir()
-	writeGame(t, root, "abc123", testManifest, map[string]string{"game.js": "1"})
-	writeGame(t, root, "def456", testManifest, map[string]string{"game.js": "2"})
+	writeGame(t, root, "abc123", testManifest, map[string]string{"game-ir.json": testIR})
+	writeGame(t, root, "def456", testManifest, map[string]string{"game-ir.json": testIR})
 	if err := Load(storet(t), root); err == nil {
 		t.Fatal("expected duplicate game_id error")
 	}
@@ -90,12 +90,31 @@ func TestLoadDuplicateGameID(t *testing.T) {
 func TestLoadBadProcedural(t *testing.T) {
 	root := t.TempDir()
 	bad := `{"game_id":"bad","title":"b","owner":"o","intent":"i","visibility":"public",
-	  "version":1,"shim":"s","entry":"game.js","controls":["tap"],"elements":[],
+	  "version":1,"shim":"s","entry":"game-ir.json","controls":["tap"],"elements":[],
 	  "music":{"src":"audio/theme.wav","mood":"calm","source":"library"},
 	  "sprites":[{"id":"x","src":"sprites/x.png","mime":"image/png","source":"p","label":"x","procedural":"nope"}]}`
-	writeGame(t, root, "abc123", bad, map[string]string{"game.js": "1"})
+	writeGame(t, root, "abc123", bad, map[string]string{"game-ir.json": testIR})
 	if err := Load(storet(t), root); err == nil {
 		t.Fatal("expected unknown procedural error")
+	}
+}
+
+// GameShim-era folders (game.js entry, or no game-ir.json) fail closed.
+func TestLoadRejectsGameShimFolders(t *testing.T) {
+	b64 := base64.StdEncoding.EncodeToString([]byte("fakepng"))
+	legacy := strings.Replace(testManifest, `"entry": "game-ir.json"`, `"entry": "game.js"`, 1)
+	for name, tc := range map[string]struct {
+		manifest string
+		files    map[string]string
+	}{
+		"game.js entry":   {legacy, map[string]string{"game.js": "var x = 1;", "assets/s1.png.b64": b64, "game-ir.json": testIR}},
+		"missing Game IR": {testManifest, map[string]string{"assets/s1.png.b64": b64}},
+	} {
+		root := t.TempDir()
+		writeGame(t, root, "abc123", tc.manifest, tc.files)
+		if err := Load(store.NewMemoryStore(), root); err == nil {
+			t.Fatalf("%s: expected load error", name)
+		}
 	}
 }
 
@@ -117,13 +136,12 @@ const testIR = `{
     "actions": [{"type": "show_text", "value": "go"}]}]
 }`
 
-// A game folder carrying game-ir.json seeds the canonical IR onto the game
+// A game folder's game-ir.json seeds the canonical IR onto the game
 // record, so the package endpoints can serve it.
 func TestLoadSeedsGameIR(t *testing.T) {
 	root := t.TempDir()
 	b64 := base64.StdEncoding.EncodeToString([]byte("fakepng"))
 	writeGame(t, root, "abc123", testManifest, map[string]string{
-		"game.js":           "var x = 1;",
 		"assets/s1.png.b64": b64,
 		"game-ir.json":      testIR,
 	})
@@ -150,7 +168,6 @@ func TestLoadRejectsBadGameIR(t *testing.T) {
 		root := t.TempDir()
 		b64 := base64.StdEncoding.EncodeToString([]byte("fakepng"))
 		writeGame(t, root, "abc123", testManifest, map[string]string{
-			"game.js":           "var x = 1;",
 			"assets/s1.png.b64": b64,
 			"game-ir.json":      ir,
 		})
@@ -174,8 +191,8 @@ func TestLoadReseedsOverStaleCopy(t *testing.T) {
 	root := t.TempDir()
 	b64 := base64.StdEncoding.EncodeToString([]byte("fakepng"))
 	writeGame(t, root, "abc123", testManifest, map[string]string{
-		"game.js":           "var x = 1;",
 		"assets/s1.png.b64": b64,
+		"game-ir.json":      testIR,
 	})
 	st := store.NewMemoryStore()
 	st.CreateGame(&model.Game{

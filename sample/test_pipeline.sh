@@ -82,9 +82,9 @@ wait_for_job "$JOB_ID" done 60
 say "7/9 verify bundle assets"
 MANIFEST="$(api GET "/v1/games/$GAME_ID/bundle")"
 echo "$MANIFEST" | python3 -m json.tool | head -20
-JS="$(api GET "/v1/games/$GAME_ID/bundle/game.js")"
-[ ${#JS} -gt 100 ] || fail "game.js too small"
-echo "$JS" | grep -q "Shim\.init" && echo "game.js targets the GameShim API"
+PKG="$(api GET "/v1/games/$GAME_ID/package")"
+[ "$(echo "$PKG" | jget packageFormatVersion)" = "2.0" ] || fail "package envelope is not format 2.0"
+[ -n "$(echo "$PKG" | jget irHash)" ] && echo "package carries canonical Game IR"
 SPRITE_SRC="$(echo "$MANIFEST" | jget assets.sprites.0.src)"
 if [ -n "$SPRITE_SRC" ]; then
   curl -sf -H "X-User-ID: $USER" "$BASE/v1/games/$GAME_ID/bundle/$SPRITE_SRC" -o /tmp/dq_sprite.png
