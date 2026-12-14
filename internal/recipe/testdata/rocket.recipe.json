@@ -1,0 +1,11 @@
+{
+  "recipe": "1",
+  "title": "Rocket Snack Run",
+  "pitch": "Grab the space cookies and steer clear of the asteroids.",
+  "hero": {"name": "rocket", "sprite": "el_1"},
+  "goodies": [{"name": "cookie", "sprite": "el_2", "points": 1}],
+  "hazards": [{"name": "asteroid", "sprite": "el_3"}],
+  "goal": 15,
+  "lives": 3,
+  "pace": "normal"
+}
