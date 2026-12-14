@@ -15,11 +15,12 @@ import (
 	"doodlequest/internal/creative"
 	"doodlequest/internal/model"
 	"doodlequest/internal/pipeline"
+	"doodlequest/internal/recipe"
 	"doodlequest/internal/store"
 )
 
 // fakeCreative is a model provider double: it "sees" a bear and a heart at
-// fixed boxes and designs a catcher.
+// fixed boxes and writes a catch recipe.
 type fakeCreative struct{ analyzeErr error }
 
 func (f fakeCreative) Analyze(_ context.Context, jpeg []byte, _ []string) (*creative.Analysis, *model.LLMUsage, error) {
@@ -38,9 +39,11 @@ func (f fakeCreative) Analyze(_ context.Context, jpeg []byte, _ []string) (*crea
 
 func (fakeCreative) Specify(_ context.Context, req creative.SpecRequest) (*model.DesignDoc, *model.LLMUsage, error) {
 	return &model.DesignDoc{
-		Title: "Bear's Heart Rain", Plot: "Hearts fall; the bear catches them.", Kit: "catcher",
-		HeroID: "el_1", CollectibleID: "el_2", Target: 10, WinCondition: "Catch 10 hearts", MusicMood: "calm",
-		Controls: []string{"drag", "tap"}, Elements: req.Elements,
+		MusicMood: "calm", Elements: req.Elements,
+		Recipe: &recipe.Recipe{
+			Recipe: recipe.Version, Title: "Bear's Heart Rain", Pitch: "Hearts fall; the bear catches them.",
+			Hero: recipe.Actor{Name: "bear", Sprite: "el_1"}, Goodies: []recipe.Actor{{Name: "heart", Sprite: "el_2"}}, Goal: 10,
+		},
 	}, &model.LLMUsage{Provider: "fake", Model: "m", TokensIn: 800, TokensOut: 400, CostUSD: 0.01}, nil
 }
 
@@ -73,7 +76,7 @@ func drawingDataURL() string {
 	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(buf.Bytes())
 }
 
-// Photo in -> analysed elements -> iOS-shaped create (no boxes) -> kit
+// Photo in -> analysed elements -> iOS-shaped create (no boxes) -> recipe
 // design -> confirm -> published package whose hero and collectible are
 // cut from the creator's drawing.
 func TestPhotoToPlayableGameUsesCreatorDrawing(t *testing.T) {
@@ -100,8 +103,12 @@ func TestPhotoToPlayableGameUsesCreatorDrawing(t *testing.T) {
 	}
 	decode(t, rec, &created)
 	job := waitJob(t, srv, created.Job.ID, model.JobAwaitingConfirm)
-	if job.DesignDoc == nil || job.DesignDoc.Kit != "catcher" {
+	if job.DesignDoc == nil || job.DesignDoc.Recipe == nil || job.DesignDoc.Recipe.Mechanic() != "catch" {
 		t.Fatalf("design: %+v (%s)", job.DesignDoc, job.Error)
+	}
+	// The iOS app shows only the display fields; they restate the recipe.
+	if d := job.DesignDoc; d.Title != "Bear's Heart Rain" || d.WinCondition != "Catch 10 hearts" || d.Mechanics == "" {
+		t.Fatalf("display fields: %+v", d)
 	}
 	if rec = do(t, srv, "POST", "/v1/games/"+created.Game.ID+"/confirm", map[string]any{}, "kid-1"); rec.Code >= 300 {
 		t.Fatalf("confirm %d %s", rec.Code, rec.Body.String())

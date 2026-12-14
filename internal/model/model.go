@@ -7,6 +7,7 @@ import (
 
 	"doodlequest/internal/expression"
 	"doodlequest/internal/gameir"
+	"doodlequest/internal/recipe"
 )
 
 // Visibility controls who can see/play a game. The author owns it.
@@ -67,17 +68,13 @@ type DesignDoc struct {
 	Elements      []Element `json:"elements"`
 	MusicMood     string    `json:"music_mood"`
 
-	// Generation contract (Real Generation v1). Kit selects a mechanic kit
-	// compiled deterministically to Game IR; role fields reference Elements
-	// by ID. An empty Kit is the legacy catcher (first element is the hero,
-	// a procedural star is the collectible).
-	Kit              string `json:"kit,omitempty"`            // catcher | dodger
-	HeroID           string `json:"hero_id,omitempty"`        // element the player controls
-	CollectibleID    string `json:"collectible_id,omitempty"` // element to collect ("" = procedural)
-	CollectibleLabel string `json:"collectible_label,omitempty"`
-	HazardID         string `json:"hazard_id,omitempty"` // dodger: element to avoid ("" = procedural)
-	HazardLabel      string `json:"hazard_label,omitempty"`
-	Target           int    `json:"target,omitempty"` // pickups needed to win
+	// Recipe is the generation contract (Real Generation v1): the small
+	// game recipe SPEC writes, compiled deterministically to Game IR by
+	// internal/recipe. Its sprite fields name Elements by ID ("" asks for
+	// procedural art). It is authoritative: the display fields above are
+	// derived from it. A nil Recipe is a legacy template design (remixes
+	// and designs confirmed before recipes).
+	Recipe *recipe.Recipe `json:"recipe,omitempty"`
 }
 
 // LLMUsage records one model call's provider, tokens, cost and latency.

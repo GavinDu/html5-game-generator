@@ -1,0 +1,525 @@
+{
+  "irVersion": "1.2",
+  "capabilities": [
+    "shell.v1",
+    "audio",
+    "physics.bodies",
+    "physics.colliders"
+  ],
+  "game": {
+    "id": "aurora",
+    "title": "Penguin Mends the Aurora",
+    "description": "Help the penguin catch falling hearts to stitch the northern lights back together.",
+    "entryScene": "main",
+    "orientation": "portrait",
+    "sessionTargetSeconds": 42,
+    "audience": "family"
+  },
+  "assets": [
+    {
+      "id": "el_1",
+      "kind": "image",
+      "uri": "sprites/el_1.png",
+      "mimeType": "image/png",
+      "source": "user_drawing",
+      "altText": "penguin"
+    },
+    {
+      "id": "el_2",
+      "kind": "image",
+      "uri": "sprites/el_2.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "heart"
+    },
+    {
+      "id": "goodie2-art",
+      "kind": "image",
+      "uri": "sprites/goodie2-art.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "star"
+    },
+    {
+      "id": "theme",
+      "kind": "audio",
+      "uri": "audio/theme.wav",
+      "mimeType": "audio/wav",
+      "source": "generated",
+      "altText": "background music"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "main",
+      "backgroundColor": "#0b1f3a",
+      "worldSize": [
+        390,
+        844
+      ],
+      "entities": [
+        {
+          "id": "hero",
+          "kind": "player",
+          "assetId": "el_1",
+          "position": [
+            195,
+            720
+          ],
+          "size": [
+            80,
+            80
+          ],
+          "components": [
+            "movement",
+            "collider",
+            "score",
+            "physics_body"
+          ],
+          "physics": {
+            "body": "kinematic_position",
+            "shape": "ball",
+            "collisionGroups": {
+              "memberships": [
+                0
+              ],
+              "filter": [
+                1
+              ]
+            },
+            "activeEvents": true
+          }
+        },
+        {
+          "id": "goodie-1",
+          "kind": "pickup",
+          "assetId": "el_2",
+          "position": [
+            38,
+            260
+          ],
+          "size": [
+            44,
+            44
+          ],
+          "components": [
+            "collider",
+            "collectible",
+            "physics_body"
+          ],
+          "properties": {
+            "recycle": true
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              120
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "goodie-2",
+          "kind": "pickup",
+          "assetId": "goodie2-art",
+          "position": [
+            143,
+            70
+          ],
+          "size": [
+            44,
+            44
+          ],
+          "components": [
+            "collider",
+            "collectible",
+            "physics_body"
+          ],
+          "properties": {
+            "recycle": true
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              120
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "goodie-3",
+          "kind": "pickup",
+          "assetId": "el_2",
+          "position": [
+            247,
+            -120
+          ],
+          "size": [
+            44,
+            44
+          ],
+          "components": [
+            "collider",
+            "collectible",
+            "physics_body"
+          ],
+          "properties": {
+            "recycle": true
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              120
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "goodie-4",
+          "kind": "pickup",
+          "assetId": "goodie2-art",
+          "position": [
+            352,
+            -310
+          ],
+          "size": [
+            44,
+            44
+          ],
+          "components": [
+            "collider",
+            "collectible",
+            "physics_body"
+          ],
+          "properties": {
+            "recycle": true
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              120
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        }
+      ]
+    }
+  ],
+  "inputBindings": [
+    {
+      "action": "move",
+      "input": "drag"
+    },
+    {
+      "action": "move",
+      "input": "tap"
+    }
+  ],
+  "rules": [
+    {
+      "id": "start-theme",
+      "when": {
+        "event": "game_start"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "theme"
+        }
+      ]
+    },
+    {
+      "id": "catch-goodie-1",
+      "when": {
+        "event": "collected",
+        "source": "hero",
+        "target": "goodie-1"
+      },
+      "actions": [
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 3
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        },
+        {
+          "type": "teleport_entity",
+          "target": "goodie-1",
+          "value": [
+            38,
+            -40
+          ]
+        },
+        {
+          "type": "set_velocity",
+          "target": "goodie-1",
+          "value": [
+            0,
+            120
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catch-goodie-2",
+      "when": {
+        "event": "collected",
+        "source": "hero",
+        "target": "goodie-2"
+      },
+      "actions": [
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        },
+        {
+          "type": "teleport_entity",
+          "target": "goodie-2",
+          "value": [
+            143,
+            -40
+          ]
+        },
+        {
+          "type": "set_velocity",
+          "target": "goodie-2",
+          "value": [
+            0,
+            120
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catch-goodie-3",
+      "when": {
+        "event": "collected",
+        "source": "hero",
+        "target": "goodie-3"
+      },
+      "actions": [
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 3
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        },
+        {
+          "type": "teleport_entity",
+          "target": "goodie-3",
+          "value": [
+            247,
+            -40
+          ]
+        },
+        {
+          "type": "set_velocity",
+          "target": "goodie-3",
+          "value": [
+            0,
+            120
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catch-goodie-4",
+      "when": {
+        "event": "collected",
+        "source": "hero",
+        "target": "goodie-4"
+      },
+      "actions": [
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        },
+        {
+          "type": "teleport_entity",
+          "target": "goodie-4",
+          "value": [
+            352,
+            -40
+          ]
+        },
+        {
+          "type": "set_velocity",
+          "target": "goodie-4",
+          "value": [
+            0,
+            120
+          ]
+        }
+      ]
+    },
+    {
+      "id": "win",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "gte",
+          "value": 12
+        }
+      ],
+      "actions": [
+        {
+          "type": "show_text",
+          "value": "The aurora is whole!"
+        },
+        {
+          "type": "end_game",
+          "value": true
+        }
+      ]
+    }
+  ],
+  "experience": {
+    "archetype": "catcher",
+    "controls": {
+      "scheme": "tap",
+      "hint": "Tap to move the penguin and catch hearts"
+    },
+    "objective": {
+      "kind": "collect",
+      "target": 12,
+      "label": "Catch 12 treats",
+      "progressVariable": "caught"
+    },
+    "hud": {
+      "left": "objective_progress",
+      "right": "score"
+    },
+    "start": {
+      "mode": "tap_to_start"
+    },
+    "failure": {
+      "mode": "gentle"
+    },
+    "pacing": {
+      "targetSessionSec": 42,
+      "firstRewardWithinSec": 5,
+      "expectedCatchRate": 0.5,
+      "ramp": [
+        {
+          "at": 0,
+          "speedMul": 1
+        },
+        {
+          "at": 0.6,
+          "speedMul": 1.15
+        },
+        {
+          "at": 0.85,
+          "speedMul": 1.3
+        }
+      ]
+    },
+    "milestones": [
+      0.25,
+      0.5,
+      0.75,
+      1
+    ],
+    "milestoneVisuals": {
+      "0.25": "el_2",
+      "0.5": "el_2",
+      "0.75": "el_2",
+      "1": "el_1"
+    },
+    "result": {
+      "win": {
+        "title": "The aurora is whole!"
+      },
+      "lose": {}
+    },
+    "leaderboard": {
+      "metric": "score",
+      "order": "desc"
+    },
+    "feedback": {
+      "juice": "standard"
+    }
+  },
+  "metadata": {
+    "tags": [
+      "generated",
+      "recipe:v1",
+      "mechanic:catch"
+    ]
+  }
+}
