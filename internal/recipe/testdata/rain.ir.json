@@ -1,0 +1,420 @@
+{
+  "irVersion": "1.2",
+  "capabilities": [
+    "shell.v1",
+    "audio",
+    "physics.bodies",
+    "physics.colliders"
+  ],
+  "game": {
+    "id": "rain",
+    "title": "Umbrella Dash",
+    "entryScene": "main",
+    "orientation": "portrait",
+    "sessionTargetSeconds": 30,
+    "audience": "family"
+  },
+  "assets": [
+    {
+      "id": "hero-art",
+      "kind": "image",
+      "uri": "sprites/hero-art.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "duck"
+    },
+    {
+      "id": "hazard1-art",
+      "kind": "image",
+      "uri": "sprites/hazard1-art.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "raindrop"
+    },
+    {
+      "id": "hazard2-art",
+      "kind": "image",
+      "uri": "sprites/hazard2-art.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "hailstone"
+    },
+    {
+      "id": "theme",
+      "kind": "audio",
+      "uri": "audio/theme.wav",
+      "mimeType": "audio/wav",
+      "source": "generated",
+      "altText": "background music"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "main",
+      "worldSize": [
+        390,
+        844
+      ],
+      "entities": [
+        {
+          "id": "hero",
+          "kind": "player",
+          "assetId": "hero-art",
+          "position": [
+            195,
+            720
+          ],
+          "size": [
+            80,
+            80
+          ],
+          "components": [
+            "movement",
+            "collider",
+            "score",
+            "physics_body"
+          ],
+          "physics": {
+            "body": "kinematic_position",
+            "shape": "ball",
+            "collisionGroups": {
+              "memberships": [
+                0
+              ],
+              "filter": [
+                3
+              ]
+            },
+            "activeEvents": true
+          }
+        },
+        {
+          "id": "hazard-1",
+          "kind": "obstacle",
+          "assetId": "hazard1-art",
+          "position": [
+            300,
+            -120
+          ],
+          "size": [
+            56,
+            56
+          ],
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "properties": {
+            "recycle": true
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              215
+            ],
+            "collisionGroups": {
+              "memberships": [
+                3
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "hazard-2",
+          "kind": "obstacle",
+          "assetId": "hazard2-art",
+          "position": [
+            90,
+            -420
+          ],
+          "size": [
+            56,
+            56
+          ],
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "properties": {
+            "recycle": true
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              215
+            ],
+            "collisionGroups": {
+              "memberships": [
+                3
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "hazard-3",
+          "kind": "obstacle",
+          "assetId": "hazard1-art",
+          "position": [
+            200,
+            -700
+          ],
+          "size": [
+            56,
+            56
+          ],
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "properties": {
+            "recycle": true
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              215
+            ],
+            "collisionGroups": {
+              "memberships": [
+                3
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        }
+      ]
+    }
+  ],
+  "inputBindings": [
+    {
+      "action": "move",
+      "input": "drag"
+    },
+    {
+      "action": "move",
+      "input": "tap"
+    }
+  ],
+  "rules": [
+    {
+      "id": "start-theme",
+      "when": {
+        "event": "game_start"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "theme"
+        }
+      ]
+    },
+    {
+      "id": "hit-hazard-1",
+      "when": {
+        "event": "collision",
+        "source": "hero",
+        "target": "hazard-1"
+      },
+      "actions": [
+        {
+          "type": "change_health",
+          "value": -1
+        },
+        {
+          "type": "teleport_entity",
+          "target": "hazard-1",
+          "value": [
+            300,
+            -80
+          ]
+        },
+        {
+          "type": "set_velocity",
+          "target": "hazard-1",
+          "value": [
+            0,
+            215
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hit-hazard-2",
+      "when": {
+        "event": "collision",
+        "source": "hero",
+        "target": "hazard-2"
+      },
+      "actions": [
+        {
+          "type": "change_health",
+          "value": -1
+        },
+        {
+          "type": "teleport_entity",
+          "target": "hazard-2",
+          "value": [
+            90,
+            -80
+          ]
+        },
+        {
+          "type": "set_velocity",
+          "target": "hazard-2",
+          "value": [
+            0,
+            215
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hit-hazard-3",
+      "when": {
+        "event": "collision",
+        "source": "hero",
+        "target": "hazard-3"
+      },
+      "actions": [
+        {
+          "type": "change_health",
+          "value": -1
+        },
+        {
+          "type": "teleport_entity",
+          "target": "hazard-3",
+          "value": [
+            200,
+            -80
+          ]
+        },
+        {
+          "type": "set_velocity",
+          "target": "hazard-3",
+          "value": [
+            0,
+            215
+          ]
+        }
+      ]
+    },
+    {
+      "id": "win",
+      "when": {
+        "event": "timer_elapsed",
+        "value": 30
+      },
+      "actions": [
+        {
+          "type": "show_text",
+          "value": "You did it!"
+        },
+        {
+          "type": "end_game",
+          "value": true
+        }
+      ]
+    }
+  ],
+  "experience": {
+    "archetype": "dodger",
+    "controls": {
+      "scheme": "drag_x",
+      "hint": "Drag to dodge raindrops"
+    },
+    "objective": {
+      "kind": "survive",
+      "target": 30,
+      "label": "Survive 30 seconds"
+    },
+    "hud": {
+      "left": "timer",
+      "right": "health"
+    },
+    "start": {
+      "mode": "tap_to_start"
+    },
+    "failure": {
+      "mode": "health",
+      "health": 3,
+      "invulnerableMs": 1200
+    },
+    "pacing": {
+      "targetSessionSec": 30,
+      "ramp": [
+        {
+          "at": 0,
+          "speedMul": 1
+        },
+        {
+          "at": 0.6,
+          "speedMul": 1.15
+        },
+        {
+          "at": 0.85,
+          "speedMul": 1.3
+        }
+      ]
+    },
+    "milestones": [
+      0.25,
+      0.5,
+      0.75,
+      1
+    ],
+    "milestoneVisuals": {
+      "0.25": "hero-art",
+      "0.5": "hero-art",
+      "0.75": "hero-art",
+      "1": "hero-art"
+    },
+    "result": {
+      "win": {
+        "title": "You did it!"
+      },
+      "lose": {
+        "title": "Try again!"
+      }
+    },
+    "leaderboard": {
+      "metric": "score",
+      "order": "desc"
+    },
+    "feedback": {
+      "juice": "standard"
+    }
+  },
+  "metadata": {
+    "tags": [
+      "generated",
+      "recipe:v1",
+      "mechanic:survive"
+    ]
+  }
+}

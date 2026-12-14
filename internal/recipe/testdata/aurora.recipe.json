@@ -1,0 +1,15 @@
+{
+  "recipe": "1",
+  "title": "Penguin Mends the Aurora",
+  "pitch": "Help the penguin catch falling hearts to stitch the northern lights back together.",
+  "hero": {"name": "penguin", "sprite": "el_1"},
+  "goodies": [
+    {"name": "heart", "sprite": "el_2", "points": 3},
+    {"name": "star", "sprite": "", "points": 1}
+  ],
+  "goal": 12,
+  "pace": "calm",
+  "controls": "tap",
+  "sky": "#0b1f3a",
+  "winText": "The aurora is whole!"
+}

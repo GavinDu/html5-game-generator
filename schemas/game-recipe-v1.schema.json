@@ -1,0 +1,147 @@
+{
+  "additionalProperties": false,
+  "description": "A short falling-object game. Goodies only: catch them. Goodies and hazards: catch and dodge. Hazards only: survive.",
+  "properties": {
+    "controls": {
+      "description": "drag: slide the hero left and right; tap: tap where the hero should go",
+      "enum": [
+        "drag",
+        "tap"
+      ],
+      "type": "string"
+    },
+    "goal": {
+      "description": "with goodies: how many to catch to win (5 to 30); hazards only: seconds to survive (15 to 90)",
+      "type": "integer"
+    },
+    "goodies": {
+      "description": "0 to 3 kinds of things to catch",
+      "items": {
+        "additionalProperties": false,
+        "description": "something to catch",
+        "properties": {
+          "name": {
+            "description": "short noun shown to players, e.g. \"penguin\"",
+            "type": "string"
+          },
+          "points": {
+            "description": "score per catch, 1 to 5",
+            "type": "integer"
+          },
+          "sprite": {
+            "description": "image ID from the creator's drawing; empty string for drawn-for-you art",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "sprite",
+          "points"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "hazards": {
+      "description": "0 to 2 kinds of things to dodge",
+      "items": {
+        "additionalProperties": false,
+        "description": "something to avoid",
+        "properties": {
+          "name": {
+            "description": "short noun shown to players, e.g. \"penguin\"",
+            "type": "string"
+          },
+          "sprite": {
+            "description": "image ID from the creator's drawing; empty string for drawn-for-you art",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "sprite"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "hero": {
+      "additionalProperties": false,
+      "description": "the character the player moves",
+      "properties": {
+        "name": {
+          "description": "short noun shown to players, e.g. \"penguin\"",
+          "type": "string"
+        },
+        "sprite": {
+          "description": "image ID from the creator's drawing; empty string for drawn-for-you art",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "sprite"
+      ],
+      "type": "object"
+    },
+    "hint": {
+      "description": "one line telling the player what to do, or empty for a default",
+      "type": "string"
+    },
+    "lives": {
+      "description": "hits allowed before losing, 1 to 5; 0 when there are no hazards",
+      "type": "integer"
+    },
+    "loseText": {
+      "description": "short message when the player loses, or empty",
+      "type": "string"
+    },
+    "pace": {
+      "enum": [
+        "calm",
+        "normal",
+        "fast"
+      ],
+      "type": "string"
+    },
+    "pitch": {
+      "description": "one sentence that sells the game",
+      "type": "string"
+    },
+    "recipe": {
+      "enum": [
+        "1"
+      ],
+      "type": "string"
+    },
+    "sky": {
+      "description": "background color as #rrggbb, or empty",
+      "type": "string"
+    },
+    "title": {
+      "description": "game title, at most 60 characters",
+      "type": "string"
+    },
+    "winText": {
+      "description": "short message when the player wins, or empty",
+      "type": "string"
+    }
+  },
+  "required": [
+    "recipe",
+    "title",
+    "pitch",
+    "hero",
+    "goodies",
+    "hazards",
+    "goal",
+    "lives",
+    "pace",
+    "controls",
+    "sky",
+    "hint",
+    "winText",
+    "loseText"
+  ],
+  "type": "object"
+}
