@@ -1,6 +1,6 @@
 // Package creative is the provider-neutral contract for the creative
 // stages of generation: ANALYZE (image → elements) and SPEC (elements →
-// a kit-based design). The pipeline depends only on these interfaces;
+// a design built around a game recipe). The pipeline depends only on these interfaces;
 // model providers live in their own packages. The Stub implementation
 // keeps the pipeline runnable with no provider configured.
 package creative
@@ -11,17 +11,8 @@ import (
 	"strings"
 
 	"doodlequest/internal/model"
+	"doodlequest/internal/recipe"
 )
-
-// Kits are the mechanic kits the compiler supports. The SPEC stage must
-// choose one; anything else fails validation.
-var Kits = []string{"catcher", "dodger"}
-
-// KitGuide describes each kit for model prompts and docs.
-var KitGuide = map[string]string{
-	"catcher": "The hero moves left/right along the bottom and catches collectibles falling from the sky. Gentle: no way to lose. Best for calm, cute or giving themes.",
-	"dodger":  "The hero moves left/right, catches falling collectibles and must avoid falling hazards; touching a hazard costs one of three hearts. Best when the drawing has something to escape or avoid (monsters, storms, obstacles).",
-}
 
 // Analysis is the ANALYZE stage output.
 type Analysis struct {
@@ -44,7 +35,8 @@ type Analyzer interface {
 	Analyze(ctx context.Context, jpeg []byte, keywords []string) (*Analysis, *model.LLMUsage, error)
 }
 
-// Specifier turns analysed elements into a kit-based design document.
+// Specifier turns analysed elements into a design document whose Recipe
+// is set.
 type Specifier interface {
 	Specify(ctx context.Context, req SpecRequest) (*model.DesignDoc, *model.LLMUsage, error)
 }
@@ -58,15 +50,20 @@ func (Stub) Analyze(_ context.Context, _ []byte, keywords []string) (*Analysis, 
 	return &Analysis{Elements: els, Intent: intent}, &model.LLMUsage{Provider: "stub"}, nil
 }
 
-// Specify returns the template story as a catcher kit design (the first
-// element is the hero, a procedural star is the collectible), so even the
-// no-provider path produces a game whose pickups actually collide.
+// Specify returns the template story as a catch recipe (the first element
+// is the hero, a procedural star is the goodie), so even the no-provider
+// path produces a game whose pickups actually collide.
 func (Stub) Specify(_ context.Context, req SpecRequest) (*model.DesignDoc, *model.LLMUsage, error) {
 	doc := StubDesignDoc(req.Elements, req.Keywords)
 	if len(req.Elements) > 0 {
-		doc.Kit, doc.HeroID, doc.CollectibleLabel, doc.Target = "catcher", req.Elements[0].ID, "star", 10
-		doc.Controls = []string{"drag", "tap"}
-		doc.Mechanics = "Drag your character left and right to catch falling stars."
+		hero := req.Elements[0]
+		doc.Recipe = &recipe.Recipe{
+			Recipe: recipe.Version, Title: doc.Title, Pitch: clipText(doc.Plot, 200),
+			Hero:    recipe.Actor{Name: hero.Label, Sprite: hero.ID},
+			Goodies: []recipe.Actor{{Name: "star", Points: 1}},
+			Goal:    10,
+		}
+		Describe(doc)
 	}
 	return doc, &model.LLMUsage{Provider: "stub"}, nil
 }
@@ -98,7 +95,8 @@ func StubElements(keywords []string) ([]model.Element, string) {
 	return elements, fmt.Sprintf("A tap-to-collect game starring %s", strings.Join(labelsOut, ", "))
 }
 
-// StubDesignDoc is the legacy template design (empty Kit = catcher).
+// StubDesignDoc is the legacy template design (no recipe = catcher
+// template).
 func StubDesignDoc(elements []model.Element, keywords []string) *model.DesignDoc {
 	star := "dragon"
 	if len(elements) > 0 {
@@ -136,29 +134,19 @@ func upperFirst(s string) string {
 // MusicMoods are the moods media.MusicWAV understands.
 var MusicMoods = []string{"adventurous", "calm", "spooky", "playful"}
 
-// ValidateDesign reports every problem that would stop a kit design from
-// compiling, phrased so a model (or a creator) can fix it. Legacy designs
-// (empty Kit) are not checked here.
+// ValidateDesign reports every problem that would stop a design's recipe
+// from compiling, phrased so a model (or a creator) can fix it: the
+// recipe's own checks, then how it uses the drawing. Legacy designs (no
+// recipe) are not checked here.
 func ValidateDesign(doc *model.DesignDoc) []string {
 	if doc == nil {
 		return []string{"design document is missing"}
 	}
-	if doc.Kit == "" {
+	r := doc.Recipe
+	if r == nil {
 		return nil
 	}
-	var p []string
-	if !contains(Kits, doc.Kit) {
-		p = append(p, fmt.Sprintf("kit %q is not one of %s", doc.Kit, strings.Join(Kits, ", ")))
-	}
-	if t := strings.TrimSpace(doc.Title); t == "" || len(t) > 60 {
-		p = append(p, "title is required and must be at most 60 characters")
-	}
-	if len(doc.Plot) > 300 {
-		p = append(p, "plot must be at most 300 characters")
-	}
-	if doc.Target < 5 || doc.Target > 30 {
-		p = append(p, fmt.Sprintf("target %d must be between 5 and 30", doc.Target))
-	}
+	p := r.Check()
 	if doc.MusicMood != "" && !contains(MusicMoods, doc.MusicMood) {
 		p = append(p, fmt.Sprintf("music_mood %q is not one of %s", doc.MusicMood, strings.Join(MusicMoods, ", ")))
 	}
@@ -166,33 +154,98 @@ func ValidateDesign(doc *model.DesignDoc) []string {
 	for _, e := range doc.Elements {
 		ids[e.ID] = true
 	}
-	ref := func(field, id string, required bool) {
-		switch {
-		case id == "" && required:
-			p = append(p, field+" is required")
-		case id != "" && !ids[id]:
-			p = append(p, fmt.Sprintf("%s %q does not match any element id", field, id))
+	// Each drawn element plays at most one role, and only elements of the
+	// drawing can be cut out.
+	role := map[string]string{}
+	use := func(path, sprite string) {
+		if sprite == "" {
+			return
 		}
+		if !ids[sprite] {
+			p = append(p, fmt.Sprintf("%s.sprite %q does not match any element id", path, sprite))
+			return
+		}
+		if prev, ok := role[sprite]; ok {
+			p = append(p, fmt.Sprintf("%s.sprite %q is already used by %s; give each drawn element one role", path, sprite, prev))
+			return
+		}
+		role[sprite] = path
 	}
-	ref("hero_id", doc.HeroID, true)
-	ref("collectible_id", doc.CollectibleID, false)
-	ref("hazard_id", doc.HazardID, false)
-	if doc.HeroID != "" && (doc.HeroID == doc.CollectibleID || doc.HeroID == doc.HazardID) {
-		p = append(p, "hero_id must differ from collectible_id and hazard_id")
+	use("hero", r.Hero.Sprite)
+	for i, g := range r.Goodies {
+		use(fmt.Sprintf("goodies[%d]", i), g.Sprite)
 	}
-	if doc.CollectibleID != "" && doc.CollectibleID == doc.HazardID {
-		p = append(p, "collectible_id and hazard_id must differ")
-	}
-	if doc.CollectibleID == "" && strings.TrimSpace(doc.CollectibleLabel) == "" {
-		p = append(p, "collectible_label is required when collectible_id is empty")
-	}
-	if doc.Kit == "dodger" && doc.HazardID == "" && strings.TrimSpace(doc.HazardLabel) == "" {
-		p = append(p, "dodger needs hazard_id or hazard_label")
-	}
-	if doc.Kit == "catcher" && (doc.HazardID != "" || doc.HazardLabel != "") {
-		p = append(p, "catcher has no hazards; leave hazard_id and hazard_label empty")
+	for i, h := range r.Hazards {
+		use(fmt.Sprintf("hazards[%d]", i), h.Sprite)
 	}
 	return p
+}
+
+// Describe fills a design's display fields (title, plot, mechanics,
+// controls, win and lose conditions) from its recipe, so what the creator
+// confirms always matches the game the recipe compiles to. The wording of
+// goal and lives comes from a dry compile, so clamped numbers read as
+// they will play. Designs without a recipe are left as they are.
+func Describe(doc *model.DesignDoc) {
+	if doc == nil || doc.Recipe == nil {
+		return
+	}
+	r := doc.Recipe
+	doc.Title, doc.Plot = r.Title, r.Pitch
+	doc.Controls = []string{"drag", "tap"}
+	if r.Controls == "tap" {
+		doc.Controls = []string{"tap"}
+	}
+	res, err := recipe.Compile(r, recipe.Options{GameID: "design-preview"})
+	if err != nil {
+		return
+	}
+	exp := res.IR.Experience
+	verb := "Drag"
+	if r.Controls == "tap" {
+		verb = "Tap"
+	}
+	switch r.Mechanic() {
+	case "catch":
+		doc.Mechanics = fmt.Sprintf("%s to move %s and catch falling %s.", verb, r.Hero.Name, nameList(r.Goodies))
+	case "dodge":
+		doc.Mechanics = fmt.Sprintf("%s to move %s, catch falling %s and dodge falling %s.", verb, r.Hero.Name, nameList(r.Goodies), nameList(r.Hazards))
+	default:
+		doc.Mechanics = fmt.Sprintf("%s to move %s and dodge falling %s.", verb, r.Hero.Name, nameList(r.Hazards))
+	}
+	doc.WinCondition = exp.Objective.Label
+	if exp.Failure.Mode == "health" {
+		doc.LoseCondition = fmt.Sprintf("Getting hit %d times ends the run.", exp.Failure.Health)
+	} else {
+		doc.LoseCondition = "None — gentle play, no way to lose."
+	}
+}
+
+func nameList(actors []recipe.Actor) string {
+	names := make([]string, 0, len(actors))
+	for _, a := range actors {
+		names = append(names, strings.TrimSpace(a.Name))
+	}
+	switch len(names) {
+	case 0:
+		return ""
+	case 1:
+		return names[0]
+	default:
+		return strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1]
+	}
+}
+
+// clipText shortens s to at most n bytes on a word boundary.
+func clipText(s string, n int) string {
+	s = strings.TrimSpace(s)
+	if len(s) <= n {
+		return s
+	}
+	if i := strings.LastIndex(s[:n], " "); i > 0 {
+		return strings.TrimSpace(s[:i])
+	}
+	return s[:n]
 }
 
 func contains(list []string, v string) bool {

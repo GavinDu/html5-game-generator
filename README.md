@@ -35,9 +35,9 @@ currently all `provider: "stub"` with zero cost. Swap order for production:
 | Stage | Stub today | Real implementation |
 |---|---|---|
 | ingest (sync) | keywords → elements | ✅ vision model reads the drawing (`internal/llm`) |
-| spec | template design doc | ✅ kit design via structured output + validate/revise loop |
+| spec | template design doc | ✅ game recipe via structured output + validate/revise loop |
 | art | painted PNGs + synth WAV | ✅ sprites cut from the creator's drawing; music still synthesized |
-| codegen | template Game IR (catcher) | LLM GameSpec → mechanic-kit compiler → Game IR |
+| codegen | template Game IR (catcher) | ✅ LLM game recipe → deterministic recipe compiler (`internal/recipe`) → Game IR |
 | validate | static checks | Playwright headless playtest + vision judge |
 | publish | in-memory manifest | object storage + CDN |
 

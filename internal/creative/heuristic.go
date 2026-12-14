@@ -7,12 +7,13 @@ import (
 
 	"doodlequest/internal/media"
 	"doodlequest/internal/model"
+	"doodlequest/internal/recipe"
 )
 
 // Heuristic is a deterministic, model-free provider. ANALYZE finds drawn
 // regions with media.FindBlobs (so sprites are still cut from the
-// creator's drawing); SPEC assigns roles by size and picks a kit by how many
-// things were drawn. It is the offline/benchmark baseline and a cheap
+// creator's drawing); SPEC assigns recipe roles by size: the first other
+// thing drawn is caught, the second is dodged. It is the offline/benchmark baseline and a cheap
 // fallback, not a substitute for real understanding: labels are colours.
 type Heuristic struct{}
 
@@ -69,29 +70,29 @@ func (Heuristic) Specify(_ context.Context, req SpecRequest) (*model.DesignDoc, 
 		}
 	}
 	base := StubDesignDoc(els, req.Keywords)
-	doc := &model.DesignDoc{
-		Kit: "catcher", HeroID: hero.ID, Target: 12, MusicMood: base.MusicMood,
-		Controls: []string{"drag", "tap"}, Elements: els,
-	}
 	name := upperFirst(hero.Label)
+	r := &recipe.Recipe{
+		Recipe: recipe.Version, Hero: recipe.Actor{Name: hero.Label, Sprite: hero.ID}, Goal: 12,
+	}
 	collectible := "stars"
 	if len(rest) > 0 {
-		doc.CollectibleID, collectible = rest[0].ID, rest[0].Label
+		r.Goodies = []recipe.Actor{{Name: rest[0].Label, Sprite: rest[0].ID, Points: 1}}
+		collectible = rest[0].Label
 	} else {
-		doc.CollectibleLabel = "star"
+		r.Goodies = []recipe.Actor{{Name: "star", Points: 1}}
 	}
 	if len(rest) > 1 {
-		doc.Kit, doc.HazardID = "dodger", rest[1].ID
-		doc.Title = capWords(fmt.Sprintf("%s Dodges the %s", name, rest[1].Label), 60)
-		doc.Plot = fmt.Sprintf("%s catches %s while dodging the %s.", name, collectible, rest[1].Label)
-		doc.LoseCondition = "Touching the " + rest[1].Label + " three times ends the run."
+		r.Hazards = []recipe.Actor{{Name: rest[1].Label, Sprite: rest[1].ID}}
+		r.Lives = 3
+		r.Title = capWords(fmt.Sprintf("%s Dodges the %s", name, rest[1].Label), 60)
+		r.Pitch = fmt.Sprintf("%s catches %s while dodging the %s.", name, collectible, rest[1].Label)
 	} else {
-		doc.Title = capWords(fmt.Sprintf("%s's Big Catch", name), 60)
-		doc.Plot = fmt.Sprintf("%s catches falling %s.", name, collectible)
-		doc.LoseCondition = "None — gentle play, no way to lose."
+		r.Title = capWords(fmt.Sprintf("%s's Big Catch", name), 60)
+		r.Pitch = fmt.Sprintf("%s catches falling %s.", name, collectible)
 	}
-	doc.WinCondition = capWords(fmt.Sprintf("Catch %d %s", doc.Target, collectible), 60)
-	doc.Mechanics = "Drag left and right to catch what falls."
+	r.Pitch = clipText(r.Pitch, 200)
+	doc := &model.DesignDoc{Elements: els, MusicMood: base.MusicMood, Recipe: r}
+	Describe(doc)
 	return doc, &model.LLMUsage{Provider: "heuristic"}, nil
 }
 

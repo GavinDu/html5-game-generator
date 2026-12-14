@@ -25,13 +25,13 @@ photo/drawing + creator text
 ANALYZE  vision LLM → elements (label, role, bbox on the source image)
    │
    ▼
-SPEC     LLM structured output → GameSpec{kit, slots, element→role map}
+SPEC     LLM structured output → game recipe{hero, goodies, hazards, goal, lives, pace}
    │     (creator confirms, as today)
    ▼
 ART      crop + background-remove sprites from the creator's own image
    │     (procedural fallback for roles with no drawn element)
    ▼
-COMPILE  deterministic Go: mechanic kit + GameSpec → Game IR 1.2
+COMPILE  deterministic Go: recipe.Compile → Game IR 1.2
    │
    ▼
 VALIDATE gameir.Validate → asset integrity → expression check → playtest bot
@@ -41,7 +41,7 @@ VALIDATE gameir.Validate → asset integrity → expression check → playtest b
 PUBLISH  immutable package (unchanged)
 ```
 
-Key decision: **the LLM never writes raw Game IR in v1.** It fills a typed GameSpec for one of a small set of mechanic kits; a deterministic compiler emits IR. This keeps output valid by construction, testable with golden fixtures, and lets raw-IR generation be added later behind the same validator.
+Key decision: **the LLM never writes raw Game IR in v1.** It writes a small game recipe (`docs/GAME_RECIPE_V1.md`); a deterministic compiler emits IR. The mechanic is derived from what the recipe contains, so there is no kit to choose. This keeps output valid by construction, testable with golden fixtures, and lets raw-IR generation be added later behind the same validator.
 
 ## Phases
 
@@ -56,7 +56,7 @@ Key decision: **the LLM never writes raw Game IR in v1.** It fills a typed GameS
 - [x] Claude adapter (`internal/llm`, official Go SDK): structured outputs (`output_config.format`) with element-ID enums built per request, `effort: medium`, server-side refusal fallback, refusal/truncation/invalid-JSON handled as errors.
 - [x] `Heuristic` provider: model-free blob detection + role assignment; offline baseline and benchmark control.
 - [x] Real tokens/cost/latency recorded on the ingest result and the SPEC stage (summed across revisions).
-- [ ] Exit: ≥90% schema-valid GameSpecs on the real benchmark set (needs credential + drawings).
+- [ ] Exit: ≥90% schema-valid recipes on the real benchmark set (needs credential + drawings).
 
 ### Phase 2 — the creator's art ✅
 - [x] Upload decoded with a pixel bound, downscaled to 1024px, kept privately (`source/drawing.jpg`, never declared in IR, never deliverable).
@@ -64,15 +64,18 @@ Key decision: **the LLM never writes raw Game IR in v1.** It fills a typed GameS
 - [x] Server restores analysed boxes onto client-supplied elements by ID.
 - [ ] Exit: human "looks like my drawing" rating on the real benchmark set.
 
-### Phase 3 — mechanic-kit compiler ✅ (2 kits)
-- [x] **catcher** and **dodger** kits (`internal/pipeline/kits.go`). Pacing is derived from the target so the platform balance model passes by construction; every target 5–30 for both kits passes structural validation and all experience checks (test).
-- [x] Kits use the shipped games' physics pattern (kinematic player, recycling dynamic sensor pickups/hazards). Browser playtests (probe.mjs) on 6 generated games: first reward ~4s on all; catcher wins reached.
-- [x] The no-provider stub now emits a catcher kit design, so the default path ships games that score and can be won (browser-verified). The legacy template remains only for remixes and old confirmed designs without a kit; it never registers a pickup (no physics block, so no contacts) and fails the balance check.
-- [ ] More kits (fly-and-collect, tap-puzzle) by creator demand.
+### Phase 3 — deterministic compiler ✅ (game recipe, 3 mechanics)
+- [x] 2026-12-13: **catcher** and **dodger** mechanic kits (`internal/pipeline/kits.go`), pacing derived from the target so the balance model passes by construction. Browser playtests (probe.mjs) on 6 kit games: first reward ~4s on all; catcher wins reached.
+- [x] 2026-12-14: kits replaced by the **game recipe** (`internal/recipe`, merged to main in #552). SPEC writes a recipe; `recipe.Compile` emits IR. Goodies only = catch (was catcher), goodies and hazards = dodge (was dodger), hazards only = survive (new). Adds up to 3 goodies and 2 hazards, points, 1–5 lives, pace, tap controls and sky color. Every goal in range for all three mechanics passes the design oracle, structural validation and all experience checks (test); the recipe package checks 4,224 shapes.
+- [x] Physics pattern unchanged (kinematic hero, recycling dynamic sensor goodies/hazards). Kit behavior kept: up to 2 unused drawn elements (backgrounds excluded) appear as still scenery (`recipe.Options.Scenery`, chosen by the pipeline, not the model); a procedural goodie is drawn as a star.
+- [x] Kit behavior dropped: the "Ouch!" text on a hazard hit, the model-written objective label (the compiler writes "Catch 12 hearts" / "Survive 45 seconds"), and the hero's `sourceLabel` property.
+- [x] The no-provider stub and the heuristic provider write recipes, so the default path ships games that score and can be won. The legacy template remains only for remixes and old confirmed designs without a recipe; it never registers a pickup (no physics block, so no contacts) and fails the balance check.
+- [ ] Browser playtest of recipe games (the 6 kit-game probes above predate the recipe; the physics pattern is the same).
+- [ ] More mechanics as optional recipe fields (tap targets, lane runner) by creator demand.
 
 ### Phase 4 — generate → validate → revise loop ✅ (static oracle)
-- [x] `DesignProblems` oracle: design validation + dry-run kit compile + `gameir.Validate` + `validator.ExperienceProblems`. SPEC revises with the problems up to 2 times, so the creator only confirms a design that compiles; the job fails with the actual reasons otherwise (previously overwritten by "spec stage failed").
-- [x] Creator edits are re-checked after confirmation; experience checks also gate VALIDATE for kit games.
+- [x] `DesignProblems` oracle: recipe checks + drawing checks (sprites must name elements, one role per element) + dry-run recipe compile + `gameir.Validate` + `validator.ExperienceProblems`. SPEC revises with the problems up to 2 times, so the creator only confirms a design that compiles; the job fails with the actual reasons otherwise (previously overwritten by "spec stage failed").
+- [x] Creator edits are re-checked after confirmation; experience checks also gate VALIDATE for recipe games. The design's display fields (title, plot, mechanics, win/lose) are always restated from the recipe, so the iOS app's design card needs no change.
 - [x] iOS contract fix: the app decoded elements as `{name, role}` while the backend sends `{id, label, kind}`, so every real ingest failed to decode. `Element` now mirrors the backend and round-trips boxes.
 - [x] `cmd/genbench`: runs drawings through the real pipeline, reports pass rate / latency / cost, exports passing games as inventory folders for the browser bot.
 - [ ] Browser playtest gate required in production generation (needs a deployed worker with browsers).
@@ -121,5 +124,5 @@ Scores from games already shipped stay labeled provisional.
 ## Next after this epic
 1. Identity (#10): Sign in with Apple session issuance, expiry/revocation — before outside users create content.
 2. Durable content: Postgres for games + object storage for assets; then semantic/media moderation (#16).
-3. More kits, then the first IR capability (dialogue, `game-ir-growth-path.md`) by creator demand.
+3. More recipe mechanics, then the first IR capability (dialogue, `game-ir-growth-path.md`) by creator demand.
 4. Feed polish: clips (#55), ranking (#18), runtime telemetry (#61).

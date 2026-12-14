@@ -15,6 +15,7 @@ import (
 	"doodlequest/internal/creative"
 	"doodlequest/internal/media"
 	"doodlequest/internal/model"
+	"doodlequest/internal/recipe"
 	"doodlequest/internal/store"
 )
 
@@ -56,7 +57,7 @@ func paperDrawing() []byte {
 
 func boxPtr(b [4]float64) *[4]float64 { return &b }
 
-func kitElements() []model.Element {
+func drawnElements() []model.Element {
 	return []model.Element{
 		{ID: "el_1", Label: "bear", Kind: "character", Box: boxPtr([4]float64{0, 0.1, 0.5, 0.9})},
 		{ID: "el_2", Label: "rain cloud", Kind: "prop", Box: boxPtr([4]float64{0.55, 0.1, 1, 0.9})},
@@ -65,15 +66,29 @@ func kitElements() []model.Element {
 
 func goodDodger() *model.DesignDoc {
 	return &model.DesignDoc{
-		Title: "Bear Beats the Rain", Plot: "The bear catches stars and dodges clouds.", Kit: "dodger",
-		HeroID: "el_1", CollectibleLabel: "star", HazardID: "el_2", Target: 12,
-		WinCondition: "Catch 12 stars", MusicMood: "playful", Controls: []string{"drag", "tap"},
+		MusicMood: "playful",
+		Recipe: &recipe.Recipe{
+			Recipe: recipe.Version, Title: "Bear Beats the Rain", Pitch: "The bear catches stars and dodges clouds.",
+			Hero:    recipe.Actor{Name: "bear", Sprite: "el_1"},
+			Goodies: []recipe.Actor{{Name: "star"}},
+			Hazards: []recipe.Actor{{Name: "rain cloud", Sprite: "el_2"}},
+			Goal:    12, Lives: 3,
+		},
 	}
 }
 
-func newKitGame(t *testing.T, st store.Store, spec creative.Specifier) (*Runner, *model.Game, *model.Job) {
+// withRecipe returns a copy of d whose recipe is copied and then edited.
+func withRecipe(d *model.DesignDoc, edit func(*recipe.Recipe)) *model.DesignDoc {
+	out := *d
+	r := *d.Recipe
+	edit(&r)
+	out.Recipe = &r
+	return &out
+}
+
+func newRecipeGame(t *testing.T, st store.Store, spec creative.Specifier) (*Runner, *model.Game, *model.Job) {
 	t.Helper()
-	game := &model.Game{ID: "kitgame1", OwnerID: "creator", Status: model.GameGenerating, Elements: kitElements()}
+	game := &model.Game{ID: "recipegame1", OwnerID: "creator", Status: model.GameGenerating, Elements: drawnElements()}
 	st.CreateGame(game)
 	st.PutArtifact(game.ID, SourceArtifact, paperDrawing(), "image/png")
 	r := NewRunner(st)
@@ -81,12 +96,12 @@ func newKitGame(t *testing.T, st store.Store, spec creative.Specifier) (*Runner,
 	return r, game, r.CreateAndStart(game, game.Elements, "bear game", nil)
 }
 
-func TestKitGenerationEndToEndUsesCreatorArt(t *testing.T) {
+func TestRecipeGenerationEndToEndUsesCreatorArt(t *testing.T) {
 	st := store.NewMemoryStore()
-	bad := goodDodger()
-	bad.Target, bad.HeroID = 99, "el_9" // first answer fails the oracle
+	// The first answer fails the oracle: its hero is not in the drawing.
+	bad := withRecipe(goodDodger(), func(r *recipe.Recipe) { r.Hero.Sprite = "el_9" })
 	spec := &scriptedSpecifier{designs: []*model.DesignDoc{bad, goodDodger()}}
-	r, game, job := newKitGame(t, st, spec)
+	r, game, job := newRecipeGame(t, st, spec)
 
 	pending := waitPipelineStatus(t, st, job.ID, model.JobAwaitingConfirm)
 	if len(spec.calls) != 2 || len(spec.calls[1].Problems) == 0 || spec.calls[1].Previous == nil {
@@ -96,7 +111,8 @@ func TestKitGenerationEndToEndUsesCreatorArt(t *testing.T) {
 	if specStage.Provider != "fake:m1" || specStage.TokensIn != 2000 || specStage.CostUSD != 0.02 {
 		t.Fatalf("spec stage usage not recorded across revisions: %+v", specStage)
 	}
-	if pending.DesignDoc.Kit != "dodger" || pending.DesignDoc.Elements[0].Box == nil {
+	if d := pending.DesignDoc; d.Recipe.Mechanic() != "dodge" || d.Elements[0].Box == nil || d.WinCondition != "Catch 12 stars" ||
+		d.LoseCondition != "Getting hit 3 times ends the run." {
 		t.Fatalf("design: %+v", pending.DesignDoc)
 	}
 
@@ -115,7 +131,7 @@ func TestKitGenerationEndToEndUsesCreatorArt(t *testing.T) {
 	for _, a := range published.GameIR.Assets {
 		src[a.ID] = a.Source
 	}
-	if src["el_1"] != "user_drawing" || src["el_2"] != "user_drawing" || src["collectible"] != "generated" {
+	if src["el_1"] != "user_drawing" || src["el_2"] != "user_drawing" || src["goodie1-art"] != "generated" {
 		t.Fatalf("provenance: %v", src)
 	}
 	hero, _, _ := st.GetArtifact(game.ID, "sprites/el_1.png")
@@ -137,32 +153,30 @@ func TestKitGenerationEndToEndUsesCreatorArt(t *testing.T) {
 	}
 }
 
-func TestKitGenerationFailsAfterBoundedRevisions(t *testing.T) {
+func TestRecipeGenerationFailsAfterBoundedRevisions(t *testing.T) {
 	st := store.NewMemoryStore()
-	bad := goodDodger()
-	bad.Kit = "platformer"
+	bad := withRecipe(goodDodger(), func(r *recipe.Recipe) { r.Pace = "warp" })
 	spec := &scriptedSpecifier{designs: []*model.DesignDoc{bad}}
-	_, _, job := newKitGame(t, st, spec)
+	_, _, job := newRecipeGame(t, st, spec)
 	failed := waitPipelineStatus(t, st, job.ID, model.JobFailed)
 	if len(spec.calls) != MaxSpecRevisions+1 {
 		t.Fatalf("calls = %d, want %d", len(spec.calls), MaxSpecRevisions+1)
 	}
-	if !strings.Contains(failed.Error, `kit \"platformer\"`) && !strings.Contains(failed.Error, `kit "platformer"`) {
+	if !strings.Contains(failed.Error, "pace must be one of") {
 		t.Fatalf("failure should name the problem: %q", failed.Error)
 	}
 }
 
-func TestConfirmedEditsThatBreakTheKitFailBeforeArt(t *testing.T) {
+func TestConfirmedEditsThatBreakTheRecipeFailBeforeArt(t *testing.T) {
 	st := store.NewMemoryStore()
-	r, game, job := newKitGame(t, st, &scriptedSpecifier{designs: []*model.DesignDoc{goodDodger()}})
+	r, game, job := newRecipeGame(t, st, &scriptedSpecifier{designs: []*model.DesignDoc{goodDodger()}})
 	pending := waitPipelineStatus(t, st, job.ID, model.JobAwaitingConfirm)
-	edited := *pending.DesignDoc
-	edited.Target = 500
-	if _, err := r.Confirm(game.ID, &edited); err != nil {
+	edited := withRecipe(pending.DesignDoc, func(r *recipe.Recipe) { r.Goodies[0].Sprite = "el_2" })
+	if _, err := r.Confirm(game.ID, edited); err != nil {
 		t.Fatal(err)
 	}
 	failed := waitPipelineStatus(t, st, job.ID, model.JobFailed)
-	if !strings.Contains(failed.Error, "target 500") {
+	if !strings.Contains(failed.Error, `"el_2" is already used by goodies[0]`) {
 		t.Fatalf("error %q", failed.Error)
 	}
 	if g, _ := st.GetGame(game.ID); g.GameIR != nil {

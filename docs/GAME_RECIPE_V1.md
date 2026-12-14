@@ -1,7 +1,8 @@
 # Game Recipe v1: what a generator writes
 
-Status: first slice (package, compiler, schema, tests). Not yet wired into
-the generation pipeline.
+Status: package, compiler, schema and tests on main; wired into the
+generation pipeline on `epic/real-generation-v1`, where it replaced the
+catcher and dodger mechanic kits.
 
 ## Why
 
@@ -76,10 +77,12 @@ go run ./cmd/recipe-compile -schema
 
 ## Next slices
 
-1. Generation: the SPEC stage asks for a recipe with `Schema(elementIDs)`,
-   and the design oracle becomes `Check`, compile, `gameir.Validate`,
-   `ExperienceProblems`. The catcher and dodger mechanic kits are both
-   recipes, so `kits.go` on `epic/real-generation-v1` can be replaced.
+1. ✅ Generation (`epic/real-generation-v1`): the SPEC stage asks for a
+   recipe with `Schema(elementIDs)` (plus a music mood), and the design
+   oracle is `Check`, drawing checks, compile, `gameir.Validate`,
+   `ExperienceProblems`. `kits.go` is gone. The pipeline passes up to two
+   unused drawn elements as `Options.Scenery` (still decorations, no
+   physics or rules).
 2. Browser evidence: add the golden recipe games to the inventory fixtures
    and run the playtest bot on them in CI.
 3. More mechanics as optional recipe fields with defaults (tap targets,

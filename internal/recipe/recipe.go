@@ -84,6 +84,7 @@ const (
 	MinLives     = 1
 	MaxLives     = 5
 	MaxPoints    = 5
+	MaxScenery   = 2
 	maxTitle     = 60
 	maxPitch     = 200
 	maxName      = 40
@@ -175,12 +176,21 @@ type Options struct {
 	// Drawn lists sprite asset IDs whose bytes were cut out of the
 	// creator's drawing; their assets are recorded as user_drawing.
 	Drawn map[string]bool
+	// Scenery is up to MaxScenery other drawn elements shown as still
+	// decorations along the bottom of the screen, so a creator sees every
+	// character they drew even when the recipe gives it no role. It is
+	// chosen by the pipeline, not written by the generator; each Sprite
+	// must be set. Scenery whose sprite already plays a role is skipped.
+	Scenery []Actor
 }
 
 // Sprite is one image the art stage must provide at sprites/<AssetID>.png.
 type Sprite struct {
 	AssetID string `json:"assetId"`
 	Name    string `json:"name"`
+	// Role is hero, goodie, hazard or scenery: the role that first
+	// registered this sprite. The art stage uses it to pick procedural art.
+	Role string `json:"role"`
 	// FromDrawing is true when the recipe named a sprite (an element of the
 	// creator's drawing) rather than asking for procedural art.
 	FromDrawing bool `json:"fromDrawing"`
@@ -211,6 +221,8 @@ const (
 	hazardSize  = 56.0
 	heroY       = 720.0
 	respawnY    = -40.0
+	scenerySize = 52.0
+	sceneryY    = 808.0
 	progressVar = "caught"
 	themeAsset  = "theme"
 )
@@ -229,6 +241,14 @@ func Compile(r *Recipe, opts Options) (*Result, error) {
 	}
 	if !validID(opts.GameID) {
 		return nil, fmt.Errorf("recipe: game id %q is invalid", opts.GameID)
+	}
+	if len(opts.Scenery) > MaxScenery {
+		return nil, fmt.Errorf("recipe: at most %d scenery sprites", MaxScenery)
+	}
+	for i, s := range opts.Scenery {
+		if !validID(s.Sprite) || strings.TrimSpace(s.Name) == "" {
+			return nil, fmt.Errorf("recipe: scenery[%d] needs a valid sprite and a name", i)
+		}
 	}
 	n := normalize(r)
 	c := &compiler{n: n, opts: opts, assets: map[string]bool{}}
@@ -318,7 +338,7 @@ type compiler struct {
 }
 
 // sprite registers an actor's art once and returns its asset ID.
-func (c *compiler) sprite(a Actor, fallback string) string {
+func (c *compiler) sprite(a Actor, fallback, role string) string {
 	id := a.Sprite
 	if id == "" {
 		id = fallback
@@ -334,7 +354,7 @@ func (c *compiler) sprite(a Actor, fallback string) string {
 	c.assetIDs = append(c.assetIDs, gameir.Asset{
 		ID: id, Kind: "image", URI: "sprites/" + id + ".png", MIMEType: "image/png", Source: source, AltText: a.Name,
 	})
-	c.sprites = append(c.sprites, Sprite{AssetID: id, Name: a.Name, FromDrawing: a.Sprite != ""})
+	c.sprites = append(c.sprites, Sprite{AssetID: id, Name: a.Name, Role: role, FromDrawing: a.Sprite != ""})
 	return id
 }
 
@@ -357,7 +377,7 @@ func laneX(i, n int, size float64) float64 {
 
 func (c *compiler) compile() *Result {
 	n := c.n
-	hero := c.sprite(n.Hero, "hero-art")
+	hero := c.sprite(n.Hero, "hero-art", "hero")
 	heroFilter := []int{}
 	if len(n.Goodies) > 0 {
 		heroFilter = append(heroFilter, groupGoodie)
@@ -380,7 +400,7 @@ func (c *compiler) compile() *Result {
 
 	goodieArt := make([]string, len(n.Goodies))
 	for k, g := range n.Goodies {
-		goodieArt[k] = c.sprite(g, fmt.Sprintf("goodie%d-art", k+1))
+		goodieArt[k] = c.sprite(g, fmt.Sprintf("goodie%d-art", k+1), "goodie")
 	}
 	// A fixed pool staggered up the screen: the first goodie reaches the
 	// hero within a few seconds and density never grows.
@@ -415,7 +435,7 @@ func (c *compiler) compile() *Result {
 		v := n.speeds[1]
 		hazardArt := make([]string, len(n.Hazards))
 		for k, h := range n.Hazards {
-			hazardArt[k] = c.sprite(h, fmt.Sprintf("hazard%d-art", k+1))
+			hazardArt[k] = c.sprite(h, fmt.Sprintf("hazard%d-art", k+1), "hazard")
 		}
 		starts := [][2]float64{{300, -120}, {90, -420}, {200, -700}}
 		for i := 0; i < hazardPool; i++ {
@@ -436,6 +456,19 @@ func (c *compiler) compile() *Result {
 				},
 			})
 		}
+	}
+
+	// Scenery: still decorations, no physics and no rules, so they can
+	// never change play or balance.
+	for i, s := range c.opts.Scenery {
+		if c.assets[s.Sprite] {
+			continue
+		}
+		art := c.sprite(cleanActor(s, false), s.Sprite, "scenery")
+		c.entities = append(c.entities, gameir.Entity{
+			ID: fmt.Sprintf("scenery-%d", i+1), Kind: "decoration", AssetID: art,
+			Position: []float64{float64(40 + i*310), sceneryY}, Size: []float64{scenerySize, scenerySize},
+		})
 	}
 
 	exp := c.experience(hero, goodieArt)
@@ -598,6 +631,9 @@ func clip(s string, n int) string {
 }
 
 func utf8Start(b byte) bool { return b&0xC0 != 0x80 }
+
+// ValidSpriteID reports whether s can name a sprite (and so an asset).
+func ValidSpriteID(s string) bool { return validID(s) }
 
 func validID(s string) bool {
 	if len(s) == 0 || len(s) > 64 {

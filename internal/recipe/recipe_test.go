@@ -195,6 +195,45 @@ func TestDrawnSpritesAreRecordedAsTheCreatorsArt(t *testing.T) {
 	}
 }
 
+// Scenery shows drawn elements without a role as still decorations: no
+// physics, no rules, so play and balance are unchanged. A sprite that
+// already plays a role is not repeated, and bad scenery is an error.
+func TestSceneryIsStillAndNeverChangesPlay(t *testing.T) {
+	data, _ := os.ReadFile("testdata/rocket.recipe.json")
+	r, _ := recipe.Decode(data)
+	_, plain := compileChecked(t, r, recipe.Options{GameID: "g"})
+	scenery := []recipe.Actor{{Name: "moon", Sprite: "el_7"}, {Name: "rocket again", Sprite: r.Hero.Sprite}}
+	_, res := compileChecked(t, r, recipe.Options{GameID: "g", Scenery: scenery, Drawn: map[string]bool{"el_7": true}})
+	if !reflect.DeepEqual(plain.IR.Rules, res.IR.Rules) || !reflect.DeepEqual(plain.IR.Experience, res.IR.Experience) {
+		t.Fatal("scenery must not change rules or experience")
+	}
+	var decorations []string
+	for _, e := range res.IR.Scenes[0].Entities {
+		if e.Kind == "decoration" {
+			if e.Physics != nil || len(e.Components) != 0 {
+				t.Fatalf("decoration must be still: %+v", e)
+			}
+			decorations = append(decorations, e.AssetID)
+		}
+	}
+	if strings.Join(decorations, ",") != "el_7" {
+		t.Fatalf("decorations = %v", decorations)
+	}
+	last := res.Sprites[len(res.Sprites)-1]
+	if last.AssetID != "el_7" || last.Role != "scenery" || !last.FromDrawing {
+		t.Fatalf("scenery sprite = %+v", last)
+	}
+	for _, bad := range [][]recipe.Actor{
+		{{Name: "a", Sprite: "x"}, {Name: "b", Sprite: "y"}, {Name: "c", Sprite: "z"}},
+		{{Name: "", Sprite: "x"}},
+		{{Name: "a", Sprite: "bad id"}},
+	} {
+		if _, err := recipe.Compile(r, recipe.Options{GameID: "g", Scenery: bad}); err == nil {
+			t.Fatalf("scenery %v should be rejected", bad)
+		}
+	}
+}
+
 // The point of the recipe: what a generator must write is a small
 // fraction of the IR the runtime needs.
 func TestRecipeIsAFractionOfTheIR(t *testing.T) {

@@ -13,6 +13,7 @@ import (
 
 	"doodlequest/internal/creative"
 	"doodlequest/internal/model"
+	"doodlequest/internal/recipe"
 )
 
 // fakeAPI answers POST /v1/messages with the given assistant text and
@@ -95,11 +96,14 @@ func TestAnalyzeSendsImageAndNormalizesElements(t *testing.T) {
 	}
 }
 
-func TestSpecifyBuildsKitDesignAndConstrainsIDs(t *testing.T) {
+const dodgeRecipeJSON = `{"recipe":{"recipe":"1","title":"Bobo Saves the Rainbow","pitch":"Bobo catches hearts to fix the rainbow.",
+	"hero":{"name":"bear","sprite":"el_1"},"goodies":[{"name":"heart","sprite":"el_2","points":1}],
+	"hazards":[{"name":"rain cloud","sprite":""}],"goal":12,"lives":3,"pace":"normal","controls":"drag",
+	"sky":"","hint":"","winText":"","loseText":""},"music_mood":"playful"}`
+
+func TestSpecifyBuildsRecipeDesignAndConstrainsIDs(t *testing.T) {
 	var req map[string]any
-	srv := fakeAPI(t, `{"title":"Bobo Saves the Rainbow","plot":"Bobo catches hearts to fix the rainbow.","kit":"dodger",
-		"hero_id":"el_1","collectible_id":"el_2","collectible_label":"","hazard_id":"","hazard_label":"rain cloud",
-		"target":12,"win_condition":"Catch 12 hearts","music_mood":"playful"}`, "end_turn", &req, nil)
+	srv := fakeAPI(t, dodgeRecipeJSON, "end_turn", &req, nil)
 	defer srv.Close()
 	els := []model.Element{{ID: "el_1", Label: "bear"}, {ID: "el_2", Label: "heart"}}
 	doc, _, err := client(srv.URL).Specify(context.Background(), creative.SpecRequest{Elements: els, Intent: "x"})
@@ -109,31 +113,33 @@ func TestSpecifyBuildsKitDesignAndConstrainsIDs(t *testing.T) {
 	if problems := creative.ValidateDesign(doc); len(problems) > 0 {
 		t.Fatalf("model design should validate: %v", problems)
 	}
-	if doc.Kit != "dodger" || doc.Target != 12 || !strings.Contains(doc.LoseCondition, "rain cloud") {
+	if doc.Recipe.Mechanic() != "dodge" || doc.Recipe.Goal != 12 || doc.MusicMood != "playful" ||
+		doc.Title != "Bobo Saves the Rainbow" || !strings.Contains(doc.Mechanics, "rain cloud") {
 		t.Fatalf("doc: %+v", doc)
 	}
 	schema := req["output_config"].(map[string]any)["format"].(map[string]any)["schema"].(map[string]any)
-	hero := schema["properties"].(map[string]any)["hero_id"].(map[string]any)["enum"].([]any)
-	if len(hero) != 2 || hero[0] != "el_1" {
-		t.Fatalf("hero_id must be constrained to element ids: %v", hero)
+	rs := schema["properties"].(map[string]any)["recipe"].(map[string]any)
+	hero := rs["properties"].(map[string]any)["hero"].(map[string]any)
+	sprites := hero["properties"].(map[string]any)["sprite"].(map[string]any)["enum"].([]any)
+	if len(sprites) != 3 || sprites[0] != "el_1" || sprites[2] != "" {
+		t.Fatalf("sprites must be constrained to element ids (plus procedural): %v", sprites)
 	}
 }
 
 func TestSpecifyRevisionIncludesProblems(t *testing.T) {
 	var req map[string]any
-	srv := fakeAPI(t, `{"title":"T","plot":"P","kit":"catcher","hero_id":"el_1","collectible_id":"","collectible_label":"star",
-		"hazard_id":"","hazard_label":"","target":10,"win_condition":"","music_mood":"calm"}`, "end_turn", &req, nil)
+	srv := fakeAPI(t, dodgeRecipeJSON, "end_turn", &req, nil)
 	defer srv.Close()
-	prev := &model.DesignDoc{Title: "T", Kit: "catcher", Target: 99}
+	prev := &model.DesignDoc{Recipe: &recipe.Recipe{Recipe: "1", Title: "T", Pace: "warp"}}
 	_, _, err := client(srv.URL).Specify(context.Background(), creative.SpecRequest{
-		Elements: []model.Element{{ID: "el_1", Label: "cat"}}, Previous: prev, Problems: []string{"target 99 must be between 5 and 30"},
+		Elements: []model.Element{{ID: "el_1", Label: "cat"}}, Previous: prev, Problems: []string{"pace must be one of calm, normal, fast"},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	raw, _ := json.Marshal(req["messages"])
-	if !strings.Contains(string(raw), "target 99 must be between 5 and 30") {
-		t.Fatal("revision prompt must carry the validation problems")
+	if !strings.Contains(string(raw), "pace must be one of calm, normal, fast") || !strings.Contains(string(raw), "warp") {
+		t.Fatal("revision prompt must carry the previous recipe and the validation problems")
 	}
 }
 

@@ -1,8 +1,8 @@
 // Package pipeline runs the async generation job: spec -> (user confirm) ->
 // art -> codegen -> validate -> publish. ANALYZE and SPEC call a
 // creative.Analyzer/Specifier (a model provider, or the Stub); ART cuts
-// sprites out of the creator's drawing; CODEGEN compiles a mechanic kit to
-// Game IR. Every stage records latency/tokens/cost.
+// sprites out of the creator's drawing; CODEGEN compiles the design's game
+// recipe to Game IR. Every stage records latency/tokens/cost.
 package pipeline
 
 import (
@@ -305,7 +305,10 @@ func (r *Runner) Confirm(gameID string, doc *model.DesignDoc) (*model.Job, error
 	if job.Status != model.JobAwaitingConfirm {
 		return nil, fmt.Errorf("job %s is %s, not awaiting confirmation", job.ID, job.Status)
 	}
-	if doc != nil && doc.Title != "" {
+	if doc != nil && (doc.Title != "" || doc.Recipe != nil) {
+		// A recipe is authoritative: restate its display fields so the
+		// creator's edits to the recipe show in the confirmed design.
+		creative.Describe(doc)
 		job.DesignDoc = doc
 	}
 	job.Status = model.JobRunning
@@ -321,8 +324,8 @@ func (r *Runner) runRemaining(jobID string) {
 		return
 	}
 	doc := job.DesignDoc
-	// Kit designs are re-checked after confirmation: a creator's edits must
-	// not reach CODEGEN as an uncompilable design.
+	// Recipe designs are re-checked after confirmation: a creator's edits
+	// must not reach CODEGEN as an uncompilable design.
 	if problems := DesignProblems(doc, job.GameID); len(problems) > 0 {
 		r.runStage(job, model.StageArt, func() error {
 			return fmt.Errorf("confirmed design is invalid: %s", strings.Join(problems, "; "))
@@ -405,11 +408,12 @@ func (r *Runner) runRemaining(jobID string) {
 			if err != nil {
 				return err
 			}
-		} else if doc.Kit != "" {
-			var err error
-			if canonicalIR, err = compileKit(doc, job.GameID, cut); err != nil {
+		} else if doc.Recipe != nil {
+			res, err := compileDesign(doc, job.GameID, cut)
+			if err != nil {
 				return err
 			}
+			canonicalIR = res.IR
 		} else {
 			canonicalIR = buildGameIR(doc, job.GameID)
 		}
@@ -429,9 +433,9 @@ func (r *Runner) runRemaining(jobID string) {
 		if err := gameir.Validate(canonicalIR); err != nil {
 			return fmt.Errorf("invalid generated Game IR: %w", err)
 		}
-		// Kit games must also pass every static experience check
+		// Recipe games must also pass every static experience check
 		// (slots, balance, failure model, ramp, milestones).
-		if doc.Kit != "" {
+		if doc.Recipe != nil {
 			if problems := validator.ExperienceProblems(canonicalIR); len(problems) > 0 {
 				return fmt.Errorf("generated game failed experience checks: %s", strings.Join(problems, "; "))
 			}
@@ -498,15 +502,9 @@ func (r *Runner) runRemaining(jobID string) {
 			}
 		}
 		if !preserveParentAssets {
-			plan := planArt(doc)
-			// Manifest order (hero, decorations, hazard, collectible) keeps
-			// the legacy el_1..el_4 + star listing unchanged.
-			ordered := append([]spriteRef{plan.Hero}, plan.Decorations...)
-			if plan.Hazard != nil {
-				ordered = append(ordered, *plan.Hazard)
-			}
-			ordered = append(ordered, plan.Collectible)
-			for _, ref := range ordered {
+			// Manifest order follows the art plan: hero, goodies, hazards,
+			// scenery for recipes; the el_1..el_4 + star listing for legacy.
+			for _, ref := range planArt(doc, job.GameID) {
 				source := "generated"
 				switch {
 				case cut[ref.AssetID]:

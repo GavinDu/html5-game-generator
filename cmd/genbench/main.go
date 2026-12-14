@@ -51,7 +51,7 @@ type result struct {
 	Input       string  `json:"input"`
 	GameID      string  `json:"game_id,omitempty"`
 	Pass        bool    `json:"pass"`
-	Kit         string  `json:"kit,omitempty"`
+	Mechanic    string  `json:"mechanic,omitempty"` // catch | dodge | survive
 	Title       string  `json:"title,omitempty"`
 	Elements    int     `json:"elements"`
 	FromDrawing int     `json:"sprites_from_drawing"`
@@ -118,7 +118,7 @@ func main() {
 			status = "FAIL " + r.Error
 		}
 		fmt.Printf("%-28s %-7s %-34q sprites-from-drawing=%d  %6dms  $%.4f  %s\n",
-			r.Input, r.Kit, r.Title, r.FromDrawing, r.LatencyMs, r.CostUSD, status)
+			r.Input, r.Mechanic, r.Title, r.FromDrawing, r.LatencyMs, r.CostUSD, status)
 	}
 	summarize(results, runner.Provider())
 	if *reportPath != "" {
@@ -167,7 +167,10 @@ func runOne(st store.Store, runner *pipeline.Runner, in input) (res result) {
 	j = waitJob(st, job.ID, model.JobDone)
 	res.CostUSD += stageCost(j)
 	if j.DesignDoc != nil {
-		res.Kit, res.Title = j.DesignDoc.Kit, j.DesignDoc.Title
+		res.Title = j.DesignDoc.Title
+		if j.DesignDoc.Recipe != nil {
+			res.Mechanic = j.DesignDoc.Recipe.Mechanic()
+		}
 	}
 	if j.Status != model.JobDone {
 		res.Error = j.Error
@@ -181,8 +184,8 @@ func runOne(st store.Store, runner *pipeline.Runner, in input) (res result) {
 	}
 	problems := validator.ExperienceProblems(g.GameIR)
 	switch {
-	case res.Kit == "":
-		res.Error = "legacy template design (no kit)"
+	case res.Mechanic == "":
+		res.Error = "legacy template design (no recipe)"
 	case len(problems) > 0:
 		res.Error = strings.Join(problems, "; ")
 	case res.FromDrawing == 0:

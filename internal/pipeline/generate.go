@@ -17,22 +17,23 @@ import (
 // specTimeout bounds one SPEC model call.
 const specTimeout = 3 * time.Minute
 
-// DesignProblems is the generation oracle for a design: design-level
-// validation, then a dry-run kit compile checked by the structural Game IR
-// validator and every static experience check. Empty means the design is
-// known to compile into a valid, balanced game. Legacy designs (no kit)
-// are not checked here.
+// DesignProblems is the generation oracle for a design: recipe and design
+// validation, then a dry-run recipe compile checked by the structural Game
+// IR validator and every static experience check. Empty means the design
+// is known to compile into a valid, balanced game. Legacy designs (no
+// recipe) are not checked here.
 func DesignProblems(doc *model.DesignDoc, gameID string) []string {
 	if p := creative.ValidateDesign(doc); len(p) > 0 {
 		return p
 	}
-	if doc.Kit == "" {
+	if doc.Recipe == nil {
 		return nil
 	}
-	ir, err := compileKit(doc, gameID, nil)
+	res, err := compileDesign(doc, gameID, nil)
 	if err != nil {
 		return []string{err.Error()}
 	}
+	ir := res.IR
 	if err := gameir.Validate(ir); err != nil {
 		return []string{"compiled Game IR is invalid: " + err.Error()}
 	}
@@ -57,7 +58,9 @@ func (r *Runner) specifyWithRevisions(gameID string, req creative.SpecRequest, r
 			return doc, fmt.Errorf("design generation failed: %w", err)
 		}
 		// Elements are the analysed source; a model must not rewrite them.
+		// The display fields always restate the recipe.
 		next.Elements = req.Elements
+		creative.Describe(next)
 		doc = next
 		if problems = DesignProblems(doc, gameID); len(problems) == 0 {
 			return doc, nil
@@ -81,7 +84,7 @@ func (r *Runner) renderPlannedArt(gameID string, doc *model.DesignDoc, cut map[s
 	for _, e := range doc.Elements {
 		boxes[e.ID] = e.Box
 	}
-	for _, ref := range planArt(doc).sprites() {
+	for _, ref := range planArt(doc, gameID) {
 		if src != nil && ref.ElementID != "" && boxes[ref.ElementID] != nil {
 			if png, err := media.Cutout(src, *boxes[ref.ElementID]); err == nil {
 				r.store.PutArtifact(gameID, ref.URI, png, "image/png")
