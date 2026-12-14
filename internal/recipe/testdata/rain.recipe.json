@@ -1,0 +1,8 @@
+{
+  "recipe": "1",
+  "title": "Umbrella Dash",
+  "hero": {"name": "duck"},
+  "hazards": [{"name": "raindrop"}, {"name": "hailstone"}],
+  "goal": 30,
+  "pace": "fast"
+}

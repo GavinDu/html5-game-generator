@@ -1,0 +1,56 @@
+package recipe
+
+// Schema returns the JSON Schema of a recipe, in the subset that model
+// structured-output modes accept (object, string, integer, array, enum,
+// required, additionalProperties). Numeric ranges are not expressed in the
+// schema: Compile clamps them, so an out-of-range number still produces a
+// playable game rather than a failed generation.
+//
+// sprites, when non-empty, restricts every sprite field to the element IDs
+// of the creator's drawing (plus "" for procedural art), so the model
+// cannot invent an image that does not exist.
+func Schema(sprites []string) map[string]any {
+	sprite := map[string]any{"type": "string", "description": "image ID from the creator's drawing; empty string for drawn-for-you art"}
+	if len(sprites) > 0 {
+		sprite["enum"] = append(append([]string{}, sprites...), "")
+	}
+	actor := func(desc string, points bool) map[string]any {
+		props := map[string]any{
+			"name":   map[string]any{"type": "string", "description": "short noun shown to players, e.g. \"penguin\""},
+			"sprite": sprite,
+		}
+		required := []string{"name", "sprite"}
+		if points {
+			props["points"] = map[string]any{"type": "integer", "description": "score per catch, 1 to 5"}
+			required = append(required, "points")
+		}
+		return map[string]any{
+			"type": "object", "additionalProperties": false, "description": desc,
+			"properties": props, "required": required,
+		}
+	}
+	str := func(desc string) map[string]any { return map[string]any{"type": "string", "description": desc} }
+	return map[string]any{
+		"type":                 "object",
+		"additionalProperties": false,
+		"description":          "A short falling-object game. Goodies only: catch them. Goodies and hazards: catch and dodge. Hazards only: survive.",
+		"properties": map[string]any{
+			"recipe":  map[string]any{"type": "string", "enum": []string{Version}},
+			"title":   str("game title, at most 60 characters"),
+			"pitch":   str("one sentence that sells the game"),
+			"hero":    actor("the character the player moves", false),
+			"goodies": map[string]any{"type": "array", "items": actor("something to catch", true), "description": "0 to 3 kinds of things to catch"},
+			"hazards": map[string]any{"type": "array", "items": actor("something to avoid", false), "description": "0 to 2 kinds of things to dodge"},
+			"goal":    map[string]any{"type": "integer", "description": "with goodies: how many to catch to win (5 to 30); hazards only: seconds to survive (15 to 90)"},
+			"lives":   map[string]any{"type": "integer", "description": "hits allowed before losing, 1 to 5; 0 when there are no hazards"},
+			"pace":    map[string]any{"type": "string", "enum": Paces},
+			"controls": map[string]any{"type": "string", "enum": Controls,
+				"description": "drag: slide the hero left and right; tap: tap where the hero should go"},
+			"sky":      str("background color as #rrggbb, or empty"),
+			"hint":     str("one line telling the player what to do, or empty for a default"),
+			"winText":  str("short message when the player wins, or empty"),
+			"loseText": str("short message when the player loses, or empty"),
+		},
+		"required": []string{"recipe", "title", "pitch", "hero", "goodies", "hazards", "goal", "lives", "pace", "controls", "sky", "hint", "winText", "loseText"},
+	}
+}
