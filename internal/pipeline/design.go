@@ -59,11 +59,10 @@ func compileDesign(doc *model.DesignDoc, gameID string, drawn map[string]bool) (
 // planArt lists every sprite a design's game references, so ART, CODEGEN
 // and PUBLISH cannot disagree. Recipe designs take the list from a dry
 // compile (recipe sprite IDs are element IDs, so a drawn sprite is cut out
-// of the element of the same ID); legacy designs keep the historical
-// layout (el_1..el_4 and a star).
+// of the element of the same ID).
 func planArt(doc *model.DesignDoc, gameID string) []spriteRef {
-	if doc.Recipe == nil {
-		return legacyArt(doc)
+	if doc == nil || doc.Recipe == nil {
+		return nil
 	}
 	res, err := compileDesign(doc, gameID, nil)
 	if err != nil {
@@ -80,19 +79,4 @@ func planArt(doc *model.DesignDoc, gameID string) []spriteRef {
 		out = append(out, ref)
 	}
 	return out
-}
-
-func legacyArt(doc *model.DesignDoc) []spriteRef {
-	var out []spriteRef
-	for i, e := range doc.Elements {
-		if i >= 4 {
-			break
-		}
-		sid := fmt.Sprintf("el_%d", i+1)
-		out = append(out, spriteRef{AssetID: sid, URI: "sprites/" + sid + ".png", Alt: e.Label, ElementID: e.ID, Procedure: "label"})
-	}
-	if len(doc.Elements) == 0 {
-		out = append(out, spriteRef{AssetID: "player", URI: "sprites/el_1.png", Alt: "friendly player", Procedure: "label"})
-	}
-	return append(out, spriteRef{AssetID: "star", URI: "sprites/star.png", Alt: "collectible star", Procedure: "star"})
 }

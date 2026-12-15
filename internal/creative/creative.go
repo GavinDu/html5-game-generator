@@ -42,7 +42,7 @@ type Specifier interface {
 }
 
 // Stub is the no-provider implementation: keywords become elements and
-// the design is the legacy catcher template.
+// the design is a catch recipe built from the first element.
 type Stub struct{}
 
 func (Stub) Analyze(_ context.Context, _ []byte, keywords []string) (*Analysis, *model.LLMUsage, error) {
@@ -50,21 +50,26 @@ func (Stub) Analyze(_ context.Context, _ []byte, keywords []string) (*Analysis, 
 	return &Analysis{Elements: els, Intent: intent}, &model.LLMUsage{Provider: "stub"}, nil
 }
 
-// Specify returns the template story as a catch recipe (the first element
-// is the hero, a procedural star is the goodie), so even the no-provider
-// path produces a game whose pickups actually collide.
+// Specify returns the template story as a catch recipe: the first element
+// is the hero (procedural art when there is none) and a procedural star is
+// the goodie, so even the no-provider path produces a game whose pickups
+// actually collide.
 func (Stub) Specify(_ context.Context, req SpecRequest) (*model.DesignDoc, *model.LLMUsage, error) {
 	doc := StubDesignDoc(req.Elements, req.Keywords)
+	hero := recipe.Actor{Name: "dragon"}
 	if len(req.Elements) > 0 {
-		hero := req.Elements[0]
-		doc.Recipe = &recipe.Recipe{
-			Recipe: recipe.Version, Title: doc.Title, Pitch: clipText(doc.Plot, 200),
-			Hero:    recipe.Actor{Name: hero.Label, Sprite: hero.ID},
-			Goodies: []recipe.Actor{{Name: "star", Points: 1}},
-			Goal:    10,
+		hero = recipe.Actor{Name: req.Elements[0].Label, Sprite: req.Elements[0].ID}
+		if !recipe.ValidSpriteID(hero.Sprite) {
+			hero.Sprite = ""
 		}
-		Describe(doc)
 	}
+	doc.Recipe = &recipe.Recipe{
+		Recipe: recipe.Version, Title: doc.Title, Pitch: clipText(doc.Plot, 200),
+		Hero:    hero,
+		Goodies: []recipe.Actor{{Name: "star", Points: 1}},
+		Goal:    10,
+	}
+	Describe(doc)
 	return doc, &model.LLMUsage{Provider: "stub"}, nil
 }
 
@@ -95,8 +100,8 @@ func StubElements(keywords []string) ([]model.Element, string) {
 	return elements, fmt.Sprintf("A tap-to-collect game starring %s", strings.Join(labelsOut, ", "))
 }
 
-// StubDesignDoc is the legacy template design (no recipe = catcher
-// template).
+// StubDesignDoc is the template story the Stub turns into a recipe; a
+// remix also starts from it before its parent's fields are applied.
 func StubDesignDoc(elements []model.Element, keywords []string) *model.DesignDoc {
 	star := "dragon"
 	if len(elements) > 0 {
@@ -136,8 +141,8 @@ var MusicMoods = []string{"adventurous", "calm", "spooky", "playful"}
 
 // ValidateDesign reports every problem that would stop a design's recipe
 // from compiling, phrased so a model (or a creator) can fix it: the
-// recipe's own checks, then how it uses the drawing. Legacy designs (no
-// recipe) are not checked here.
+// recipe's own checks, then how it uses the drawing. A design without a
+// recipe (only a remix has one) is not checked here.
 func ValidateDesign(doc *model.DesignDoc) []string {
 	if doc == nil {
 		return []string{"design document is missing"}

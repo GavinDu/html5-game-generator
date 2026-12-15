@@ -139,8 +139,10 @@ type Job struct {
 	Stages    []StageRecord `json:"stages"`
 	DesignDoc *DesignDoc    `json:"design_doc,omitempty"`
 	Error     string        `json:"error,omitempty"`
-	CreatedAt time.Time     `json:"created_at"`
-	UpdatedAt time.Time     `json:"updated_at"`
+	// AutoConfirmed is true when the design went to ART without a Confirm.
+	AutoConfirmed bool      `json:"auto_confirmed,omitempty"`
+	CreatedAt     time.Time `json:"created_at"`
+	UpdatedAt     time.Time `json:"updated_at"`
 }
 
 type GameStatus string
@@ -250,6 +252,10 @@ type CreateGameRequest struct {
 	Elements           []Element            `json:"elements"`
 	Intent             string               `json:"intent"`
 	Keywords           []string             `json:"keywords"`
+	// AutoConfirm skips the design confirmation pause: the job goes from
+	// SPEC straight to ART when the design passes, so one request yields a
+	// playable game. Clients that omit it keep the confirm round trip.
+	AutoConfirm bool `json:"auto_confirm,omitempty"`
 }
 
 type ConfirmRequest struct {

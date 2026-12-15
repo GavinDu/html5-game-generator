@@ -10,7 +10,7 @@ official Anthropic Go SDK; builds anywhere (including Replit) with `go build`.
 - `cmd/server` — entrypoint (`PORT` env, default 8080)
 - `internal/model` — domain types (games, jobs, stages, groups, manifests)
 - `internal/store` — `Store` interface + in-memory implementation (swap for Postgres later)
-- `internal/pipeline` — async stage machine: spec → (user confirm) → art → codegen → validate → publish
+- `internal/pipeline` — async stage machine: spec → (user confirm, skipped with `auto_confirm`) → art → codegen → validate → publish
 - `internal/media` — stub asset generators (sprite PNGs, music WAV loops)
 - `internal/gameir` — canonical Game IR schema + semantic validator
 - `internal/api` — HTTP handlers + routes
@@ -25,7 +25,7 @@ The backend exposes `POST /v1/game-ir/validate`, `GET /v1/games/{id}/game-ir`, `
 
 ## Creative provider
 
-`DQ_LLM_PROVIDER` selects ANALYZE + SPEC: `anthropic` (Claude via the official Go SDK; `DQ_LLM_MODEL`, default `claude-opus-5-5`; credentials from `ANTHROPIC_API_KEY` or an `ant auth login` profile), `heuristic` (no model; drawn shapes found and cut out of the photo), or unset for the legacy stub template. `go run ./cmd/genbench` measures a provider end to end; see [`docs/EPIC_REAL_GENERATION_V1.md`](docs/EPIC_REAL_GENERATION_V1.md).
+`DQ_LLM_PROVIDER` selects ANALYZE + SPEC: `anthropic` (Claude via the official Go SDK; `DQ_LLM_MODEL`, default `claude-opus-5-5`; credentials from `ANTHROPIC_API_KEY` or an `ant auth login` profile), `heuristic` (no model; drawn shapes found and cut out of the photo), or unset for the no-model stub (a fixed dragon-catches-stars recipe). `go run ./cmd/genbench` measures a provider end to end; see [`docs/EPIC_REAL_GENERATION_V1.md`](docs/EPIC_REAL_GENERATION_V1.md).
 
 ## Pipeline
 
@@ -47,7 +47,7 @@ currently all `provider: "stub"` with zero cost. Swap order for production:
 |---|---|
 | `GET /healthz` | liveness |
 | `POST /v1/ingest` | `{images[], keywords[]}` → elements + guessed intent |
-| `POST /v1/games` | `{ingest_id\|elements[], intent}` → game + job (202) |
+| `POST /v1/games` | `{ingest_id\|elements[], intent, auto_confirm?}` → game + job (202); with `auto_confirm: true` the job runs straight to publish |
 | `GET /v1/games/{id}` | game status |
 | `GET /v1/jobs/{id}` | job stages; `design_doc` appears at `awaiting_confirm` |
 | `POST /v1/games/{id}/confirm` | `{design_doc?}` → resumes art→codegen→validate→publish |
