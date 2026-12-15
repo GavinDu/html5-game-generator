@@ -34,13 +34,24 @@ A recipe states only creative decisions. Everything else is derived.
   "hazards": [{"name": "asteroid", "sprite": "el_3"}],
   "goal": 15,
   "lives": 3,
-  "pace": "normal"
+  "pace": "normal",
+  "genre": "falling",
+  "style": "pixel"
 }
 ```
 
-- The mechanic is derived, never written: goodies only is **catch**
-  (catcher, no-fail), goodies and hazards is **dodge** (dodger, lives),
-  hazards only is **survive** (win after `goal` seconds).
+- `genre` is how the game plays and `style` is how it looks; the two are
+  independent (see [Genres and styles](GENRES_AND_STYLES.md)). Both are
+  optional: no genre is `falling`, no style is the genre's first suited
+  style (`drawn` for every genre today). `GET /v1/genres` serves the
+  catalog, and a creator's pick on `POST /v1/games` (`genre`, `style`)
+  wins over whatever SPEC writes.
+- The mechanic is derived from the genre and the roles, never written.
+  **falling**: goodies only is **catch** (catcher, no-fail), goodies and
+  hazards is **dodge** (dodger, lives), hazards only is **survive** (win
+  after `goal` seconds). **tap**: goodies only is **pop** (tap goodies as
+  they drift, no-fail), goodies and hazards is **whack** (tap goodies,
+  tapping a hazard costs a life).
 - Only `title`, `hero` and one goodie or hazard are required.
 - Numbers are clamped (goal 5 to 30 catches or 15 to 90 seconds, lives 1
   to 5, points 1 to 5), so a slightly-off generation still plays.
@@ -51,12 +62,14 @@ A recipe states only creative decisions. Everything else is derived.
 
 ## Guarantees (tested)
 
-- Every recipe shape (each role count, pace, control, and in- and
-  out-of-range numbers: 4,224 combinations) compiles to IR that passes
+- Every recipe shape (each genre, role count, pace, control, and in- and
+  out-of-range numbers: 6,528 combinations) compiles to IR that passes
   `gameir.DecodeAndValidate` on its published JSON bytes and every
   `validator.ExperienceProblems` check.
-- Compilation is deterministic; golden IR for one catch, one dodge and one
-  survive example is checked in under `internal/recipe/testdata`.
+- Compilation is deterministic; golden IR for one catch, dodge, survive,
+  pop and whack example is checked in under `internal/recipe/testdata`.
+- A style never changes play: the same recipe in every suited style
+  compiles to the same entities, physics and rules.
 - The compiled IR is about 12 to 24 times the size of its recipe (compact JSON).
 - The checked-in `schemas/game-recipe-v1.schema.json` matches the Go types.
 
@@ -83,10 +96,11 @@ go run ./cmd/recipe-compile -schema
    `ExperienceProblems`. `kits.go` is gone. The pipeline passes up to two
    unused drawn elements as `Options.Scenery` (still decorations, no
    physics or rules).
-2. Browser evidence: add the golden recipe games to the inventory fixtures
-   and run the playtest bot on them in CI.
-3. More mechanics as optional recipe fields with defaults (tap targets,
-   lane runner, physics toy), one compiler function and tests each.
+2. ✅ Browser evidence: CI generates recipe games (falling and tap, in
+   drawn, sticker, pixel and neon) and the playtest bot plays every one in
+   Chromium and WebKit (`recipe-playtest`).
+3. More genres, one compiler function and tests each: ✅ tap; next lane
+   runner and physics toy.
 4. Record the recipe and compiler version in package provenance, so a game
    can be regenerated or remixed by editing its recipe.
 5. IR 1.3, behind a capability and only with runtime, Go reducer and

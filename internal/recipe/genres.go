@@ -1,0 +1,202 @@
+package recipe
+
+// Genres and styles are two independent layers of a recipe.
+//
+// A genre is how a game is played: what the player manipulates, which
+// controls do it, what each recipe role (hero, goodies, hazards) does, and
+// how a run is won or lost. It owns every rule, body and number the
+// compiler emits for play, and it knows nothing about looks.
+//
+// A style is how a game looks: the background, how lively the feedback is,
+// and how the art stage restyles every sprite (internal/restyle), the
+// creator's own drawn or photographed art included. A style never changes
+// a rule, a body or a number, so restyling cannot break play or balance.
+//
+// Each genre lists the styles that suit it, best first. A recipe may only
+// pick a style its genre lists, so a generator chooses play first and then
+// a look made for it.
+//
+// Adding a genre is one entry here plus one compile function and its
+// tests; the recipe stays the same three or four creative fields.
+
+// Genre is one way to play.
+type Genre struct {
+	ID      string
+	Name    string
+	Summary string // one line, used in prompts and the recipe schema
+	// Controls lists the recipe controls values this genre accepts; the
+	// first is the default.
+	Controls []string
+	// Styles lists the styles that suit this genre, best first; the first
+	// is the default.
+	Styles []string
+	// Mechanics describes what the recipe's roles make of this genre, in
+	// the order Mechanic derives them.
+	Mechanics []GenreMechanic
+	// needsGoodie: a recipe of this genre must have at least one goodie.
+	needsGoodie bool
+	// speeds is how fast goodies and hazards move at each pace (px/s).
+	speeds   map[string][2]float64
+	mechanic func(r *Recipe) string
+	compile  func(c *compiler) genrePlay
+}
+
+// GenreMechanic is one shape of game a genre produces from the recipe's
+// roles (for example falling: goodies only is catch).
+type GenreMechanic struct {
+	ID    string
+	Roles string // which roles produce it, in words
+	Play  string // what the player does, in words
+}
+
+// genrePlay is what a genre's compile function returns to the shared
+// compiler: the hero's asset, the art of each goodie kind, the control
+// bindings and the experience block (objective, failure, HUD, pacing).
+type genrePlay struct {
+	hero      string
+	goodieArt []string
+	bindings  []bindingSpec
+}
+
+type bindingSpec struct{ action, input string }
+
+var genreList = []Genre{
+	{
+		ID:       "falling",
+		Name:     "Falling objects",
+		Summary:  "The hero slides along the bottom of the screen and catches or dodges things that fall from the sky.",
+		Controls: []string{"drag", "tap"},
+		Styles:   []string{"drawn", "sticker", "pixel"},
+		Mechanics: []GenreMechanic{
+			{ID: "catch", Roles: "goodies only", Play: "move the hero to catch falling goodies; no way to lose"},
+			{ID: "dodge", Roles: "goodies and hazards", Play: "catch goodies and dodge hazards; each hit costs a life"},
+			{ID: "survive", Roles: "hazards only", Play: "dodge everything until time runs out"},
+		},
+		speeds: map[string][2]float64{
+			"calm":   {120, 140},
+			"normal": {150, 175},
+			"fast":   {185, 215},
+		},
+		mechanic: func(r *Recipe) string {
+			switch {
+			case len(r.Goodies) > 0 && len(r.Hazards) > 0:
+				return "dodge"
+			case len(r.Hazards) > 0:
+				return "survive"
+			default:
+				return "catch"
+			}
+		},
+		compile: compileFalling,
+	},
+	{
+		ID:          "tap",
+		Name:        "Tap the targets",
+		Summary:     "Things drift down the screen and the player taps them directly; the hero dashes to each tap.",
+		Controls:    []string{"tap"},
+		Styles:      []string{"drawn", "sticker", "neon"},
+		needsGoodie: true,
+		Mechanics: []GenreMechanic{
+			{ID: "pop", Roles: "goodies only", Play: "tap goodies before they drift away; no way to lose"},
+			{ID: "whack", Roles: "goodies and hazards", Play: "tap goodies but never hazards; tapping a hazard costs a life"},
+		},
+		speeds: map[string][2]float64{
+			"calm":   {85, 95},
+			"normal": {105, 115},
+			"fast":   {135, 150},
+		},
+		mechanic: func(r *Recipe) string {
+			if len(r.Hazards) > 0 {
+				return "whack"
+			}
+			return "pop"
+		},
+		compile: compileTap,
+	},
+}
+
+// Style is one look. It never changes play.
+type Style struct {
+	ID      string
+	Name    string
+	Summary string // one line, used in prompts and the recipe schema
+	// Sky is the background used when the recipe sets none ("" keeps the
+	// player's default background).
+	Sky string
+	// Juice is the experience feedback level: standard or rich.
+	Juice string
+}
+
+var styleList = []Style{
+	{ID: "drawn", Name: "As drawn", Summary: "keeps the creator's own art exactly as it is", Juice: "standard"},
+	{ID: "sticker", Name: "Sticker", Summary: "flat bright colors with a thick white sticker border", Sky: "#fff4d6", Juice: "rich"},
+	{ID: "pixel", Name: "Pixel art", Summary: "chunky retro pixels in a few of the drawing's own colors", Sky: "#1d2b53", Juice: "standard"},
+	{ID: "neon", Name: "Neon", Summary: "glowing outlines on a dark night", Sky: "#0d0221", Juice: "rich"},
+}
+
+// GenreIDs and StyleIDs are the accepted genre and style values.
+var (
+	GenreIDs = ids(genreList, func(g Genre) string { return g.ID })
+	StyleIDs = ids(styleList, func(s Style) string { return s.ID })
+)
+
+// DefaultGenre is the genre of a recipe that names none, so every recipe
+// written before genres existed compiles to the same game.
+const DefaultGenre = "falling"
+
+// Genres returns the genre catalog in a stable order.
+func Genres() []Genre { return append([]Genre(nil), genreList...) }
+
+// Styles returns the style catalog in a stable order.
+func Styles() []Style { return append([]Style(nil), styleList...) }
+
+// LookupGenre returns the genre with this ID; "" is the default genre.
+func LookupGenre(id string) (Genre, bool) {
+	if id == "" {
+		id = DefaultGenre
+	}
+	for _, g := range genreList {
+		if g.ID == id {
+			return g, true
+		}
+	}
+	return Genre{}, false
+}
+
+// LookupStyle returns the style with this ID.
+func LookupStyle(id string) (Style, bool) {
+	for _, s := range styleList {
+		if s.ID == id {
+			return s, true
+		}
+	}
+	return Style{}, false
+}
+
+// Suits reports whether the genre lists the style.
+func (g Genre) Suits(style string) bool { return contains(g.Styles, style) }
+
+func ids[T any](list []T, id func(T) string) []string {
+	out := make([]string, len(list))
+	for i, v := range list {
+		out[i] = id(v)
+	}
+	return out
+}
+
+// StyleOf returns the style a recipe's game is drawn in: its own style when
+// it names one, else its genre's default (the first style the genre lists).
+// A nil recipe, or one with an unknown genre, is drawn as is.
+func StyleOf(r *Recipe) string {
+	if r == nil {
+		return "drawn"
+	}
+	g, ok := LookupGenre(r.Genre)
+	if !ok {
+		return "drawn"
+	}
+	if r.Style != "" && g.Suits(r.Style) {
+		return r.Style
+	}
+	return g.Styles[0]
+}

@@ -201,6 +201,10 @@ type StartOptions struct {
 	// AutoConfirm continues straight to ART when SPEC succeeds instead of
 	// pausing for the creator to confirm the design.
 	AutoConfirm bool
+	// Genre and Style are the creator's picks from the recipe catalogs;
+	// empty lets the specifier choose.
+	Genre string
+	Style string
 }
 
 // CreateAndStart creates the job and runs the SPEC stage, then pauses for
@@ -279,7 +283,7 @@ func (r *Runner) runSpec(jobID string, elements []model.Element, intent string, 
 			applyRemixDesignDoc(job.DesignDoc, parent)
 			return nil
 		}
-		doc, err := r.specifyWithRevisions(job.GameID, creative.SpecRequest{Elements: elements, Intent: intent, Keywords: keywords}, record)
+		doc, err := r.specifyWithRevisions(job.GameID, creative.SpecRequest{Elements: elements, Intent: intent, Keywords: keywords, Genre: opts.Genre, Style: opts.Style}, record)
 		job.DesignDoc = doc
 		return err
 	})

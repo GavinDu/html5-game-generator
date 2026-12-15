@@ -73,6 +73,7 @@ func (Heuristic) Specify(_ context.Context, req SpecRequest) (*model.DesignDoc, 
 	name := upperFirst(hero.Label)
 	r := &recipe.Recipe{
 		Recipe: recipe.Version, Hero: recipe.Actor{Name: hero.Label, Sprite: hero.ID}, Goal: 12,
+		Genre: req.Genre, Style: req.Style,
 	}
 	collectible := "stars"
 	if len(rest) > 0 {
@@ -81,12 +82,22 @@ func (Heuristic) Specify(_ context.Context, req SpecRequest) (*model.DesignDoc, 
 	} else {
 		r.Goodies = []recipe.Actor{{Name: "star", Points: 1}}
 	}
-	if len(rest) > 1 {
+	tap := req.Genre == "tap"
+	switch {
+	case len(rest) > 1 && tap:
+		r.Hazards = []recipe.Actor{{Name: rest[1].Label, Sprite: rest[1].ID}}
+		r.Lives = 3
+		r.Title = capWords(fmt.Sprintf("%s Taps the %s", name, collectible), 60)
+		r.Pitch = fmt.Sprintf("Tap the %s for %s, but never the %s.", collectible, name, rest[1].Label)
+	case len(rest) > 1:
 		r.Hazards = []recipe.Actor{{Name: rest[1].Label, Sprite: rest[1].ID}}
 		r.Lives = 3
 		r.Title = capWords(fmt.Sprintf("%s Dodges the %s", name, rest[1].Label), 60)
 		r.Pitch = fmt.Sprintf("%s catches %s while dodging the %s.", name, collectible, rest[1].Label)
-	} else {
+	case tap:
+		r.Title = capWords(fmt.Sprintf("%s's Tap Party", name), 60)
+		r.Pitch = fmt.Sprintf("Tap the drifting %s with %s.", collectible, name)
+	default:
 		r.Title = capWords(fmt.Sprintf("%s's Big Catch", name), 60)
 		r.Pitch = fmt.Sprintf("%s catches falling %s.", name, collectible)
 	}

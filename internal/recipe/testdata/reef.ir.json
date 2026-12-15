@@ -1,0 +1,674 @@
+{
+  "irVersion": "1.2",
+  "capabilities": [
+    "shell.v1",
+    "audio",
+    "physics.bodies",
+    "physics.colliders"
+  ],
+  "game": {
+    "id": "reef",
+    "title": "Reef Snack Rescue",
+    "description": "Tap the fish for the hungry cat, but leave the jellyfish alone.",
+    "entryScene": "main",
+    "orientation": "portrait",
+    "sessionTargetSeconds": 50,
+    "audience": "family"
+  },
+  "assets": [
+    {
+      "id": "el_1",
+      "kind": "image",
+      "uri": "sprites/el_1.png",
+      "mimeType": "image/png",
+      "source": "user_drawing",
+      "altText": "cat"
+    },
+    {
+      "id": "el_2",
+      "kind": "image",
+      "uri": "sprites/el_2.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "fish"
+    },
+    {
+      "id": "goodie2-art",
+      "kind": "image",
+      "uri": "sprites/goodie2-art.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "shrimp"
+    },
+    {
+      "id": "el_3",
+      "kind": "image",
+      "uri": "sprites/el_3.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "jellyfish"
+    },
+    {
+      "id": "theme",
+      "kind": "audio",
+      "uri": "audio/theme.wav",
+      "mimeType": "audio/wav",
+      "source": "generated",
+      "altText": "background music"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "main",
+      "backgroundColor": "#0d0221",
+      "worldSize": [
+        390,
+        844
+      ],
+      "entities": [
+        {
+          "id": "hero",
+          "kind": "player",
+          "assetId": "el_1",
+          "position": [
+            195,
+            720
+          ],
+          "size": [
+            80,
+            80
+          ],
+          "components": [
+            "movement",
+            "collider",
+            "score",
+            "physics_body"
+          ],
+          "physics": {
+            "body": "kinematic_velocity",
+            "shape": "ball",
+            "collisionGroups": {
+              "memberships": [
+                0
+              ],
+              "filter": []
+            }
+          }
+        },
+        {
+          "id": "goodie-1",
+          "kind": "pickup",
+          "assetId": "el_2",
+          "position": [
+            50,
+            200
+          ],
+          "size": [
+            68,
+            68
+          ],
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "properties": {
+            "recycle": true
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              105
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "goodie-2",
+          "kind": "pickup",
+          "assetId": "goodie2-art",
+          "position": [
+            147,
+            30
+          ],
+          "size": [
+            68,
+            68
+          ],
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "properties": {
+            "recycle": true
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              105
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "goodie-3",
+          "kind": "pickup",
+          "assetId": "el_2",
+          "position": [
+            243,
+            -140
+          ],
+          "size": [
+            68,
+            68
+          ],
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "properties": {
+            "recycle": true
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              105
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "goodie-4",
+          "kind": "pickup",
+          "assetId": "goodie2-art",
+          "position": [
+            340,
+            -310
+          ],
+          "size": [
+            68,
+            68
+          ],
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "properties": {
+            "recycle": true
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              105
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "hazard-1",
+          "kind": "obstacle",
+          "assetId": "el_3",
+          "position": [
+            130,
+            -260
+          ],
+          "size": [
+            68,
+            68
+          ],
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "properties": {
+            "recycle": true
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              115
+            ],
+            "collisionGroups": {
+              "memberships": [
+                3
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "hazard-2",
+          "kind": "obstacle",
+          "assetId": "el_3",
+          "position": [
+            265,
+            -600
+          ],
+          "size": [
+            68,
+            68
+          ],
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "properties": {
+            "recycle": true
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              115
+            ],
+            "collisionGroups": {
+              "memberships": [
+                3
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        }
+      ]
+    }
+  ],
+  "inputBindings": [
+    {
+      "action": "tap",
+      "input": "tap"
+    }
+  ],
+  "rules": [
+    {
+      "id": "start-theme",
+      "when": {
+        "event": "game_start"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "theme"
+        }
+      ]
+    },
+    {
+      "id": "tap-goodie-1",
+      "when": {
+        "event": "input",
+        "source": "goodie-1",
+        "target": "goodie-1",
+        "inputAction": "tap"
+      },
+      "actions": [
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        },
+        {
+          "type": "teleport_entity",
+          "target": "goodie-1",
+          "value": [
+            50,
+            -40
+          ]
+        },
+        {
+          "type": "set_velocity",
+          "target": "goodie-1",
+          "value": [
+            0,
+            105
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tap-goodie-2",
+      "when": {
+        "event": "input",
+        "source": "goodie-2",
+        "target": "goodie-2",
+        "inputAction": "tap"
+      },
+      "actions": [
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 2
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        },
+        {
+          "type": "teleport_entity",
+          "target": "goodie-2",
+          "value": [
+            147,
+            -40
+          ]
+        },
+        {
+          "type": "set_velocity",
+          "target": "goodie-2",
+          "value": [
+            0,
+            105
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tap-goodie-3",
+      "when": {
+        "event": "input",
+        "source": "goodie-3",
+        "target": "goodie-3",
+        "inputAction": "tap"
+      },
+      "actions": [
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        },
+        {
+          "type": "teleport_entity",
+          "target": "goodie-3",
+          "value": [
+            243,
+            -40
+          ]
+        },
+        {
+          "type": "set_velocity",
+          "target": "goodie-3",
+          "value": [
+            0,
+            105
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tap-goodie-4",
+      "when": {
+        "event": "input",
+        "source": "goodie-4",
+        "target": "goodie-4",
+        "inputAction": "tap"
+      },
+      "actions": [
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 2
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        },
+        {
+          "type": "teleport_entity",
+          "target": "goodie-4",
+          "value": [
+            340,
+            -40
+          ]
+        },
+        {
+          "type": "set_velocity",
+          "target": "goodie-4",
+          "value": [
+            0,
+            105
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tap-hazard-1",
+      "when": {
+        "event": "input",
+        "source": "hazard-1",
+        "target": "hazard-1",
+        "inputAction": "tap"
+      },
+      "actions": [
+        {
+          "type": "change_health",
+          "value": -1
+        },
+        {
+          "type": "teleport_entity",
+          "target": "hazard-1",
+          "value": [
+            130,
+            -80
+          ]
+        },
+        {
+          "type": "set_velocity",
+          "target": "hazard-1",
+          "value": [
+            0,
+            115
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tap-hazard-2",
+      "when": {
+        "event": "input",
+        "source": "hazard-2",
+        "target": "hazard-2",
+        "inputAction": "tap"
+      },
+      "actions": [
+        {
+          "type": "change_health",
+          "value": -1
+        },
+        {
+          "type": "teleport_entity",
+          "target": "hazard-2",
+          "value": [
+            265,
+            -80
+          ]
+        },
+        {
+          "type": "set_velocity",
+          "target": "hazard-2",
+          "value": [
+            0,
+            115
+          ]
+        }
+      ]
+    },
+    {
+      "id": "win",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "gte",
+          "value": 15
+        }
+      ],
+      "actions": [
+        {
+          "type": "show_text",
+          "value": "You did it!"
+        },
+        {
+          "type": "end_game",
+          "value": true
+        }
+      ]
+    }
+  ],
+  "experience": {
+    "archetype": "tapper",
+    "controls": {
+      "scheme": "tap_target",
+      "hint": "Tap the fishs, never the jellyfishs"
+    },
+    "objective": {
+      "kind": "collect",
+      "target": 15,
+      "label": "Tap 15 treats",
+      "progressVariable": "caught"
+    },
+    "hud": {
+      "left": "objective_progress",
+      "right": "health"
+    },
+    "start": {
+      "mode": "tap_to_start"
+    },
+    "failure": {
+      "mode": "health",
+      "health": 3,
+      "invulnerableMs": 1200
+    },
+    "pacing": {
+      "targetSessionSec": 50,
+      "firstRewardWithinSec": 5,
+      "expectedCatchRate": 0.6,
+      "ramp": [
+        {
+          "at": 0,
+          "speedMul": 1
+        },
+        {
+          "at": 0.6,
+          "speedMul": 1.15
+        },
+        {
+          "at": 0.85,
+          "speedMul": 1.3
+        }
+      ]
+    },
+    "milestones": [
+      0.25,
+      0.5,
+      0.75,
+      1
+    ],
+    "milestoneVisuals": {
+      "0.25": "el_2",
+      "0.5": "el_2",
+      "0.75": "el_2",
+      "1": "el_1"
+    },
+    "result": {
+      "win": {
+        "title": "You did it!"
+      },
+      "lose": {
+        "title": "Try again!"
+      }
+    },
+    "leaderboard": {
+      "metric": "score",
+      "order": "desc"
+    },
+    "feedback": {
+      "juice": "rich"
+    }
+  },
+  "metadata": {
+    "tags": [
+      "generated",
+      "recipe:v1",
+      "genre:tap",
+      "style:neon",
+      "mechanic:whack"
+    ]
+  }
+}
