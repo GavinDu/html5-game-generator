@@ -196,9 +196,22 @@ func capTitle(s string, n int) string {
 	return strings.TrimSpace(s[:cut])
 }
 
+// StartOptions tunes how a job runs after SPEC.
+type StartOptions struct {
+	// AutoConfirm continues straight to ART when SPEC succeeds instead of
+	// pausing for the creator to confirm the design.
+	AutoConfirm bool
+}
+
 // CreateAndStart creates the job and runs the SPEC stage, then pauses for
 // user confirmation of the design doc.
 func (r *Runner) CreateAndStart(game *model.Game, elements []model.Element, intent string, keywords []string) *model.Job {
+	return r.CreateAndStartWith(game, elements, intent, keywords, StartOptions{})
+}
+
+// CreateAndStartWith is CreateAndStart with options; with AutoConfirm the
+// job runs SPEC through PUBLISH without waiting for Confirm.
+func (r *Runner) CreateAndStartWith(game *model.Game, elements []model.Element, intent string, keywords []string, opts StartOptions) *model.Job {
 	now := time.Now()
 	job := &model.Job{
 		ID:        newID(),
@@ -209,7 +222,7 @@ func (r *Runner) CreateAndStart(game *model.Game, elements []model.Element, inte
 		UpdatedAt: now,
 	}
 	r.store.CreateJob(job)
-	go r.runSpec(job.ID, elements, intent, keywords)
+	go r.runSpec(job.ID, elements, intent, keywords, opts)
 	return job
 }
 
@@ -249,7 +262,7 @@ func applyRemixDesignDoc(doc *model.DesignDoc, parent *model.Game) {
 	}
 }
 
-func (r *Runner) runSpec(jobID string, elements []model.Element, intent string, keywords []string) {
+func (r *Runner) runSpec(jobID string, elements []model.Element, intent string, keywords []string, opts StartOptions) {
 	job, ok := r.store.GetJob(jobID)
 	if !ok {
 		return
@@ -275,15 +288,26 @@ func (r *Runner) runSpec(jobID string, elements []model.Element, intent string, 
 		r.finishFailed(job, job.Error)
 		return
 	}
-	job.Status = model.JobAwaitingConfirm
-	job.UpdatedAt = time.Now()
-	r.store.UpdateJob(job)
-
 	if game, ok := r.store.GetGame(job.GameID); ok {
 		game.Status = model.GameGenerating
 		game.UpdatedAt = time.Now()
 		r.store.UpdateGame(game)
 	}
+	if opts.AutoConfirm {
+		// Same transition Confirm makes, under the same lock, so a stray
+		// Confirm can never start a second pipeline for this job.
+		r.confirmMu.Lock()
+		job.AutoConfirmed = true
+		job.Status = model.JobRunning
+		job.UpdatedAt = time.Now()
+		r.store.UpdateJob(job)
+		r.confirmMu.Unlock()
+		r.runRemaining(job.ID)
+		return
+	}
+	job.Status = model.JobAwaitingConfirm
+	job.UpdatedAt = time.Now()
+	r.store.UpdateJob(job)
 }
 
 // Confirm resumes the pipeline after the user approves (or edits) the

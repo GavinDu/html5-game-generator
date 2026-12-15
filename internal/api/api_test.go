@@ -244,6 +244,29 @@ func TestConfirmTooEarly(t *testing.T) {
 	}
 }
 
+// auto_confirm: one POST yields a playable game with no confirm call.
+func TestCreateGameAutoConfirm(t *testing.T) {
+	srv := newTestServer()
+	rec := do(t, srv, "POST", "/v1/games", map[string]any{
+		"elements":     []model.Element{{ID: "el_1", Label: "dragon", Kind: "character"}},
+		"intent":       "dragon game",
+		"auto_confirm": true,
+	}, "parent-1")
+	var created struct {
+		Game model.Game `json:"game"`
+		Job  model.Job  `json:"job"`
+	}
+	decode(t, rec, &created)
+	job := waitJob(t, srv, created.Job.ID, model.JobDone)
+	if job.Status != model.JobDone || !job.AutoConfirmed {
+		t.Fatalf("job %s auto_confirmed=%v error=%q", job.Status, job.AutoConfirmed, job.Error)
+	}
+	rec = do(t, srv, "POST", "/v1/games/"+created.Game.ID+"/confirm", map[string]any{}, "parent-1")
+	if rec.Code != http.StatusConflict {
+		t.Fatalf("confirm after auto run: want 409, got %d %s", rec.Code, rec.Body.String())
+	}
+}
+
 // Groups + author-controlled sharing.
 func TestGroupsAndSharing(t *testing.T) {
 	srv := newTestServer()

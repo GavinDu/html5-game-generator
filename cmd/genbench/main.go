@@ -152,19 +152,9 @@ func runOne(st store.Store, runner *pipeline.Runner, in input) (res result) {
 		Elements: analysis.Elements, Intent: analysis.Intent, Visibility: model.VisibilityPublic}
 	st.CreateGame(game)
 	st.PutArtifact(id, pipeline.SourceArtifact, source, "image/jpeg")
-	job := runner.CreateAndStart(game, analysis.Elements, analysis.Intent, in.Keywords)
-
-	j := waitJob(st, job.ID, model.JobAwaitingConfirm)
-	if j.Status != model.JobAwaitingConfirm {
-		res.CostUSD += stageCost(j)
-		res.Error = "spec: " + j.Error
-		return res
-	}
-	if _, err := runner.Confirm(id, nil); err != nil {
-		res.Error = "confirm: " + err.Error()
-		return res
-	}
-	j = waitJob(st, job.ID, model.JobDone)
+	// One request, as the app sends it: no confirmation pause.
+	job := runner.CreateAndStartWith(game, analysis.Elements, analysis.Intent, in.Keywords, pipeline.StartOptions{AutoConfirm: true})
+	j := waitJob(st, job.ID, model.JobDone)
 	res.CostUSD += stageCost(j)
 	if j.DesignDoc != nil {
 		res.Title = j.DesignDoc.Title
