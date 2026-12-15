@@ -1,0 +1,186 @@
+name: Regenerated games in the iPhone Simulator
+
+# Regenerates the shipped inventory games through the Game Recipe
+# (cmd/regen-inventory, specs in tools/regen) and plays every regenerated
+# game in Mobile Safari on an iPhone Simulator, scoring each against its
+# own quality-rules.json. A Linux job plays the same games with the
+# existing browser probe in Chromium and WebKit for comparison.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "eval/**"
+  pull_request:
+    paths:
+      - "cmd/regen-inventory/**"
+      - "tools/regen/**"
+      - "tools/playtest/ios-sim-*.mjs"
+      - "internal/recipe/**"
+      - "internal/restyle/**"
+      - "internal/api/web/**"
+      - ".github/workflows/ios-sim-playtest.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-sim-playtest-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  iphone-simulator:
+    name: Play regenerated games on iPhone Simulator
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Regenerate the inventory games through the recipe
+        run: |
+          go run ./cmd/regen-inventory -src inventory -specs tools/regen -out /tmp/regen
+          cat /tmp/regen/regen-summary.json
+      - name: Start the server on the regenerated games
+        run: |
+          go build -o /tmp/dq-server ./cmd/server
+          PORT=18098 INVENTORY_DIR=/tmp/regen /tmp/dq-server > /tmp/dq-server.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:18098/healthz && break || sleep 1
+          done
+          curl -sf http://localhost:18098/v1/feed > /dev/null
+      - name: Boot an iPhone simulator
+        id: sim
+        run: |
+          xcrun simctl list runtimes available
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devs = json.load(sys.stdin)["devices"]
+          best = None
+          for runtime, items in devs.items():
+              if "iOS" not in runtime:
+                  continue
+              for d in items:
+                  if not d.get("isAvailable") or not d["name"].startswith("iPhone"):
+                      continue
+                  rank = (runtime, "Pro" not in d["name"] and "Plus" not in d["name"] and "Max" not in d["name"] and "SE" not in d["name"], d["name"])
+                  if best is None or rank > best[0]:
+                      best = (rank, d["udid"], d["name"], runtime)
+          print(best[1]); print(best[2] + " (" + best[3].split(".")[-1] + ")", file=sys.stderr)
+          ' 2> /tmp/sim-name.txt)
+          name=$(cat /tmp/sim-name.txt)
+          echo "Using $name $udid"
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl status_bar "$udid" override --time "9:41" --batteryState charged --batteryLevel 100 || true
+      - name: Enable Safari WebDriver
+        continue-on-error: true
+        run: |
+          sudo safaridriver --enable || true
+          safaridriver -p 4444 > /tmp/safaridriver.log 2>&1 &
+          sleep 2
+          curl -s http://127.0.0.1:4444/status || true
+      - name: Play every regenerated game on the iPhone Simulator
+        run: |
+          mkdir -p /tmp/ios-sim
+          node tools/playtest/ios-sim-probe.mjs --base http://localhost:18098 \
+            --udid "${{ steps.sim.outputs.udid }}" --device "${{ steps.sim.outputs.name }}" \
+            --inventory /tmp/regen --out /tmp/ios-sim --play-seconds 75 \
+            > /tmp/ios-sim/summary.stdout.json 2> /tmp/ios-sim-probe.log || echo "probe exit $?"
+          tail -40 /tmp/ios-sim-probe.log
+      - name: Summarize
+        if: always()
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          p = "/tmp/ios-sim/ios-sim-report.json"
+          if not os.path.exists(p):
+              print("No iPhone Simulator report was written."); raise SystemExit
+          r = json.load(open(p))
+          print(f"### iPhone Simulator: {r['device']}\n\nDriver: {r['driver']} ({r['input']})\n")
+          if r.get("webdriverError"): print(f"WebDriver unavailable: `{r['webdriverError'][:300]}`\n")
+          print("| Game | Verdict | Measured | End | Won | Score | Progress | First reward ms |")
+          print("|---|---|---|---|---|---|---|---|")
+          for g in r["games"]:
+              o = g.get("observations", {})
+              print(f"| {g.get('title', g['gameId'])} | {g['verdict']} | {g.get('measuredScore')} | {o.get('endSeen')} | {o.get('winSeen')} | {o.get('finalScore')} | {o.get('finalProgress')} | {o.get('firstRewardMs')} |")
+          EOF
+      - name: Upload simulator evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-sim-playtest
+          path: |
+            /tmp/ios-sim/
+            /tmp/regen/
+            /tmp/dq-server.log
+            /tmp/ios-sim-probe.log
+            /tmp/safaridriver.log
+          if-no-files-found: ignore
+      - name: Every regenerated game passes its hard gates on the simulator
+        run: |
+          python3 - <<'EOF'
+          import json, sys
+          r = json.load(open("/tmp/ios-sim/ios-sim-report.json"))
+          bad = [g["gameId"] + ": " + g["verdict"] for g in r["games"] if g["verdict"] != "PASS"]
+          for b in bad: print("::error::" + b)
+          sys.exit(1 if bad else 0)
+          EOF
+
+  browser-probe:
+    name: Play regenerated games in ${{ matrix.browser }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Regeneration loads and unit tests pass
+        run: |
+          go test ./cmd/regen-inventory
+          node --test tools/playtest/ios-sim-strategy.test.mjs
+      - name: Install playtest worker
+        working-directory: tools/playtest
+        run: npm install --no-audit --no-fund
+      - name: Install browser dependencies
+        run: npx --prefix tools/playtest playwright install --with-deps ${{ matrix.browser }}
+      - name: Regenerate and serve
+        run: |
+          go run ./cmd/regen-inventory -src inventory -specs tools/regen -out /tmp/regen
+          go build -o /tmp/dq-server ./cmd/server
+          PORT=18098 INVENTORY_DIR=/tmp/regen /tmp/dq-server > /tmp/dq-server.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:18098/healthz && break || sleep 1
+          done
+      - name: Play every regenerated game (${{ matrix.browser }})
+        run: |
+          ids=$(python3 -c "import json,glob; print(','.join(json.load(open(p))['game_id'] for p in sorted(glob.glob('/tmp/regen/*/manifest.json'))))")
+          node tools/playtest/probe.mjs --base http://localhost:18098 --games "$ids" \
+            --browser ${{ matrix.browser }} --shots /tmp/regen-probe-${{ matrix.browser }} \
+            > /tmp/regen-probe-report.json || true
+          node tools/playtest/recipe-games-check.mjs /tmp/regen-probe-report.json /tmp/regen
+      - name: Upload probe report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regen-probe-${{ matrix.browser }}
+          path: |
+            /tmp/regen-probe-${{ matrix.browser }}/
+            /tmp/regen-probe-report.json
+            /tmp/dq-server.log
+          if-no-files-found: ignore

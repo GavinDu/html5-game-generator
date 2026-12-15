@@ -1,0 +1,499 @@
+#!/usr/bin/env node
+// iPhone Simulator playtest: plays every game in Mobile Safari on a booted
+// iOS Simulator (macOS only), the same WebKit the Hephaestus app embeds,
+// and scores each game against its own quality-rules.json.
+//
+// Two drivers make the same moves (ios-sim-strategy.mjs):
+//   webdriver  Safari's own WebDriver (safaridriver) with real touch
+//              actions. Preferred: taps go through the simulator's touch
+//              pipeline.
+//   injected   fallback when safaridriver cannot drive the simulator. A
+//              local proxy adds a small command channel to the player
+//              page; taps are synthetic PointerEvents on the canvas.
+// The report records which driver ran, so evidence is never overstated.
+//
+// Every game gets simctl screenshots (whole device, Safari included) and
+// a screen recording, plus page screenshots when WebDriver is available.
+//
+//   node ios-sim-probe.mjs --base http://localhost:18098 --udid <UDID>
+//        --inventory /tmp/regen --out /tmp/ios-sim [--driver auto|webdriver|injected]
+//        [--games a,b] [--play-seconds 75] [--device "iPhone 16"]
+// Exit code 0 when every game passes its hard gates, 1 otherwise, 2 on a
+// harness failure (no simulator, no server).
+
+import { spawn, execFileSync } from 'node:child_process';
+import { createServer, request as httpRequest } from 'node:http';
+import { mkdirSync, readFileSync, readdirSync, existsSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { scoreGame } from '../../packages/game-quality-score/index.mjs';
+import { outcomeContract } from '../playability-kit/outcome-contract.mjs';
+import { observedVictory } from './outcome-coverage.mjs';
+import { nextMove, playStyle, scoreOf, summarizeChecks } from './ios-sim-strategy.mjs';
+
+function arg(name, dflt) {
+  const i = process.argv.indexOf('--' + name);
+  return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : dflt;
+}
+const base = arg('base', 'http://localhost:18098').replace(/\/$/, '');
+const udid = arg('udid', '');
+const inventory = arg('inventory', '');
+const outDir = arg('out', '/tmp/ios-sim');
+const driverName = arg('driver', 'auto');
+const playSeconds = Number(arg('play-seconds', '75'));
+const deviceLabel = arg('device', 'iPhone Simulator');
+const wdPort = Number(arg('webdriver-port', '4444'));
+const proxyPort = Number(arg('proxy-port', '18099'));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const log = (...a) => console.error('[ios-sim]', ...a);
+
+if (!udid) {
+  console.error('ios-sim-probe: --udid is required');
+  process.exit(2);
+}
+mkdirSync(outDir, { recursive: true });
+
+// ---------------------------------------------------------------- simctl
+function simScreenshot(path) {
+  try {
+    execFileSync('xcrun', ['simctl', 'io', udid, 'screenshot', '--type=png', path], { stdio: 'ignore', timeout: 20000 });
+    return path;
+  } catch (e) {
+    log('simctl screenshot failed', e.message);
+    return null;
+  }
+}
+function startRecording(path) {
+  try {
+    const p = spawn('xcrun', ['simctl', 'io', udid, 'recordVideo', '--codec=h264', '--force', path], { stdio: 'ignore' });
+    return { path, stop: async () => { p.kill('SIGINT'); await new Promise((r) => { p.on('exit', r); setTimeout(r, 8000); }); } };
+  } catch (e) {
+    log('recordVideo failed', e.message);
+    return { path: null, stop: async () => {} };
+  }
+}
+
+// ---------------------------------------------------------------- page reads
+// Run inside the page. Self-contained: serialized with toString().
+function readState() {
+  const probe = window.__dqProbe || null;
+  let snap = null;
+  try { snap = window.__dqTest?.snapshot?.() || null; } catch { snap = null; }
+  const canvas = document.querySelector('#stage canvas');
+  const r = canvas ? canvas.getBoundingClientRect() : null;
+  const rectOf = (sel) => {
+    const el = document.querySelector(sel);
+    if (!el) return null;
+    const b = el.getBoundingClientRect();
+    return { x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width, h: b.height };
+  };
+  const endEl = document.getElementById('end');
+  return {
+    probe: probe && {
+      booted: probe.booted, frames: probe.frames, errors: (probe.errors || []).map((e) => String(e.message || e)).slice(0, 5),
+      census: probe.census || '', inputs: probe.inputs, shell: probe.shell, jankRate: probe.jankRate, p95FrameMs: probe.p95FrameMs,
+      firstInputMs: probe.firstInputMs, firstRewardMs: probe.firstRewardMs, deadInputRate: probe.deadInputRate,
+      warnCount: probe.warnCount, fps: probe.fps, score: probe.score, quality: probe.quality,
+    },
+    snap: snap && {
+      player: snap.player, world: snap.world, won: snap.won, ended: snap.ended, failed: snap.failed,
+      score: snap.score, health: snap.health, objectiveProgress: snap.objectiveProgress, started: snap.started,
+      entities: (snap.entities || []).map((e) => ({ id: e.id, kind: e.kind, x: e.x, y: e.y, visible: e.visible })),
+    },
+    rect: r && { left: r.left, top: r.top, width: r.width, height: r.height },
+    viewport: { w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio },
+    hud: document.getElementById('score')?.textContent || '',
+    status: document.getElementById('status')?.textContent || '',
+    liveErrors: (window.__dqErrors || []).length,
+    startCard: { shown: !!document.querySelector('#shell-start.on'), btn: rectOf('#shell-start-btn'), title: document.getElementById('shell-start-title')?.textContent || '' },
+    result: { shown: !!document.querySelector('#shell-result.on'), title: document.getElementById('shell-result-title')?.textContent || '', again: rectOf('#shell-again-btn') },
+    endVisible: !!endEl && getComputedStyle(endEl).display !== 'none',
+    endTitle: document.getElementById('end-title')?.textContent || '',
+    mark: window.__iosRestartMark || '',
+  };
+}
+function setMark() { window.__iosRestartMark = 'alive'; return true; }
+function clickSelector(sel) { const el = document.querySelector(sel); if (!el) return false; el.click(); return true; }
+// Synthetic touch for the injected driver: pointer events on whatever is
+// under the point, held for holdMs.
+function syntheticTap(x, y, holdMs) {
+  const target = document.elementFromPoint(x, y) || document.querySelector('#stage canvas');
+  if (!target) return false;
+  const base = { pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, clientX: x, clientY: y, bubbles: true, cancelable: true };
+  target.dispatchEvent(new PointerEvent('pointerdown', { ...base, buttons: 1 }));
+  return new Promise((resolve) => setTimeout(() => {
+    target.dispatchEvent(new PointerEvent('pointerup', { ...base, buttons: 0 }));
+    resolve(true);
+  }, holdMs));
+}
+
+// ---------------------------------------------------------------- WebDriver driver
+async function wd(method, path, body) {
+  const res = await fetch(`http://127.0.0.1:${wdPort}${path}`, {
+    method, headers: { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`webdriver ${method} ${path}: HTTP ${res.status} ${JSON.stringify(json.value || json).slice(0, 400)}`);
+  return json.value;
+}
+async function webDriver() {
+  const caps = {
+    capabilities: {
+      alwaysMatch: { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceUDID': udid },
+    },
+  };
+  const created = await wd('POST', '/session', caps);
+  const sid = created.sessionId;
+  log('webdriver session', sid, JSON.stringify(created.capabilities || {}).slice(0, 300));
+  const s = `/session/${sid}`;
+  return {
+    name: 'webdriver',
+    input: 'Safari WebDriver touch actions (pointerType touch) on the iOS Simulator',
+    navigate: (url) => wd('POST', `${s}/url`, { url }),
+    exec: (fn, ...args) => wd('POST', `${s}/execute/sync`, { script: `return (${fn.toString()}).apply(null, arguments);`, args }),
+    async tap(x, y, holdMs = 120) {
+      await wd('POST', `${s}/actions`, {
+        actions: [{
+          type: 'pointer', id: 'finger1', parameters: { pointerType: 'touch' },
+          actions: [
+            { type: 'pointerMove', duration: 0, origin: 'viewport', x: Math.round(x), y: Math.round(y) },
+            { type: 'pointerDown', button: 0 },
+            { type: 'pause', duration: holdMs },
+            { type: 'pointerUp', button: 0 },
+          ],
+        }],
+      });
+      await wd('DELETE', `${s}/actions`).catch(() => {});
+    },
+    async tapButton(sel, rect) { if (rect) await this.tap(rect.x, rect.y, 80); else await this.exec(clickSelector, sel); },
+    async pageShot(path) {
+      try {
+        const b64 = await wd('GET', `${s}/screenshot`);
+        writeFileSync(path, Buffer.from(b64, 'base64'));
+        return path;
+      } catch (e) { log('page screenshot failed', e.message); return null; }
+    },
+    close: () => wd('DELETE', s).catch(() => {}),
+  };
+}
+
+// ---------------------------------------------------------------- injected driver
+const BOT_JS = `(() => {
+  const sid = Math.random().toString(36).slice(2);
+  window.__iosBotSid = sid;
+  async function loop() {
+    for (;;) {
+      try {
+        const r = await fetch('/__ctl/next?sid=' + sid, { cache: 'no-store' });
+        if (r.status !== 200) continue;
+        const cmd = await r.json();
+        let result = null, error = null;
+        try { result = await (new Function('return (' + cmd.fn + ')'))().apply(null, cmd.args || []); }
+        catch (e) { error = String((e && e.message) || e); }
+        await fetch('/__ctl/result', { method: 'POST', body: JSON.stringify({ id: cmd.id, sid, result, error }) });
+      } catch (e) { await new Promise((r) => setTimeout(r, 300)); }
+    }
+  }
+  loop();
+})();`;
+
+async function injectedDriver() {
+  const target = new URL(base);
+  let current = null; // sid of the newest page
+  let waiting = new Map(); // sid -> res waiting for a command
+  const queue = []; // {id, fn, args}
+  const pending = new Map(); // id -> {resolve, reject}
+  let nextId = 1;
+  const pump = () => {
+    if (!current || !queue.length) return;
+    const res = waiting.get(current);
+    if (!res) return;
+    waiting.delete(current);
+    const cmd = queue.shift();
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    res.end(JSON.stringify(cmd));
+  };
+  const server = createServer((req, res) => {
+    const url = new URL(req.url, 'http://x');
+    if (url.pathname === '/__iosbot.js') {
+      res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-store' });
+      return res.end(BOT_JS);
+    }
+    if (url.pathname === '/__ctl/next') {
+      const sid = url.searchParams.get('sid');
+      current = sid; // the page that polled last is the live one
+      waiting.set(sid, res);
+      setTimeout(() => { if (waiting.get(sid) === res) { waiting.delete(sid); res.writeHead(204); res.end(); } }, 10000);
+      return pump();
+    }
+    if (url.pathname === '/__ctl/result') {
+      let body = '';
+      req.on('data', (c) => { body += c; });
+      req.on('end', () => {
+        res.writeHead(204); res.end();
+        try {
+          const m = JSON.parse(body);
+          const p = pending.get(m.id);
+          if (p) { pending.delete(m.id); m.error ? p.reject(new Error(m.error)) : p.resolve(m.result); }
+        } catch { /* ignore */ }
+      });
+      return;
+    }
+    // Everything else goes to the game server; the player page gets the bot.
+    const up = httpRequest({ host: target.hostname, port: target.port, path: req.url, method: req.method, headers: { ...req.headers, host: target.host, 'accept-encoding': 'identity' } }, (ur) => {
+      const isPlayer = url.pathname === '/player' && /text\/html/.test(ur.headers['content-type'] || '');
+      if (!isPlayer) { res.writeHead(ur.statusCode, ur.headers); return ur.pipe(res); }
+      let html = '';
+      ur.setEncoding('utf8');
+      ur.on('data', (c) => { html += c; });
+      ur.on('end', () => {
+        html = html.replace('</head>', '<script src="/__iosbot.js"></script></head>');
+        const headers = { ...ur.headers };
+        delete headers['content-length'];
+        res.writeHead(ur.statusCode, headers);
+        res.end(html);
+      });
+    });
+    up.on('error', (e) => { res.writeHead(502); res.end(String(e)); });
+    req.pipe(up);
+  });
+  await new Promise((r) => server.listen(proxyPort, '127.0.0.1', r));
+  const exec = (fn, ...args) => new Promise((resolve, reject) => {
+    const id = nextId++;
+    const timer = setTimeout(() => { pending.delete(id); reject(new Error('page command timed out')); }, 15000);
+    pending.set(id, { resolve: (v) => { clearTimeout(timer); resolve(v); }, reject: (e) => { clearTimeout(timer); reject(e); } });
+    queue.push({ id, fn: fn.toString(), args });
+    pump();
+  });
+  const proxied = (url) => url.replace(base, `http://localhost:${proxyPort}`);
+  let opened = false;
+  return {
+    name: 'injected',
+    input: 'synthetic touch PointerEvents dispatched in Mobile Safari on the iOS Simulator (Safari WebDriver unavailable)',
+    async navigate(url) {
+      const before = current;
+      queue.length = 0;
+      if (!opened) {
+        execFileSync('xcrun', ['simctl', 'openurl', udid, proxied(url)], { timeout: 30000 });
+        opened = true;
+      } else {
+        await exec(function go(u) { setTimeout(() => { location.href = u; }, 50); return true; }, proxied(url)).catch(() => {});
+      }
+      const deadline = Date.now() + 45000;
+      while (Date.now() < deadline && (current === before || !current)) await sleep(250);
+      if (current === before) throw new Error('player page never connected through the proxy');
+    },
+    exec,
+    tap: (x, y, holdMs = 120) => exec(syntheticTap, x, y, holdMs),
+    async tapButton(sel) { await exec(clickSelector, sel); },
+    pageShot: async () => null,
+    close: async () => { server.close(); },
+  };
+}
+
+// ---------------------------------------------------------------- one game
+function inventoryGames(dir) {
+  const out = [];
+  for (const name of readdirSync(dir).sort()) {
+    const m = join(dir, name, 'manifest.json');
+    if (!existsSync(m)) continue;
+    const manifest = JSON.parse(readFileSync(m, 'utf8'));
+    const rulesPath = join(dir, name, 'quality-rules.json');
+    out.push({
+      folder: name, gameId: manifest.game_id, title: manifest.title,
+      rules: existsSync(rulesPath) ? JSON.parse(readFileSync(rulesPath, 'utf8')) : {},
+      ir: JSON.parse(readFileSync(join(dir, name, 'game-ir.json'), 'utf8')),
+    });
+  }
+  return out;
+}
+
+async function playGame(drv, game) {
+  const dir = join(outDir, game.folder);
+  mkdirSync(dir, { recursive: true });
+  const shots = [];
+  const shot = async (label) => {
+    const dev = simScreenshot(join(dir, `${label}.device.png`));
+    if (dev) shots.push({ label, kind: 'device', path: dev });
+    const pg = await drv.pageShot(join(dir, `${label}.page.png`));
+    if (pg) shots.push({ label, kind: 'page', path: pg });
+  };
+  const rec = startRecording(join(dir, 'play.mp4'));
+  const obs = { device: deviceLabel, errors: [], stateChanged: false, endSeen: false, winSeen: false };
+  const timeline = [];
+  const inputs = [];
+  const url = `${base}/player?game=${encodeURIComponent(game.gameId)}&presentation=play&probe=1`;
+  const navStart = Date.now();
+  let state = null;
+  try {
+    await drv.navigate(url);
+    const deadline = Date.now() + 30000;
+    while (Date.now() < deadline) {
+      state = await drv.exec(readState).catch(() => null);
+      if (state?.probe?.booted || state?.probe?.errors?.length) break;
+      await sleep(400);
+    }
+  } catch (e) {
+    obs.bootFailure = e.message;
+  }
+  obs.coldStartMs = Date.now() - navStart;
+  obs.booted = !!state?.probe?.booted;
+  obs.bootFrames = state?.probe?.frames ?? 0;
+  obs.isShell = !!state?.probe?.shell;
+  obs.startMode = state?.probe?.shell?.startMode || 'auto';
+  obs.startCardShown = !!state?.startCard?.shown;
+  const style = playStyle(state?.probe?.shell);
+  obs.style = style;
+  await shot('01-boot');
+
+  if (obs.booted && obs.isShell && obs.startMode === 'tap_to_start') {
+    await drv.tapButton('#shell-start-btn', state.startCard.btn);
+    inputs.push({ atMs: Date.now() - navStart, type: 'tap_start' });
+    const d = Date.now() + 8000;
+    while (Date.now() < d) {
+      state = await drv.exec(readState).catch(() => state);
+      if (state?.probe?.shell?.started && !state.startCard.shown) break;
+      await sleep(300);
+    }
+  }
+  // Census arrives after frame 30; wait for it before judging the stage.
+  const censusDeadline = Date.now() + 10000;
+  while (obs.booted && Date.now() < censusDeadline && !state?.probe?.census) {
+    await sleep(400);
+    state = await drv.exec(readState).catch(() => state);
+  }
+  const census = state?.probe?.census || '';
+  obs.sampledEntities = Math.max(0, (census.match(/@\(/g) || []).length - 1);
+  obs.anyVisible = /vis=true/.test(census);
+  obs.inputReadyMs = /drag|tap|arrow|move|swipe/i.test(state?.status || '') || obs.isShell ? Date.now() - navStart : null;
+  await shot('02-start');
+
+  const score0 = scoreOf(state?.hud);
+  const playStart = Date.now();
+  let lastSig = '';
+  let tick = 0;
+  let midShot = false;
+  let rewardShot = false;
+  const deadline = playStart + playSeconds * 1000;
+  while (obs.booted && Date.now() < deadline) {
+    const move = nextMove(style, state, tick++);
+    if (move.kind === 'tap') {
+      await drv.tap(move.x, move.y, move.holdMs).catch((e) => log('tap failed', e.message));
+      if (inputs.length < 600) inputs.push({ atMs: Date.now() - playStart, type: 'touch', x: Math.round(move.x), y: Math.round(move.y), why: move.why });
+    } else {
+      await sleep(120);
+    }
+    state = await drv.exec(readState).catch(() => null);
+    if (!state) { await sleep(300); continue; }
+    const sig = `${state.hud}|${state.status}|${state.liveErrors}|${state.probe?.census || ''}|${state.snap?.score}`;
+    if (lastSig && sig !== lastSig) obs.stateChanged = true;
+    lastSig = sig;
+    const sc = state.snap?.score ?? scoreOf(state.hud);
+    if (!timeline.length || timeline[timeline.length - 1].score !== sc || timeline[timeline.length - 1].progress !== state.snap?.objectiveProgress) {
+      timeline.push({ atMs: Date.now() - playStart, score: sc, progress: state.snap?.objectiveProgress ?? null, health: state.snap?.health ?? null });
+    }
+    if (!Number.isFinite(obs.firstRewardMs) && (scoreOf(state.hud) > score0 || (state.snap?.score ?? 0) > 0)) {
+      obs.firstRewardMs = Date.now() - playStart;
+    }
+    if (!rewardShot && Number.isFinite(obs.firstRewardMs)) { rewardShot = true; await shot('03-first-reward'); }
+    if (!midShot && Date.now() - playStart > 12000) { midShot = true; await shot('04-mid-play'); }
+    if (state.result.shown || state.endVisible || state.snap?.ended) {
+      obs.endSeen = true;
+      obs.endAtMs = Date.now() - playStart;
+      obs.winSeen = observedVictory({ won: state.snap?.won ?? null, title: state.result.title || state.endTitle });
+      break;
+    }
+  }
+  if (obs.endSeen) {
+    // Let the result card settle (it animates in after end_game).
+    const d = Date.now() + 4000;
+    while (Date.now() < d && !state?.result?.shown) { await sleep(300); state = await drv.exec(readState).catch(() => state); }
+  }
+  obs.resultCardShown = !!state?.result?.shown;
+  obs.resultTitle = state?.result?.title || state?.endTitle || '';
+  await shot(obs.endSeen ? '05-result' : '05-end-of-budget');
+  obs.finalScore = state?.snap?.score ?? scoreOf(state?.hud);
+  obs.finalProgress = state?.snap?.objectiveProgress ?? null;
+  const p = state?.probe || {};
+  obs.errors = [...(p.errors || [])];
+  if (state?.liveErrors > (p.errors || []).length) obs.errors.push(`${state.liveErrors} runtime errors in the live buffer`);
+
+  if (obs.resultCardShown) {
+    await drv.exec(setMark).catch(() => {});
+    const clickAt = Date.now();
+    await drv.tapButton('#shell-again-btn', state.result.again);
+    const d = Date.now() + 8000;
+    let frames0 = null;
+    while (Date.now() < d) {
+      const st = await drv.exec(readState).catch(() => null);
+      if (st && st.mark !== 'alive') { obs.restartFailure = 'the page reloaded instead of restarting in place'; break; }
+      if (st && !st.result.shown && !st.startCard.shown && st.probe?.shell?.started) {
+        if (frames0 === null) frames0 = st.probe.frames;
+        else if (st.probe.frames > frames0 + 5) { obs.restartMs = Date.now() - clickAt; break; }
+      }
+      await sleep(250);
+    }
+    if (obs.restartMs !== undefined) await shot('06-restarted');
+    if (obs.restartMs === undefined && !obs.restartFailure) obs.restartFailure = 'Play again did not resume play within 8s';
+  }
+  await rec.stop();
+
+  const contract = outcomeContract(game.ir.rules, game.ir.experience);
+  obs.lossOnly = !!contract.lossOnlyChase;
+  const checks = summarizeChecks(obs);
+  const warnClasses = p.warnCount ? 1 : 0;
+  const measurements = {
+    errorCount: obs.errors.length, warnClasses,
+    firstInputMs: p.firstInputMs ?? undefined, firstRewardMs: obs.firstRewardMs,
+    firstRewardTargetSec: game.rules?.gameplayContract?.generated?.firstRewardWithinSec,
+    deadInputRate: p.deadInputRate ?? undefined, jankRate: p.jankRate ?? undefined, p95FrameMs: p.p95FrameMs ?? undefined,
+  };
+  const scored = scoreGame(checks, null, game.rules, measurements);
+  const report = {
+    folder: game.folder, gameId: game.gameId, title: game.title, regeneratedFrom: game.rules.regeneratedFrom || null,
+    driver: drv.name, input: drv.input, device: deviceLabel, viewport: state?.viewport || null, quality: p.quality || null,
+    style, verdict: scored.deliveryGate === 'pass' ? 'PASS' : scored.deliveryGate === 'fail' ? 'FAIL' : 'INCONCLUSIVE',
+    observations: obs, checks, measurements: { ...measurements, fps: p.fps ?? null, inputsRecordedByRuntime: p.inputs ?? null },
+    timeline, inputs: inputs.slice(0, 200), screenshots: shots, video: rec.path && existsSync(rec.path) ? rec.path : null,
+    measuredScore: scored.subscores.measured.score, objective: scored.dimensions.filter((d) => d.score !== null).map((d) => ({ id: d.id, score: d.score, evidence: d.evidence })),
+    reviewRequests: scored.reviewRequests.map((r) => r.metricId),
+  };
+  writeFileSync(join(dir, 'report.json'), JSON.stringify(report, null, 2));
+  log(`${game.gameId}: ${report.verdict} style=${style} end=${obs.endSeen} win=${obs.winSeen} score=${obs.finalScore} progress=${obs.finalProgress} firstReward=${obs.firstRewardMs} measured=${report.measuredScore}`);
+  return report;
+}
+
+// ---------------------------------------------------------------- main
+async function main() {
+  const health = await fetch(base + '/healthz').catch(() => null);
+  if (!health || !health.ok) { console.error('ios-sim-probe: server not reachable at ' + base); process.exit(2); }
+  let games = inventoryGames(inventory);
+  const only = arg('games', '');
+  if (only) games = games.filter((g) => only.split(',').includes(g.gameId) || only.split(',').includes(g.folder));
+  if (!games.length) { console.error('ios-sim-probe: no games'); process.exit(2); }
+
+  let drv = null;
+  let webdriverError = null;
+  if (driverName === 'auto' || driverName === 'webdriver') {
+    try { drv = await webDriver(); } catch (e) { webdriverError = e.message; log('webdriver unavailable:', e.message); }
+  }
+  if (!drv) {
+    if (driverName === 'webdriver') { console.error('ios-sim-probe: webdriver required: ' + webdriverError); process.exit(2); }
+    drv = await injectedDriver();
+  }
+  const reports = [];
+  for (const g of games) {
+    try {
+      reports.push(await playGame(drv, g));
+    } catch (e) {
+      log(`${g.gameId}: harness error`, e.stack || e.message);
+      reports.push({ folder: g.folder, gameId: g.gameId, verdict: 'HARNESS_ERROR', error: e.message });
+    }
+  }
+  await drv.close();
+  const summary = { device: deviceLabel, udid, driver: drv.name, input: drv.input, webdriverError, games: reports };
+  writeFileSync(join(outDir, 'ios-sim-report.json'), JSON.stringify(summary, null, 2));
+  console.log(JSON.stringify(summary, null, 2));
+  process.exit(reports.every((r) => r.verdict === 'PASS') ? 0 : 1);
+}
+
+main().catch((e) => { console.error(e.stack || e.message); process.exit(2); });
