@@ -176,3 +176,32 @@ func TestFromEnv(t *testing.T) {
 		t.Fatal("unknown provider must fail closed")
 	}
 }
+
+// The SPEC prompt describes the genre and style catalogs in prose; it must
+// name every genre and style, and each style's genres must match the
+// catalog, so the model is never told about a combination Check rejects.
+func TestSpecPromptCoversGenreAndStyleCatalogs(t *testing.T) {
+	for _, g := range recipe.Genres() {
+		if !strings.Contains(specSystem, "- "+g.ID+":") && !strings.Contains(specSystem, "- "+g.ID+" (default):") {
+			t.Errorf("SPEC prompt does not describe genre %q", g.ID)
+		}
+	}
+	for _, st := range recipe.Styles() {
+		var suits []string
+		for _, g := range recipe.Genres() {
+			if g.Suits(st.ID) {
+				suits = append(suits, g.ID)
+			}
+		}
+		want := "(" + strings.Join(suits, ", ")
+		line := ""
+		for _, l := range strings.Split(specSystem, "\n") {
+			if strings.HasPrefix(l, "- "+st.ID+":") {
+				line = l
+			}
+		}
+		if line == "" || !strings.Contains(line, want) {
+			t.Errorf("SPEC prompt style line for %q = %q, want genres %s", st.ID, line, want)
+		}
+	}
+}

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Gate for generated recipe games: every game in an exported inventory must
-// pass the browser probe, and every game whose recipe scores (catch, dodge)
-// must show a score change while the probe plays it. A survive game scores
+// pass the browser probe, and every game whose recipe scores (catch, dodge,
+// and the tap genre's pop and whack) must show a score change while the
+// probe plays it. A survive game scores
 // by time alone, so its first reward is not required.
 //
 //   node recipe-games-check.mjs <probe-report.json> <inventory-dir>
@@ -9,7 +10,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-// inventoryGames returns [{gameId, mechanic}] for every exported game.
+// inventoryGames returns [{gameId, mechanic, genre}] for every exported game.
 export function inventoryGames(dir) {
   const games = [];
   for (const name of readdirSync(dir).sort()) {
@@ -20,7 +21,12 @@ export function inventoryGames(dir) {
     const ir = JSON.parse(readFileSync(irPath, 'utf8'));
     const tags = (ir.metadata && ir.metadata.tags) || [];
     const tag = tags.find((t) => typeof t === 'string' && t.startsWith('mechanic:'));
-    games.push({ gameId: manifest.game_id, mechanic: tag ? tag.slice('mechanic:'.length) : '' });
+    const genreTag = tags.find((t) => typeof t === 'string' && t.startsWith('genre:'));
+    games.push({
+      gameId: manifest.game_id,
+      mechanic: tag ? tag.slice('mechanic:'.length) : '',
+      genre: genreTag ? genreTag.slice('genre:'.length) : '',
+    });
   }
   return games;
 }
@@ -60,7 +66,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   }
   const games = inventoryGames(dir);
   const problems = checkRecipeGames(JSON.parse(readFileSync(reportPath, 'utf8')), games);
-  for (const { gameId, mechanic } of games) console.log(`${gameId}\t${mechanic}`);
+  for (const { gameId, mechanic, genre } of games) console.log(`${gameId}\t${genre}\t${mechanic}`);
   if (problems.length) {
     for (const p of problems) console.error(`::error::${p}`);
     process.exit(1);

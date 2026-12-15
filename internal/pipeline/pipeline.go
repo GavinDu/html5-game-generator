@@ -22,6 +22,7 @@ import (
 	"doodlequest/internal/gameir"
 	"doodlequest/internal/media"
 	"doodlequest/internal/model"
+	"doodlequest/internal/restyle"
 	"doodlequest/internal/store"
 	"doodlequest/internal/validator"
 )
@@ -57,6 +58,10 @@ type Runner struct {
 	browserGateMu       sync.RWMutex
 	browserGate         BrowserGate
 	browserGateRequired bool
+	// restyleEditor is the image model ART restyles with before the
+	// procedural restylers; nil draws styles procedurally only.
+	restyleEditor  restyle.ImageEditor
+	restyleTimeout time.Duration
 }
 
 // ConfigureBrowserGate is safe before or during generation. required=true
@@ -88,6 +93,17 @@ func runBrowserGate(ctx context.Context, gate BrowserGate, gameID string, ir *ga
 
 func NewRunner(st store.Store) *Runner {
 	return &Runner{store: st, analyzer: creative.Stub{}, specifier: creative.Stub{}, providerName: "stub"}
+}
+
+// ConfigureRestyle installs the image model used to draw sprites in a
+// style. Every model answer is locked to the creator's silhouette and
+// guarded; when it fails, times out or loses the drawing's features the
+// procedural restyle is used, and when that fails too the sprite stays as
+// drawn. A nil editor restores procedural-only restyling. Call before
+// serving.
+func (r *Runner) ConfigureRestyle(editor restyle.ImageEditor, timeout time.Duration) {
+	r.restyleEditor = editor
+	r.restyleTimeout = timeout
 }
 
 // ConfigureCreative installs the model provider for ANALYZE and SPEC.
@@ -201,6 +217,10 @@ type StartOptions struct {
 	// AutoConfirm continues straight to ART when SPEC succeeds instead of
 	// pausing for the creator to confirm the design.
 	AutoConfirm bool
+	// Genre and Style are the creator's picks from the recipe catalogs;
+	// empty lets the specifier choose.
+	Genre string
+	Style string
 }
 
 // CreateAndStart creates the job and runs the SPEC stage, then pauses for
@@ -279,7 +299,7 @@ func (r *Runner) runSpec(jobID string, elements []model.Element, intent string, 
 			applyRemixDesignDoc(job.DesignDoc, parent)
 			return nil
 		}
-		doc, err := r.specifyWithRevisions(job.GameID, creative.SpecRequest{Elements: elements, Intent: intent, Keywords: keywords}, record)
+		doc, err := r.specifyWithRevisions(job.GameID, creative.SpecRequest{Elements: elements, Intent: intent, Keywords: keywords, Genre: opts.Genre, Style: opts.Style}, record)
 		job.DesignDoc = doc
 		return err
 	})

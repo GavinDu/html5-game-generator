@@ -214,3 +214,35 @@ func TestExperienceBalanceSkipsStationaryPickups(t *testing.T) {
 		t.Fatalf("stationary pickup balance = %s (%s), want a game-aware probe skip", c.Status, c.Evidence)
 	}
 }
+
+// In a tap game a pickup is caught by tapping it: an input rule targeting
+// the pickup advances the objective just like a collected rule.
+func TestExperienceBalanceCountsTapsOnPickups(t *testing.T) {
+	doc := &gameir.Document{
+		Game: gameir.Game{ID: "tap-game", EntryScene: "main", SessionTargetSeconds: 30},
+		Scenes: []gameir.Scene{{
+			ID: "main", WorldSize: []float64{390, 844}, Gravity: []float64{0, 0},
+			Entities: []gameir.Entity{
+				{ID: "bubble", Kind: "pickup", Position: []float64{80, 100}, Components: []string{"collider"}, Physics: &gameir.Physics{InitialVelocity: []float64{0, 90}}},
+				{ID: "bubble2", Kind: "pickup", Position: []float64{300, 100}, Components: []string{"collider"}, Physics: &gameir.Physics{InitialVelocity: []float64{0, 90}}},
+			},
+		}},
+		Experience: &gameir.Experience{
+			Objective: gameir.ExpObjective{Kind: "collect", Target: 12, Label: "Tap 12 bubbles", ProgressVariable: "caught"},
+			Pacing:    gameir.ExpPacing{TargetSessionSec: 30, ExpectedCatchRate: 0.6},
+		},
+		Rules: []gameir.Rule{
+			{ID: "tap1", When: gameir.Condition{Event: "input", Source: "bubble", Target: "bubble", InputAction: "tap"}, Actions: []gameir.Action{{Type: "add_score", Value: 1}, {Type: "add_variable", Variable: "caught", Value: 1}}},
+			{ID: "tap2", When: gameir.Condition{Event: "input", Source: "bubble2", Target: "bubble2", InputAction: "tap"}, Actions: []gameir.Action{{Type: "add_score", Value: 1}, {Type: "add_variable", Variable: "caught", Value: 1}}},
+		},
+	}
+	check := expBalanceCheck(doc)
+	if strings.Contains(check.Evidence, "no pickup rule") {
+		t.Fatalf("tap rules must count as progress: %s (%s)", check.Status, check.Evidence)
+	}
+	// An input rule aimed at something else is not progress for the pickup.
+	doc.Rules[0].When.Target, doc.Rules[1].When.Target = "", ""
+	if check := expBalanceCheck(doc); !strings.Contains(check.Evidence, "no pickup rule") {
+		t.Fatalf("untargeted input must not count: %s (%s)", check.Status, check.Evidence)
+	}
+}

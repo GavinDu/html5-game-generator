@@ -1,9 +1,13 @@
 package pipeline
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"image"
+	"image/png"
+	"log"
+	"slices"
 	"strings"
 	"time"
 
@@ -11,6 +15,8 @@ import (
 	"doodlequest/internal/gameir"
 	"doodlequest/internal/media"
 	"doodlequest/internal/model"
+	"doodlequest/internal/recipe"
+	"doodlequest/internal/restyle"
 	"doodlequest/internal/validator"
 )
 
@@ -60,6 +66,7 @@ func (r *Runner) specifyWithRevisions(gameID string, req creative.SpecRequest, r
 		// Elements are the analysed source; a model must not rewrite them.
 		// The display fields always restate the recipe.
 		next.Elements = req.Elements
+		pinGenreAndStyle(next, req.Genre, req.Style)
 		creative.Describe(next)
 		doc = next
 		if problems = DesignProblems(doc, gameID); len(problems) == 0 {
@@ -69,11 +76,41 @@ func (r *Runner) specifyWithRevisions(gameID string, req creative.SpecRequest, r
 	return doc, fmt.Errorf("design still invalid after %d revisions: %s", MaxSpecRevisions, strings.Join(problems, "; "))
 }
 
+// pinGenreAndStyle applies the creator's genre and style picks to a
+// design's recipe whatever the specifier wrote, so the creator always gets
+// the way to play and the look they chose. A style the specifier chose
+// that does not suit the pinned genre is cleared to the genre's default,
+// and so are controls the pinned genre does not accept.
+func pinGenreAndStyle(doc *model.DesignDoc, genre, style string) {
+	if doc == nil || doc.Recipe == nil || (genre == "" && style == "") {
+		return
+	}
+	r := doc.Recipe
+	if genre != "" {
+		r.Genre = genre
+	}
+	g, ok := recipe.LookupGenre(r.Genre)
+	if !ok {
+		return
+	}
+	if r.Controls != "" && !slices.Contains(g.Controls, r.Controls) {
+		r.Controls = ""
+	}
+	if style != "" {
+		r.Style = style
+	} else if r.Style != "" && !g.Suits(r.Style) {
+		r.Style = ""
+	}
+}
+
 // renderPlannedArt writes every sprite of the design's plan. A sprite whose
 // element has a bounding box is cut out of the creator's stored drawing;
 // anything that cannot be cut falls back to procedural art, so ART never
 // fails on a bad box. cut receives the asset IDs taken from the drawing.
+// Every sprite is then drawn in the recipe's style (restyled), keeping its
+// outline and strokes; a sprite the style would lose stays as drawn.
 func (r *Runner) renderPlannedArt(gameID string, doc *model.DesignDoc, cut map[string]bool) {
+	style := recipe.StyleOf(doc.Recipe)
 	var src image.Image
 	if raw, _, ok := r.store.GetArtifact(gameID, SourceArtifact); ok {
 		if img, err := media.DecodeBounded(raw); err == nil {
@@ -86,8 +123,8 @@ func (r *Runner) renderPlannedArt(gameID string, doc *model.DesignDoc, cut map[s
 	}
 	for _, ref := range planArt(doc, gameID) {
 		if src != nil && ref.ElementID != "" && boxes[ref.ElementID] != nil {
-			if png, err := media.Cutout(src, *boxes[ref.ElementID]); err == nil {
-				r.store.PutArtifact(gameID, ref.URI, png, "image/png")
+			if data, err := media.Cutout(src, *boxes[ref.ElementID]); err == nil {
+				r.store.PutArtifact(gameID, ref.URI, r.restyleSprite(data, style, ref.Alt, gameID), "image/png")
 				cut[ref.AssetID] = true
 				continue
 			}
@@ -96,6 +133,46 @@ func (r *Runner) renderPlannedArt(gameID string, doc *model.DesignDoc, cut map[s
 		if ref.Procedure == "star" {
 			data = media.StarPNG()
 		}
-		r.store.PutArtifact(gameID, ref.URI, data, "image/png")
+		r.store.PutArtifact(gameID, ref.URI, r.restyleSprite(data, style, ref.Alt, gameID), "image/png")
 	}
+}
+
+// restyleSprite draws one sprite PNG in a style. "drawn" (every genre's
+// default) returns the bytes untouched; any failure returns them as well,
+// so restyling can never cost a game its art.
+func (r *Runner) restyleSprite(data []byte, style, label, gameID string) []byte {
+	if style == "" || style == "drawn" {
+		return data
+	}
+	img, err := png.Decode(bytes.NewReader(data))
+	if err != nil {
+		return data
+	}
+	ctx := context.Background()
+	in := restyle.Input{Sprite: img, Style: style, Label: label}
+	var out restyle.Output
+	if r.restyleEditor != nil {
+		timeout := r.restyleTimeout
+		if timeout <= 0 {
+			timeout = restyle.DefaultEditTimeout
+		}
+		mctx, cancel := context.WithTimeout(ctx, timeout)
+		out = restyle.Apply(mctx, restyle.Model{Editor: r.restyleEditor}, in)
+		cancel()
+		if out.FellBack {
+			log.Printf("art: %s sprite %q: model restyle not used in %s style: %s", gameID, label, style, out.Reason)
+		}
+	}
+	if r.restyleEditor == nil || out.FellBack {
+		out = restyle.Apply(ctx, restyle.Procedural{}, in)
+	}
+	if out.FellBack {
+		log.Printf("art: %s sprite %q stays as drawn in %s style: %s", gameID, label, style, out.Reason)
+		return data
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, out.Image); err != nil {
+		return data
+	}
+	return buf.Bytes()
 }

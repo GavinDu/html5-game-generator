@@ -37,6 +37,7 @@ import (
 	"doodlequest/internal/media"
 	"doodlequest/internal/model"
 	"doodlequest/internal/pipeline"
+	"doodlequest/internal/recipe"
 	"doodlequest/internal/store"
 	"doodlequest/internal/validator"
 )
@@ -45,13 +46,19 @@ type input struct {
 	Name     string
 	DataURL  string
 	Keywords []string
+	// Genre and Style are the creator's picks, as the app sends them; empty
+	// lets SPEC choose.
+	Genre string
+	Style string
 }
 
 type result struct {
 	Input       string  `json:"input"`
 	GameID      string  `json:"game_id,omitempty"`
 	Pass        bool    `json:"pass"`
-	Mechanic    string  `json:"mechanic,omitempty"` // catch | dodge | survive
+	Genre       string  `json:"genre,omitempty"`    // falling | tap
+	Style       string  `json:"style,omitempty"`    // drawn | sticker | pixel | neon
+	Mechanic    string  `json:"mechanic,omitempty"` // catch | dodge | survive | pop | whack
 	Title       string  `json:"title,omitempty"`
 	Elements    int     `json:"elements"`
 	FromDrawing int     `json:"sprites_from_drawing"`
@@ -153,13 +160,17 @@ func runOne(st store.Store, runner *pipeline.Runner, in input) (res result) {
 	st.CreateGame(game)
 	st.PutArtifact(id, pipeline.SourceArtifact, source, "image/jpeg")
 	// One request, as the app sends it: no confirmation pause.
-	job := runner.CreateAndStartWith(game, analysis.Elements, analysis.Intent, in.Keywords, pipeline.StartOptions{AutoConfirm: true})
+	job := runner.CreateAndStartWith(game, analysis.Elements, analysis.Intent, in.Keywords, pipeline.StartOptions{AutoConfirm: true, Genre: in.Genre, Style: in.Style})
 	j := waitJob(st, job.ID, model.JobDone)
 	res.CostUSD += stageCost(j)
 	if j.DesignDoc != nil {
 		res.Title = j.DesignDoc.Title
 		if j.DesignDoc.Recipe != nil {
 			res.Mechanic = j.DesignDoc.Recipe.Mechanic()
+			if g, ok := recipe.LookupGenre(j.DesignDoc.Recipe.Genre); ok {
+				res.Genre = g.ID
+			}
+			res.Style = j.DesignDoc.Recipe.Style
 		}
 	}
 	if j.Status != model.JobDone {
@@ -250,18 +261,24 @@ func loadImages(dir string) ([]input, error) {
 }
 
 // syntheticDrawings pastes real kid-drawn inventory sprites onto a noisy
-// paper background, one scene per combination.
+// paper background, one scene per combination. A scene may carry the
+// creator's genre and style picks, so every genre and a few styles are
+// generated and played in CI.
 func syntheticDrawings(inv string) ([]input, error) {
 	scenes := []struct {
-		name    string
-		sprites []string
+		name         string
+		sprites      []string
+		genre, style string
 	}{
-		{"bear-and-kitten", []string{"13ui1k/assets/bear.png.b64", "13ui1k/assets/kitten.png.b64"}},
-		{"penguin-alone", []string{"p3ngui/assets/penguin-rainbow.png.b64"}},
-		{"fairy-shard-demon", []string{"u46ex5/assets/hero.png.b64", "u46ex5/assets/shard.png.b64", "u46ex5/assets/demon.png.b64"}},
-		{"runner-star-syringe", []string{"2uowg9/assets/runner.png.b64", "2uowg9/assets/star.png.b64", "2uowg9/assets/syringe.png.b64"}},
-		{"penguin-and-kitten", []string{"p3ngui/assets/penguin-holiday.png.b64", "13ui1k/assets/kitten.png.b64"}},
-		{"bear-demon-star", []string{"13ui1k/assets/bear.png.b64", "2uowg9/assets/star.png.b64", "u46ex5/assets/demon.png.b64"}},
+		{"bear-and-kitten", []string{"13ui1k/assets/bear.png.b64", "13ui1k/assets/kitten.png.b64"}, "", ""},
+		{"penguin-alone", []string{"p3ngui/assets/penguin-rainbow.png.b64"}, "", ""},
+		{"fairy-shard-demon", []string{"u46ex5/assets/hero.png.b64", "u46ex5/assets/shard.png.b64", "u46ex5/assets/demon.png.b64"}, "", ""},
+		{"runner-star-syringe", []string{"2uowg9/assets/runner.png.b64", "2uowg9/assets/star.png.b64", "2uowg9/assets/syringe.png.b64"}, "", ""},
+		{"penguin-and-kitten", []string{"p3ngui/assets/penguin-holiday.png.b64", "13ui1k/assets/kitten.png.b64"}, "", ""},
+		{"bear-demon-star", []string{"13ui1k/assets/bear.png.b64", "2uowg9/assets/star.png.b64", "u46ex5/assets/demon.png.b64"}, "", ""},
+		{"penguin-taps-stars", []string{"p3ngui/assets/penguin-rainbow.png.b64"}, "tap", "sticker"},
+		{"fairy-taps-shards", []string{"u46ex5/assets/hero.png.b64", "u46ex5/assets/shard.png.b64", "u46ex5/assets/demon.png.b64"}, "tap", "neon"},
+		{"penguin-pixel-rain", []string{"p3ngui/assets/penguin-holiday.png.b64", "2uowg9/assets/star.png.b64"}, "falling", "pixel"},
 	}
 	var out []input
 	for i, sc := range scenes {
@@ -297,7 +314,8 @@ func syntheticDrawings(inv string) ([]input, error) {
 			y0 := (900-b.Dy())/2 + rng.Intn(80) - 40
 			draw.Draw(canvas, b.Add(image.Pt(x0, y0)), scaled, image.Point{}, draw.Over)
 		}
-		out = append(out, input{Name: sc.name, DataURL: "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(media.EncodeJPEG(canvas, 90))})
+		out = append(out, input{Name: sc.name, Genre: sc.genre, Style: sc.style,
+			DataURL: "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(media.EncodeJPEG(canvas, 90))})
 	}
 	return out, nil
 }

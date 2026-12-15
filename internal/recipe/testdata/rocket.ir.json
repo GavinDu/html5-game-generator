@@ -733,6 +733,8 @@
     "tags": [
       "generated",
       "recipe:v1",
+      "genre:falling",
+      "style:drawn",
       "mechanic:dodge"
     ]
   }

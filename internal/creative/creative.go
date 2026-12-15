@@ -26,6 +26,10 @@ type SpecRequest struct {
 	Elements []model.Element
 	Intent   string
 	Keywords []string
+	// Genre and Style are the creator's picks; empty lets the specifier
+	// choose. The pipeline pins them on the returned recipe either way.
+	Genre    string
+	Style    string
 	Previous *model.DesignDoc
 	Problems []string
 }
@@ -68,6 +72,8 @@ func (Stub) Specify(_ context.Context, req SpecRequest) (*model.DesignDoc, *mode
 		Hero:    hero,
 		Goodies: []recipe.Actor{{Name: "star", Points: 1}},
 		Goal:    10,
+		Genre:   req.Genre,
+		Style:   req.Style,
 	}
 	Describe(doc)
 	return doc, &model.LLMUsage{Provider: "stub"}, nil
@@ -198,7 +204,7 @@ func Describe(doc *model.DesignDoc) {
 	r := doc.Recipe
 	doc.Title, doc.Plot = r.Title, r.Pitch
 	doc.Controls = []string{"drag", "tap"}
-	if r.Controls == "tap" {
+	if r.Controls == "tap" || r.Genre == "tap" {
 		doc.Controls = []string{"tap"}
 	}
 	res, err := recipe.Compile(r, recipe.Options{GameID: "design-preview"})
@@ -211,6 +217,10 @@ func Describe(doc *model.DesignDoc) {
 		verb = "Tap"
 	}
 	switch r.Mechanic() {
+	case "pop":
+		doc.Mechanics = fmt.Sprintf("Tap the drifting %s; %s dashes to each tap.", nameList(r.Goodies), r.Hero.Name)
+	case "whack":
+		doc.Mechanics = fmt.Sprintf("Tap the drifting %s but never the %s; %s dashes to each tap.", nameList(r.Goodies), nameList(r.Hazards), r.Hero.Name)
 	case "catch":
 		doc.Mechanics = fmt.Sprintf("%s to move %s and catch falling %s.", verb, r.Hero.Name, nameList(r.Goodies))
 	case "dodge":
@@ -221,6 +231,9 @@ func Describe(doc *model.DesignDoc) {
 	doc.WinCondition = exp.Objective.Label
 	if exp.Failure.Mode == "health" {
 		doc.LoseCondition = fmt.Sprintf("Getting hit %d times ends the run.", exp.Failure.Health)
+		if r.Genre == "tap" {
+			doc.LoseCondition = fmt.Sprintf("Tapping a %s %d times ends the run.", strings.TrimSpace(r.Hazards[0].Name), exp.Failure.Health)
+		}
 	} else {
 		doc.LoseCondition = "None — gentle play, no way to lose."
 	}

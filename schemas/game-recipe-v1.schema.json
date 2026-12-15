@@ -1,11 +1,19 @@
 {
   "additionalProperties": false,
-  "description": "A short falling-object game. Goodies only: catch them. Goodies and hazards: catch and dodge. Hazards only: survive.",
+  "description": "A short mobile game. The genre decides how it is played, the style how it looks, and the goodies and hazards what happens.",
   "properties": {
     "controls": {
-      "description": "drag: slide the hero left and right; tap: tap where the hero should go",
+      "description": "falling: drag slides the hero left and right, tap taps where the hero should go; the tap genre is always tap",
       "enum": [
         "drag",
+        "tap"
+      ],
+      "type": "string"
+    },
+    "genre": {
+      "description": "how the game is played. falling: The hero slides along the bottom of the screen and catches or dodges things that fall from the sky. Suits styles drawn, sticker, pixel. tap: Things drift down the screen and the player taps them directly; the hero dashes to each tap. Suits styles drawn, sticker, neon.",
+      "enum": [
+        "falling",
         "tap"
       ],
       "type": "string"
@@ -118,6 +126,16 @@
       "description": "background color as #rrggbb, or empty",
       "type": "string"
     },
+    "style": {
+      "description": "how the game looks; pick one the genre suits. drawn: keeps the creator's own art exactly as it is; sticker: flat bright colors with a thick white sticker border; pixel: chunky retro pixels in a few of the drawing's own colors; neon: glowing outlines on a dark night",
+      "enum": [
+        "drawn",
+        "sticker",
+        "pixel",
+        "neon"
+      ],
+      "type": "string"
+    },
     "title": {
       "description": "game title, at most 60 characters",
       "type": "string"
@@ -138,6 +156,8 @@
     "lives",
     "pace",
     "controls",
+    "genre",
+    "style",
     "sky",
     "hint",
     "winText",

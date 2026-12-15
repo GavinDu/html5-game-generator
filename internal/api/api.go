@@ -211,6 +211,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("POST /v1/games/{id}/repair/discard", s.handleRepairDiscard)
 	mux.HandleFunc("POST /v1/ingest", s.handleIngest)
 	mux.HandleFunc("POST /v1/games", s.handleCreateGame)
+	mux.HandleFunc("GET /v1/genres", s.handleGenres)
 	mux.HandleFunc("GET /v1/games/{id}", s.handleGetGame)
 	mux.HandleFunc("GET /v1/games/{id}/remix-eligibility", s.handleRemixEligibility)
 	mux.HandleFunc("PUT /v1/games/{id}/previews/{version}/{asset}", s.handleUploadPreviewAsset)
@@ -571,6 +572,10 @@ func (s *Server) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	elements, intent := req.Elements, req.Intent
+	if msg := genreStyleProblem(req.Genre, req.Style); msg != "" {
+		writeErrorCode(w, http.StatusBadRequest, "invalid_genre_or_style", msg)
+		return
+	}
 	if req.PlayableExpression != nil {
 		if err := req.PlayableExpression.Validate(); err != nil {
 			writeErrorCode(w, http.StatusBadRequest, "invalid_playable_expression", err.Error())
@@ -667,7 +672,7 @@ func (s *Server) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 			s.store.PutArtifact(game.ID, pipeline.SourceArtifact, data, ct)
 		}
 	}
-	job := s.runner.CreateAndStartWith(game, elements, intent, req.Keywords, pipeline.StartOptions{AutoConfirm: req.AutoConfirm})
+	job := s.runner.CreateAndStartWith(game, elements, intent, req.Keywords, pipeline.StartOptions{AutoConfirm: req.AutoConfirm, Genre: req.Genre, Style: req.Style})
 	game.JobID = job.ID
 	s.store.UpdateGame(game)
 	writeJSON(w, http.StatusAccepted, map[string]any{"game": game, "job": job})

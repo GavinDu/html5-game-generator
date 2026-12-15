@@ -1,5 +1,7 @@
 package recipe
 
+import "strings"
+
 // Schema returns the JSON Schema of a recipe, in the subset that model
 // structured-output modes accept (object, string, integer, array, enum,
 // required, additionalProperties). Numeric ranges are not expressed in the
@@ -30,10 +32,17 @@ func Schema(sprites []string) map[string]any {
 		}
 	}
 	str := func(desc string) map[string]any { return map[string]any{"type": "string", "description": desc} }
+	var genres, styles []string
+	for _, g := range genreList {
+		genres = append(genres, g.ID+": "+g.Summary+" Suits styles "+strings.Join(g.Styles, ", ")+".")
+	}
+	for _, st := range styleList {
+		styles = append(styles, st.ID+": "+st.Summary)
+	}
 	return map[string]any{
 		"type":                 "object",
 		"additionalProperties": false,
-		"description":          "A short falling-object game. Goodies only: catch them. Goodies and hazards: catch and dodge. Hazards only: survive.",
+		"description":          "A short mobile game. The genre decides how it is played, the style how it looks, and the goodies and hazards what happens.",
 		"properties": map[string]any{
 			"recipe":  map[string]any{"type": "string", "enum": []string{Version}},
 			"title":   str("game title, at most 60 characters"),
@@ -45,12 +54,16 @@ func Schema(sprites []string) map[string]any {
 			"lives":   map[string]any{"type": "integer", "description": "hits allowed before losing, 1 to 5; 0 when there are no hazards"},
 			"pace":    map[string]any{"type": "string", "enum": Paces},
 			"controls": map[string]any{"type": "string", "enum": Controls,
-				"description": "drag: slide the hero left and right; tap: tap where the hero should go"},
+				"description": "falling: drag slides the hero left and right, tap taps where the hero should go; the tap genre is always tap"},
+			"genre": map[string]any{"type": "string", "enum": GenreIDs,
+				"description": "how the game is played. " + strings.Join(genres, " ")},
+			"style": map[string]any{"type": "string", "enum": StyleIDs,
+				"description": "how the game looks; pick one the genre suits. " + strings.Join(styles, "; ")},
 			"sky":      str("background color as #rrggbb, or empty"),
 			"hint":     str("one line telling the player what to do, or empty for a default"),
 			"winText":  str("short message when the player wins, or empty"),
 			"loseText": str("short message when the player loses, or empty"),
 		},
-		"required": []string{"recipe", "title", "pitch", "hero", "goodies", "hazards", "goal", "lives", "pace", "controls", "sky", "hint", "winText", "loseText"},
+		"required": []string{"recipe", "title", "pitch", "hero", "goodies", "hazards", "goal", "lives", "pace", "controls", "genre", "style", "sky", "hint", "winText", "loseText"},
 	}
 }

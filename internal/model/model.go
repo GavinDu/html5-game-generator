@@ -256,6 +256,12 @@ type CreateGameRequest struct {
 	// SPEC straight to ART when the design passes, so one request yields a
 	// playable game. Clients that omit it keep the confirm round trip.
 	AutoConfirm bool `json:"auto_confirm,omitempty"`
+	// Genre and Style, when set, are the creator's own picks from the
+	// recipe catalogs (GET /v1/genres): the game is built in that genre
+	// and look whatever the model would have chosen. Empty lets the
+	// generator choose.
+	Genre string `json:"genre,omitempty"`
+	Style string `json:"style,omitempty"`
 }
 
 type ConfirmRequest struct {

@@ -7,10 +7,11 @@ import { inventoryGames, checkRecipeGames } from './recipe-games-check.mjs';
 
 function inventory(games) {
   const dir = mkdtempSync(join(tmpdir(), 'recipe-inv-'));
-  for (const [id, mechanic] of games) {
+  for (const [id, mechanic, genre] of games) {
     mkdirSync(join(dir, id));
     writeFileSync(join(dir, id, 'manifest.json'), JSON.stringify({ game_id: id }));
     const tags = mechanic ? ['generated', 'recipe:v1', `mechanic:${mechanic}`] : ['generated'];
+    if (genre) tags.push(`genre:${genre}`);
     writeFileSync(join(dir, id, 'game-ir.json'), JSON.stringify({ metadata: { tags } }));
   }
   return dir;
@@ -18,13 +19,20 @@ function inventory(games) {
 const rewarded = { checkId: 'hook.first_reward', status: 'pass', actual: { firstRewardMs: 1200 } };
 const noReward = { checkId: 'hook.first_reward', status: 'skip', evidence: 'game ended before any score change was observed', actual: null };
 
-test('reads game ids and mechanics from an exported inventory', () => {
-  const games = inventoryGames(inventory([['gen-a', 'dodge'], ['gen-b', 'catch'], ['gen-c', '']]));
+test('reads game ids, genres and mechanics from an exported inventory', () => {
+  const games = inventoryGames(inventory([['gen-a', 'dodge', 'falling'], ['gen-b', 'catch'], ['gen-c', ''], ['gen-d', 'pop', 'tap']]));
   assert.deepEqual(games, [
-    { gameId: 'gen-a', mechanic: 'dodge' },
-    { gameId: 'gen-b', mechanic: 'catch' },
-    { gameId: 'gen-c', mechanic: '' },
+    { gameId: 'gen-a', mechanic: 'dodge', genre: 'falling' },
+    { gameId: 'gen-b', mechanic: 'catch', genre: '' },
+    { gameId: 'gen-c', mechanic: '', genre: '' },
+    { gameId: 'gen-d', mechanic: 'pop', genre: 'tap' },
   ]);
+});
+
+test('a tap game that never scores fails the gate', () => {
+  const games = [{ gameId: 't', mechanic: 'whack', genre: 'tap' }];
+  const report = { games: [{ gameId: 't', verdict: 'PASS', checks: [noReward] }] };
+  assert.match(checkRecipeGames(report, games).join('\n'), /t \(whack\): no score change/);
 });
 
 test('passes when every game passes and scoring games scored', () => {

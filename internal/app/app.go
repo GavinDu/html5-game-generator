@@ -14,6 +14,7 @@ import (
 	"doodlequest/internal/inventory"
 	"doodlequest/internal/llm"
 	"doodlequest/internal/pipeline"
+	"doodlequest/internal/restyle"
 	"doodlequest/internal/store"
 )
 
@@ -72,6 +73,14 @@ func Run() {
 		}
 	}
 	log.Printf("creative provider: %s", runner.Provider())
+	// Sprite restyling: DQ_RESTYLE_PROVIDER=openai adds an image model
+	// in front of the procedural styles; unset draws them procedurally.
+	editor, restyleName, err := restyle.EditorFromEnv()
+	if err != nil {
+		log.Fatalf("restyle provider: %v", err)
+	}
+	runner.ConfigureRestyle(editor, restyle.DefaultEditTimeout)
+	log.Printf("restyle provider: %s", restyleName)
 	srv := api.New(st, runner)
 
 	port := os.Getenv("PORT")
