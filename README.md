@@ -25,7 +25,7 @@ The backend exposes `POST /v1/game-ir/validate`, `GET /v1/games/{id}/game-ir`, `
 
 ## Creative provider
 
-`DQ_LLM_PROVIDER` selects ANALYZE + SPEC: `anthropic` (Claude via the official Go SDK; `DQ_LLM_MODEL`, default `claude-opus-5-5`; credentials from `ANTHROPIC_API_KEY` or an `ant auth login` profile), `heuristic` (no model; drawn shapes found and cut out of the photo), or unset for the legacy stub template. `go run ./cmd/genbench` measures a provider end to end; see [`docs/EPIC_REAL_GENERATION_V1.md`](docs/EPIC_REAL_GENERATION_V1.md).
+`DQ_LLM_PROVIDER` selects ANALYZE + SPEC: `anthropic` (Claude via the official Go SDK; `DQ_LLM_MODEL`, default `claude-opus-5-5`; credentials from `ANTHROPIC_API_KEY` or an `ant auth login` profile), `heuristic` (no model; drawn shapes found and cut out of the photo), or unset for the no-model stub (a fixed dragon-catches-stars recipe). `go run ./cmd/genbench` measures a provider end to end; see [`docs/EPIC_REAL_GENERATION_V1.md`](docs/EPIC_REAL_GENERATION_V1.md).
 
 ## Pipeline
 

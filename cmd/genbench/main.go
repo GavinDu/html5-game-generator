@@ -185,7 +185,7 @@ func runOne(st store.Store, runner *pipeline.Runner, in input) (res result) {
 	problems := validator.ExperienceProblems(g.GameIR)
 	switch {
 	case res.Mechanic == "":
-		res.Error = "legacy template design (no recipe)"
+		res.Error = "design has no game recipe"
 	case len(problems) > 0:
 		res.Error = strings.Join(problems, "; ")
 	case res.FromDrawing == 0:

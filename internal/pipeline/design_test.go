@@ -167,13 +167,3 @@ func TestStubAndHeuristicWriteRecipes(t *testing.T) {
 		}
 	}
 }
-
-// The legacy stub catcher fails the balance oracle (10 stars in ~9s vs a
-// declared 90s session). Recorded here so the defect is visible; recipe
-// designs are the fix.
-func TestLegacyCatcherBalanceDefectIsKnown(t *testing.T) {
-	ir := buildGameIR(creative.StubDesignDoc([]model.Element{{ID: "el_1", Label: "dragon"}}, nil), "g1")
-	if p := validator.ExperienceProblems(ir); len(p) == 0 {
-		t.Skip("legacy catcher now passes the experience checks; delete this test")
-	}
-}

@@ -69,7 +69,7 @@ Key decision: **the LLM never writes raw Game IR in v1.** It writes a small game
 - [x] 2026-12-14: kits replaced by the **game recipe** (`internal/recipe`, merged to main in #552). SPEC writes a recipe; `recipe.Compile` emits IR. Goodies only = catch (was catcher), goodies and hazards = dodge (was dodger), hazards only = survive (new). Adds up to 3 goodies and 2 hazards, points, 1–5 lives, pace, tap controls and sky color. Every goal in range for all three mechanics passes the design oracle, structural validation and all experience checks (test); the recipe package checks 4,224 shapes.
 - [x] Physics pattern unchanged (kinematic hero, recycling dynamic sensor goodies/hazards). Kit behavior kept: up to 2 unused drawn elements (backgrounds excluded) appear as still scenery (`recipe.Options.Scenery`, chosen by the pipeline, not the model); a procedural goodie is drawn as a star.
 - [x] Kit behavior dropped: the "Ouch!" text on a hazard hit, the model-written objective label (the compiler writes "Catch 12 hearts" / "Survive 45 seconds"), and the hero's `sourceLabel` property.
-- [x] The no-provider stub and the heuristic provider write recipes, so the default path ships games that score and can be won. The legacy template remains only for remixes and old confirmed designs without a recipe; it never registers a pickup (no physics block, so no contacts) and fails the balance check.
+- [x] The no-provider stub and the heuristic provider write recipes, so the default path ships games that score and can be won. The legacy template path is removed: a design without a recipe is revised, then fails SPEC (or ART, for an old confirmed job), and a remix reuses its parent's IR and assets.
 - [ ] Browser playtest of recipe games (the 6 kit-game probes above predate the recipe; the physics pattern is the same).
 - [ ] More mechanics as optional recipe fields (tap targets, lane runner) by creator demand.
 
@@ -88,7 +88,7 @@ Key decision: **the LLM never writes raw Game IR in v1.** It writes a small game
 go run ./cmd/genbench -synthetic -provider heuristic -export /tmp/geninv
 # Real model on real drawings
 DQ_LLM_MODEL=claude-opus-5-5 go run ./cmd/genbench -images ./drawings -provider anthropic -report report.json
-# Server: DQ_LLM_PROVIDER=anthropic|heuristic (unset = legacy stub); DQ_LLM_MODEL overrides the model.
+# Server: DQ_LLM_PROVIDER=anthropic|heuristic (unset = no-model stub recipe); DQ_LLM_MODEL overrides the model.
 ```
 
 ## Remaining to close

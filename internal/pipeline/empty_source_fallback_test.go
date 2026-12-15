@@ -9,8 +9,9 @@ import (
 )
 
 // A zero-element confirmation used to publish a valid-looking canonical IR
-// referencing sprites/el_1.png without writing that PNG or listing it in the
-// manifest. The game loaded with a missing hero on device.
+// referencing a sprite without writing that PNG or listing it in the
+// manifest. The game loaded with a missing hero on device. The game now
+// compiles from the stub recipe with procedural art.
 func TestEmptyConfirmedQuestionnairePublishesResolvableFallbackPlayer(t *testing.T) {
 	st := store.NewMemoryStore()
 	game := &model.Game{
@@ -39,27 +40,28 @@ func TestEmptyConfirmedQuestionnairePublishesResolvableFallbackPlayer(t *testing
 		t.Fatalf("empty questionnaire failed to publish: %+v", published)
 	}
 
-	const uri = "sprites/el_1.png"
-	var referencedByIR bool
-	for _, asset := range published.GameIR.Assets {
-		if asset.ID == "player" && asset.URI == uri {
-			referencedByIR = true
-		}
-	}
-	if !referencedByIR {
-		t.Fatal("generated IR must reference the actual fallback player PNG")
-	}
-	var presentInManifest bool
+	// With no drawn elements the stub recipe's hero is procedural art.
+	// Every image the IR references must be listed in the manifest and
+	// stored as real PNG bytes.
+	inManifest := map[string]bool{}
 	for _, sprite := range published.Manifest.Assets.Sprites {
-		if sprite.ID == "player" && sprite.Src == uri {
-			presentInManifest = true
+		inManifest[sprite.Src] = true
+	}
+	images := 0
+	for _, asset := range published.GameIR.Assets {
+		if asset.Kind != "image" {
+			continue
+		}
+		images++
+		if !inManifest[asset.URI] {
+			t.Fatalf("IR image %q missing from published asset manifest", asset.URI)
+		}
+		png, mime, ok := st.GetArtifact(game.ID, asset.URI)
+		if !ok || mime != "image/png" || !bytes.HasPrefix(png, []byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'}) {
+			t.Fatalf("published image %q missing, malformed or wrong MIME: exists=%v mime=%q bytes=%d", asset.URI, ok, mime, len(png))
 		}
 	}
-	if !presentInManifest {
-		t.Fatal("fallback player missing from published asset manifest")
-	}
-	png, mime, ok := st.GetArtifact(game.ID, uri)
-	if !ok || mime != "image/png" || !bytes.HasPrefix(png, []byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'}) {
-		t.Fatalf("published fallback image missing, malformed or wrong MIME: exists=%v mime=%q bytes=%d", ok, mime, len(png))
+	if images < 2 {
+		t.Fatalf("expected a procedural hero and goodie, got %d images", images)
 	}
 }

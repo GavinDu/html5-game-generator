@@ -20,14 +20,14 @@ const specTimeout = 3 * time.Minute
 // DesignProblems is the generation oracle for a design: recipe and design
 // validation, then a dry-run recipe compile checked by the structural Game
 // IR validator and every static experience check. Empty means the design
-// is known to compile into a valid, balanced game. Legacy designs (no
-// recipe) are not checked here.
+// is known to compile into a valid, balanced game. Every new game needs a
+// recipe; a remix copies its parent's IR and is not checked here.
 func DesignProblems(doc *model.DesignDoc, gameID string) []string {
 	if p := creative.ValidateDesign(doc); len(p) > 0 {
 		return p
 	}
 	if doc.Recipe == nil {
-		return nil
+		return []string{"design has no game recipe"}
 	}
 	res, err := compileDesign(doc, gameID, nil)
 	if err != nil {
