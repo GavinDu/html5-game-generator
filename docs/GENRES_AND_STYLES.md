@@ -61,11 +61,29 @@ the recipe's style. `drawn` returns the bytes untouched.
   sticker border) and recall of the inner strokes (at least 0.7, pixel
   0.5). A sprite that fails plays as drawn. Heavily textured crayon can
   fail a style; clean drawings pass every style.
-- **Model** (seam only, nothing wired): an `ImageEditor` gets the sprite,
-  an outline-and-strokes control map and a prompt naming the style and what
-  the sprite is. Its answer is locked to the creator's silhouette and then
-  guarded like any other restyle. With no editor it returns `ErrNoModel`
-  and `Chain` keeps the procedural result.
+- **Model** (wired, off by default): set `DQ_RESTYLE_PROVIDER=openai`
+  with `DQ_RESTYLE_API_KEY` (or `OPENAI_API_KEY`) to put an image model
+  in front of the procedural styles. `DQ_RESTYLE_MODEL` (default
+  `gpt-image-1`), `DQ_RESTYLE_BASE_URL` (any OpenAI-compatible
+  `images/edits` endpoint) and `DQ_RESTYLE_QUALITY` are optional. The
+  model gets the sprite on a square canvas, an outline-and-strokes control
+  map and a prompt naming the style and what the sprite is. Its answer is
+  cropped back, locked to the creator's silhouette and guarded like any
+  other restyle. A model error, a 90 s timeout or a failed guard falls
+  back to the procedural style, then to the drawing. Unset, styles are
+  drawn procedurally and no model is called. Each restyled sprite is one
+  paid model call.
+
+## The app (Hephaestus)
+
+- The review step shows a game type and look picker filled from
+  `GET /v1/genres`; looks follow the type. A backend without the catalog
+  hides the picker and gets no picks.
+- A video can be picked: the sharpest of 12 frames from the middle of the
+  clip is chosen on device and only that still is uploaded.
+- A photo's subject is lifted with Vision onto white when it covers 3 to
+  85% of the picture; the creator can turn this off. Only the still is
+  uploaded.
 
 ## Adding a genre
 

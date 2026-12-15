@@ -124,7 +124,7 @@ func (r *Runner) renderPlannedArt(gameID string, doc *model.DesignDoc, cut map[s
 	for _, ref := range planArt(doc, gameID) {
 		if src != nil && ref.ElementID != "" && boxes[ref.ElementID] != nil {
 			if data, err := media.Cutout(src, *boxes[ref.ElementID]); err == nil {
-				r.store.PutArtifact(gameID, ref.URI, restyleSprite(data, style, ref.Alt, gameID), "image/png")
+				r.store.PutArtifact(gameID, ref.URI, r.restyleSprite(data, style, ref.Alt, gameID), "image/png")
 				cut[ref.AssetID] = true
 				continue
 			}
@@ -133,14 +133,14 @@ func (r *Runner) renderPlannedArt(gameID string, doc *model.DesignDoc, cut map[s
 		if ref.Procedure == "star" {
 			data = media.StarPNG()
 		}
-		r.store.PutArtifact(gameID, ref.URI, restyleSprite(data, style, ref.Alt, gameID), "image/png")
+		r.store.PutArtifact(gameID, ref.URI, r.restyleSprite(data, style, ref.Alt, gameID), "image/png")
 	}
 }
 
 // restyleSprite draws one sprite PNG in a style. "drawn" (every genre's
 // default) returns the bytes untouched; any failure returns them as well,
 // so restyling can never cost a game its art.
-func restyleSprite(data []byte, style, label, gameID string) []byte {
+func (r *Runner) restyleSprite(data []byte, style, label, gameID string) []byte {
 	if style == "" || style == "drawn" {
 		return data
 	}
@@ -148,7 +148,24 @@ func restyleSprite(data []byte, style, label, gameID string) []byte {
 	if err != nil {
 		return data
 	}
-	out := restyle.Chain(context.Background(), restyle.Input{Sprite: img, Style: style, Label: label}, restyle.Procedural{})
+	ctx := context.Background()
+	in := restyle.Input{Sprite: img, Style: style, Label: label}
+	var out restyle.Output
+	if r.restyleEditor != nil {
+		timeout := r.restyleTimeout
+		if timeout <= 0 {
+			timeout = restyle.DefaultEditTimeout
+		}
+		mctx, cancel := context.WithTimeout(ctx, timeout)
+		out = restyle.Apply(mctx, restyle.Model{Editor: r.restyleEditor}, in)
+		cancel()
+		if out.FellBack {
+			log.Printf("art: %s sprite %q: model restyle not used in %s style: %s", gameID, label, style, out.Reason)
+		}
+	}
+	if r.restyleEditor == nil || out.FellBack {
+		out = restyle.Apply(ctx, restyle.Procedural{}, in)
+	}
 	if out.FellBack {
 		log.Printf("art: %s sprite %q stays as drawn in %s style: %s", gameID, label, style, out.Reason)
 		return data

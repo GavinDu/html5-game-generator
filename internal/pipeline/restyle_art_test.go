@@ -2,9 +2,14 @@ package pipeline
 
 import (
 	"bytes"
+	"context"
+	"image"
+	"image/color"
 	"image/png"
 	"testing"
+	"time"
 
+	"doodlequest/internal/media"
 	"doodlequest/internal/model"
 	"doodlequest/internal/recipe"
 	"doodlequest/internal/store"
@@ -59,10 +64,72 @@ func TestStylePickRestylesEverySprite(t *testing.T) {
 }
 
 func TestRestyleSpriteKeepsBytesOnDrawnOrBadInput(t *testing.T) {
-	if got := restyleSprite([]byte("not a png"), "neon", "x", "g"); string(got) != "not a png" {
+	if got := NewRunner(store.NewMemoryStore()).restyleSprite([]byte("not a png"), "neon", "x", "g"); string(got) != "not a png" {
 		t.Fatal("undecodable sprite must be kept as is")
 	}
-	if got := restyleSprite([]byte("as drawn"), "drawn", "x", "g"); string(got) != "as drawn" {
+	if got := NewRunner(store.NewMemoryStore()).restyleSprite([]byte("as drawn"), "drawn", "x", "g"); string(got) != "as drawn" {
 		t.Fatal("drawn must keep the bytes")
+	}
+}
+
+// tintEditor is a stand-in image model: faithful answers keep every
+// shape and shift the colours; blank answers draw nothing.
+type tintEditor struct {
+	blank bool
+	calls *int
+}
+
+func (e tintEditor) Edit(_ context.Context, sprite, _ image.Image, _ string) (image.Image, error) {
+	*e.calls++
+	b := sprite.Bounds()
+	out := image.NewNRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
+	if e.blank {
+		return out, nil
+	}
+	for y := 0; y < b.Dy(); y++ {
+		for x := 0; x < b.Dx(); x++ {
+			c := color.NRGBAModel.Convert(sprite.At(b.Min.X+x, b.Min.Y+y)).(color.NRGBA)
+			c.R = uint8(min(255, int(c.R)+30))
+			out.SetNRGBA(x, y, c)
+		}
+	}
+	return out, nil
+}
+
+// With an image model configured, ART uses its answer when the guard
+// passes it, and draws the style procedurally when the model loses the
+// drawing; either way every sprite is still restyled.
+func TestRestyleUsesModelFirstAndProceduralWhenItFails(t *testing.T) {
+	sprite := media.SpritePNG("bear")
+	plain := NewRunner(store.NewMemoryStore())
+	procedural := plain.restyleSprite(sprite, "neon", "bear", "g")
+	if bytes.Equal(procedural, sprite) {
+		t.Fatal("neon should restyle the bear sprite")
+	}
+
+	calls := 0
+	withModel := NewRunner(store.NewMemoryStore())
+	withModel.ConfigureRestyle(tintEditor{calls: &calls}, time.Second)
+	modeled := withModel.restyleSprite(sprite, "neon", "bear", "g")
+	if calls != 1 {
+		t.Fatalf("model called %d times", calls)
+	}
+	if bytes.Equal(modeled, procedural) || bytes.Equal(modeled, sprite) {
+		t.Fatal("a faithful model answer should be used")
+	}
+
+	blankCalls := 0
+	broken := NewRunner(store.NewMemoryStore())
+	broken.ConfigureRestyle(tintEditor{blank: true, calls: &blankCalls}, time.Second)
+	if got := broken.restyleSprite(sprite, "neon", "bear", "g"); !bytes.Equal(got, procedural) {
+		t.Fatal("a model answer that lost the drawing should give way to the procedural style")
+	}
+	if blankCalls != 1 {
+		t.Fatalf("blank model called %d times", blankCalls)
+	}
+
+	// Drawn never calls the model.
+	if got := withModel.restyleSprite(sprite, "drawn", "bear", "g"); !bytes.Equal(got, sprite) || calls != 1 {
+		t.Fatal("drawn must keep the bytes and skip the model")
 	}
 }
