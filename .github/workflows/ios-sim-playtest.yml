@@ -112,6 +112,26 @@ jobs:
               o = g.get("observations", {})
               print(f"| {g.get('title', g['gameId'])} | {g['verdict']} | {g.get('measuredScore')} | {o.get('endSeen')} | {o.get('winSeen')} | {o.get('finalScore')} | {o.get('finalProgress')} | {o.get('firstRewardMs')} |")
           EOF
+      - name: Print the evidence to the job log
+        if: always()
+        run: |
+          # The job log can be read where the artifact store cannot, so the
+          # per-game reports and small copies of the screenshots go here too.
+          for d in /tmp/ios-sim/*/; do
+            [ -f "$d/report.json" ] || continue
+            g=$(basename "$d")
+            python3 - "$d/report.json" <<'EOF'
+          import json, sys
+          r = json.load(open(sys.argv[1]))
+          r["inputs"] = r.get("inputs", [])[:60]
+          print("EVIDENCE-REPORT " + r["folder"] + " " + json.dumps(r, separators=(",", ":")))
+          EOF
+            for f in "$d"*.png; do
+              [ -f "$f" ] || continue
+              sips -Z 360 -s format jpeg -s formatOptions 45 "$f" --out /tmp/ev.jpg >/dev/null 2>&1 || continue
+              echo "EVIDENCE-IMG $g/$(basename "$f" .png) $(base64 -i /tmp/ev.jpg | tr -d '\n')"
+            done
+          done
       - name: Upload simulator evidence
         if: always()
         uses: actions/upload-artifact@v4
