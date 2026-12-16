@@ -80,6 +80,13 @@ jobs:
           xcrun simctl boot "$udid" || true
           xcrun simctl bootstatus "$udid" -b
           xcrun simctl status_bar "$udid" override --time "9:41" --batteryState charged --batteryLevel 100 || true
+          # A freshly booted runner simulator can still be migrating data and
+          # stall Safari's first launch, which breaks WebDriver session setup
+          # and the first page load. Launch Safari once, load a page and let
+          # the device settle before any game is played.
+          perl -e 'alarm 120; exec @ARGV' xcrun simctl launch "$udid" com.apple.mobilesafari || echo "first Safari launch timed out"
+          perl -e 'alarm 60; exec @ARGV' xcrun simctl openurl "$udid" "http://localhost:18098/healthz" || echo "warm-up openurl timed out"
+          sleep 20
       - name: Enable Safari WebDriver
         continue-on-error: true
         run: |

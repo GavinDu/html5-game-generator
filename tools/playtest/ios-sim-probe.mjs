@@ -520,7 +520,15 @@ async function main() {
   let drv = null;
   let webdriverError = null;
   if (driverName === 'auto' || driverName === 'webdriver') {
-    try { drv = await webDriver(); } catch (e) { webdriverError = e.message; log('webdriver unavailable:', e.message); }
+    // Session setup can time out while the simulator's Safari is still
+    // starting; try three times before falling back.
+    for (let attempt = 1; attempt <= 3 && !drv; attempt++) {
+      try { drv = await webDriver(); webdriverError = null; } catch (e) {
+        webdriverError = e.message;
+        log(`webdriver unavailable (attempt ${attempt}):`, e.message);
+        if (attempt < 3) await sleep(15000);
+      }
+    }
   }
   if (!drv) {
     if (driverName === 'webdriver') { console.error('ios-sim-probe: webdriver required: ' + webdriverError); process.exit(2); }
@@ -534,11 +542,12 @@ async function main() {
   for (const g of games) {
     try {
       let r = await playGame(drv, g);
-      if (r.observations?.startFailure || (r.observations?.booted && !r.observations?.bootFrames && !r.observations?.stateChanged)) {
+      const o = r.observations || {};
+      if (o.startFailure || !o.booted || (!o.bootFrames && !o.stateChanged)) {
         // One fresh load when the page never ran a frame or never started:
         // that points at a stalled simulator, not at the game. Both runs
         // stay in the report.
-        log(`${g.gameId}: no frames or no start on the first load; loading it once more`);
+        log(`${g.gameId}: no boot, no frames or no start on the first load; loading it once more`);
         const first = r;
         r = await playGame(drv, g);
         r.firstAttempt = { verdict: first.verdict, observations: first.observations };
