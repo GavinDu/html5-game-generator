@@ -572,15 +572,17 @@ func (r *Runner) stopOnStageFailure(job *model.Job) bool {
 }
 
 func (r *Runner) finishFailed(job *model.Job, errMsg string) {
-	job.Status = model.JobFailed
-	job.Error = errMsg
-	job.UpdatedAt = time.Now()
-	r.store.UpdateJob(job)
+	// Mark the game failed before the job: anyone who sees the job as
+	// failed must also see the game as failed, never still "generating".
 	if game, ok := r.store.GetGame(job.GameID); ok {
 		game.Status = model.GameFailed
 		game.UpdatedAt = time.Now()
 		r.store.UpdateGame(game)
 	}
+	job.Status = model.JobFailed
+	job.Error = errMsg
+	job.UpdatedAt = time.Now()
+	r.store.UpdateJob(job)
 }
 
 func (r *Runner) runStage(job *model.Job, name model.StageName, fn func() error) {
