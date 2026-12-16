@@ -53,11 +53,17 @@ if (!udid) {
 mkdirSync(outDir, { recursive: true });
 
 // ---------------------------------------------------------------- simctl
+// A simulator under load can hang `simctl io screenshot`; each hang blocks
+// play for its whole timeout. After two hangs, device shots stop and the
+// WebDriver page shots carry the evidence.
+let simShotHangs = 0;
 function simScreenshot(path) {
+  if (simShotHangs >= 2) return null;
   try {
-    execFileSync('xcrun', ['simctl', 'io', udid, 'screenshot', '--type=png', path], { stdio: 'ignore', timeout: 20000 });
+    execFileSync('xcrun', ['simctl', 'io', udid, 'screenshot', '--type=png', path], { stdio: 'ignore', timeout: 8000 });
     return path;
   } catch (e) {
+    if (/ETIMEDOUT/.test(e.message) && ++simShotHangs >= 2) log('simctl screenshot hung twice; device shots off for this run');
     log('simctl screenshot failed', e.message);
     return null;
   }
@@ -165,6 +171,14 @@ async function webDriver() {
       await wd('DELETE', `${s}/actions`).catch(() => {});
     },
     async tapButton(sel, rect) { if (rect) await this.tap(rect.x, rect.y, 80); else await this.exec(clickSelector, sel); },
+    // WebDriver element click: Safari's own activation of the element, used
+    // only when touch on a shell button did not register.
+    async click(sel) {
+      const el = await wd('POST', `${s}/element`, { using: 'css selector', value: sel });
+      const id = el && (el['element-6066-11e4-a52e-4f735466cecf'] || el.ELEMENT);
+      if (!id) throw new Error('element not found: ' + sel);
+      await wd('POST', `${s}/element/${id}/click`, {});
+    },
     async pageShot(path) {
       try {
         const b64 = await wd('GET', `${s}/screenshot`);
@@ -307,6 +321,38 @@ function inventoryGames(dir) {
   return out;
 }
 
+// pressShellButton presses a shell button by touch, retrying with a fresh
+// rect, then by WebDriver element click, then by DOM click. It returns how
+// the press registered (for the report) or null if nothing worked.
+async function pressShellButton(drv, sel, rectOf, done, waitMs = 5000) {
+  const waitDone = async () => {
+    const d = Date.now() + waitMs;
+    while (Date.now() < d) {
+      const st = await drv.exec(readState).catch(() => null);
+      if (st && done(st)) return st;
+      await sleep(300);
+    }
+    return null;
+  };
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const st = await drv.exec(readState).catch(() => null);
+    if (st && done(st)) return { via: attempt === 1 ? 'touch' : `touch (attempt ${attempt - 1})`, state: st };
+    const rect = st && rectOf(st);
+    await drv.tapButton(sel, rect).catch((e) => log('button tap failed', e.message));
+    const ok = await waitDone();
+    if (ok) return { via: attempt === 1 ? 'touch' : `touch (attempt ${attempt})`, state: ok };
+    log(`${sel}: touch attempt ${attempt} did not register`);
+  }
+  if (drv.click) {
+    await drv.click(sel).catch((e) => log('webdriver click failed', e.message));
+    const ok = await waitDone();
+    if (ok) return { via: 'webdriver element click', state: ok };
+  }
+  await drv.exec(clickSelector, sel).catch(() => {});
+  const ok = await waitDone();
+  return ok ? { via: 'dom click', state: ok } : null;
+}
+
 async function playGame(drv, game) {
   const dir = join(outDir, game.folder);
   mkdirSync(dir, { recursive: true });
@@ -346,14 +392,12 @@ async function playGame(drv, game) {
   await shot('01-boot');
 
   if (obs.booted && obs.isShell && obs.startMode === 'tap_to_start') {
-    await drv.tapButton('#shell-start-btn', state.startCard.btn);
-    inputs.push({ atMs: Date.now() - navStart, type: 'tap_start' });
-    const d = Date.now() + 8000;
-    while (Date.now() < d) {
-      state = await drv.exec(readState).catch(() => state);
-      if (state?.probe?.shell?.started && !state.startCard.shown) break;
-      await sleep(300);
-    }
+    const pressed = await pressShellButton(drv, '#shell-start-btn', (st) => st.startCard.btn,
+      (st) => st.probe?.shell?.started && !st.startCard.shown, 6000);
+    inputs.push({ atMs: Date.now() - navStart, type: 'tap_start', via: pressed?.via || 'not registered' });
+    obs.startPressedVia = pressed?.via || null;
+    if (pressed) state = pressed.state;
+    else obs.startFailure = 'the Start button did not start the game by touch, WebDriver click or DOM click';
   }
   // Census arrives after frame 30; wait for it before judging the stage.
   const censusDeadline = Date.now() + 10000;
@@ -374,7 +418,7 @@ async function playGame(drv, game) {
   let midShot = false;
   let rewardShot = false;
   const deadline = playStart + playSeconds * 1000;
-  while (obs.booted && Date.now() < deadline) {
+  while (obs.booted && !obs.startFailure && Date.now() < deadline) {
     const move = nextMove(style, state, tick++);
     if (move.kind === 'tap') {
       await drv.tap(move.x, move.y, move.holdMs).catch((e) => log('tap failed', e.message));
@@ -420,7 +464,9 @@ async function playGame(drv, game) {
   if (obs.resultCardShown) {
     await drv.exec(setMark).catch(() => {});
     const clickAt = Date.now();
-    await drv.tapButton('#shell-again-btn', state.result.again);
+    const again = await pressShellButton(drv, '#shell-again-btn', (st) => st.result.again,
+      (st) => !st.result.shown || st.mark !== 'alive', 4000);
+    obs.againPressedVia = again?.via || null;
     const d = Date.now() + 8000;
     let frames0 = null;
     while (Date.now() < d) {
@@ -480,10 +526,24 @@ async function main() {
     if (driverName === 'webdriver') { console.error('ios-sim-probe: webdriver required: ' + webdriverError); process.exit(2); }
     drv = await injectedDriver();
   }
+  // Warm Mobile Safari up once: the first page load after a cold simulator
+  // boot can stall rendering for a long time.
+  await drv.navigate(base + '/healthz').catch((e) => log('warm-up navigation failed', e.message));
+  await sleep(5000);
   const reports = [];
   for (const g of games) {
     try {
-      reports.push(await playGame(drv, g));
+      let r = await playGame(drv, g);
+      if (r.observations?.startFailure || (r.observations?.booted && !r.observations?.bootFrames && !r.observations?.stateChanged)) {
+        // One fresh load when the page never ran a frame or never started:
+        // that points at a stalled simulator, not at the game. Both runs
+        // stay in the report.
+        log(`${g.gameId}: no frames or no start on the first load; loading it once more`);
+        const first = r;
+        r = await playGame(drv, g);
+        r.firstAttempt = { verdict: first.verdict, observations: first.observations };
+      }
+      reports.push(r);
     } catch (e) {
       log(`${g.gameId}: harness error`, e.stack || e.message);
       reports.push({ folder: g.folder, gameId: g.gameId, verdict: 'HARNESS_ERROR', error: e.message });
