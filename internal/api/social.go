@@ -16,6 +16,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"doodlequest/internal/creative"
 	"doodlequest/internal/model"
 	"doodlequest/internal/pipeline"
 	"doodlequest/internal/socialgraph"
@@ -69,6 +70,7 @@ type socialEvent struct {
 }
 type publishPostRequest struct {
 	Caption       string   `json:"caption"`
+	Idea          string   `json:"idea,omitempty"`
 	Topics        []string `json:"topics"`
 	RemixParentID string   `json:"remix_parent_id,omitempty"`
 	AllowRemixes  bool     `json:"allow_remixes"`
@@ -654,6 +656,12 @@ func (s *Server) handlePublishPost(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, "caption must be at most 1000 characters")
 		return
 	}
+	// The idea line is one line on the card: newlines fold to spaces.
+	idea := strings.Join(strings.Fields(req.Idea), " ")
+	if len([]rune(idea)) > creative.MaxIdeaRunes {
+		writeErr(w, 400, fmt.Sprintf("idea must be at most %d characters", creative.MaxIdeaRunes))
+		return
+	}
 	topics := make([]string, 0, len(req.Topics))
 	seen := map[string]bool{}
 	for _, t := range req.Topics {
@@ -682,6 +690,7 @@ func (s *Server) handlePublishPost(w http.ResponseWriter, r *http.Request) {
 	}
 	now := time.Now().UTC()
 	g.Caption = strings.TrimSpace(req.Caption)
+	g.Idea = idea
 	g.Topics = topics
 	g.RemixParentID = strings.TrimSpace(req.RemixParentID)
 	// Immutable publish-time consent: public visibility alone is not a
@@ -729,6 +738,7 @@ func (s *Server) handlePublishPost(w http.ResponseWriter, r *http.Request) {
 		}
 		s.socialMu.Unlock()
 	}
+	s.attachPublishPoster(r.Context(), g)
 	writeJSON(w, 202, map[string]any{"post": g, "moderation_status": "pending"})
 }
 func (s *Server) handleGetPost(w http.ResponseWriter, r *http.Request) {

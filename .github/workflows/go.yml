@@ -497,8 +497,9 @@ jobs:
           if-no-files-found: ignore
 
   # Generated recipe games, played in real browsers. genbench runs the
-  # no-model heuristic provider over its synthetic drawings and exports the
-  # games it publishes; the probe must pass every one, and every game whose
+  # no-model heuristic provider over its synthetic drawings, plus games
+  # made from typed ideas alone (one-screen Create, no picture), and exports
+  # the games it publishes; the probe must pass every one, and every game whose
   # recipe scores (catch, dodge) must show a score change while it plays.
   recipe-playtest:
     needs: test
@@ -522,7 +523,7 @@ jobs:
       - name: Install browser dependencies
         run: npx --prefix tools/playtest playwright install --with-deps ${{ matrix.browser }}
       - name: Generate recipe games
-        run: go run ./cmd/genbench -synthetic -provider heuristic -export /tmp/recipe-inventory
+        run: go run ./cmd/genbench -synthetic -ideas -provider heuristic -export /tmp/recipe-inventory
       - name: Start the server on the generated games
         run: |
           go build -o /tmp/dq-server ./cmd/server

@@ -18,6 +18,7 @@ import (
 	"sync"
 	"time"
 
+	"doodlequest/internal/creative"
 	"doodlequest/internal/gameir"
 	"doodlequest/internal/model"
 	"doodlequest/internal/pipeline"
@@ -630,6 +631,7 @@ func (s *Server) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	var sourceIngest string
+	fromIdea := false
 	if req.IngestID != "" {
 		if ing, ok := s.store.GetIngest(req.IngestID); ok {
 			if len(elements) == 0 {
@@ -648,8 +650,20 @@ func (s *Server) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if len(elements) == 0 && strings.TrimSpace(intent) != "" {
+		// One-screen Create: an idea typed with no picture. The words name
+		// the hero and what it catches and dodges; no model is called.
+		if len([]rune(intent)) > creative.MaxIdeaRunes {
+			writeErrorCode(w, http.StatusBadRequest, "idea_too_long",
+				fmt.Sprintf("an idea without a picture can be at most %d characters", creative.MaxIdeaRunes))
+			return
+		}
+		intent = strings.TrimSpace(intent)
+		elements = creative.IdeaElements(intent)
+		fromIdea = true
+	}
 	if len(elements) == 0 {
-		writeErr(w, http.StatusBadRequest, "need elements (or a valid ingest_id)")
+		writeErr(w, http.StatusBadRequest, "need elements, an intent, or a valid ingest_id")
 		return
 	}
 	now := time.Now()
@@ -672,7 +686,7 @@ func (s *Server) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 			s.store.PutArtifact(game.ID, pipeline.SourceArtifact, data, ct)
 		}
 	}
-	job := s.runner.CreateAndStartWith(game, elements, intent, req.Keywords, pipeline.StartOptions{AutoConfirm: req.AutoConfirm, Genre: req.Genre, Style: req.Style})
+	job := s.runner.CreateAndStartWith(game, elements, intent, req.Keywords, pipeline.StartOptions{AutoConfirm: req.AutoConfirm, Genre: req.Genre, Style: req.Style, FromIdea: fromIdea})
 	game.JobID = job.ID
 	s.store.UpdateGame(game)
 	writeJSON(w, http.StatusAccepted, map[string]any{"game": game, "job": job})

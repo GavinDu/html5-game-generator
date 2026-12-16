@@ -221,6 +221,11 @@ type StartOptions struct {
 	// empty lets the specifier choose.
 	Genre string
 	Style string
+	// FromIdea marks a game made from typed words alone (one-screen
+	// Create, no picture). Its elements already carry roles in order, so
+	// when no model is configured the Heuristic plans it instead of the
+	// Stub's fixed template, and the creator's goodie and hazard play.
+	FromIdea bool
 }
 
 // CreateAndStart creates the job and runs the SPEC stage, then pauses for
@@ -299,7 +304,11 @@ func (r *Runner) runSpec(jobID string, elements []model.Element, intent string, 
 			applyRemixDesignDoc(job.DesignDoc, parent)
 			return nil
 		}
-		doc, err := r.specifyWithRevisions(job.GameID, creative.SpecRequest{Elements: elements, Intent: intent, Keywords: keywords, Genre: opts.Genre, Style: opts.Style}, record)
+		specifier := r.specifier
+		if opts.FromIdea && r.providerName == "stub" {
+			specifier = creative.Heuristic{}
+		}
+		doc, err := r.specifyWithRevisions(specifier, job.GameID, creative.SpecRequest{Elements: elements, Intent: intent, Keywords: keywords, Genre: opts.Genre, Style: opts.Style}, record)
 		job.DesignDoc = doc
 		return err
 	})

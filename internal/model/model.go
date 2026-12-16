@@ -209,9 +209,14 @@ type Game struct {
 	// visibility or data (detect-and-fix flow, Phase 2): set automatically
 	// when runtime-error telemetry crosses the incident threshold, or
 	// manually via the quarantine endpoint; cleared by unquarantine.
-	Quarantined        bool                 `json:"quarantined,omitempty"`
-	QuarantineReason   string               `json:"quarantine_reason,omitempty"`
-	Caption            string               `json:"caption,omitempty"`
+	Quarantined      bool   `json:"quarantined,omitempty"`
+	QuarantineReason string `json:"quarantine_reason,omitempty"`
+	Caption          string `json:"caption,omitempty"`
+	// Idea is the one line the creator typed to make the game, shown on
+	// its feed card. It is set only at publish, and only when the creator
+	// keeps it in the publish form, so the public line is always one they
+	// chose to share (Intent stays the private generation input).
+	Idea               string               `json:"idea,omitempty"`
 	Topics             []string             `json:"topics,omitempty"`
 	PublishedAt        *time.Time           `json:"published_at,omitempty"`
 	PublishedVersion   int                  `json:"published_version,omitempty"`

@@ -123,6 +123,7 @@ type feedCard struct {
 	Title              string                  `json:"title"`
 	Orientation        string                  `json:"orientation"`
 	Caption            string                  `json:"caption,omitempty"`
+	Idea               string                  `json:"idea,omitempty"`
 	Topics             []string                `json:"topics,omitempty"`
 	Creator            feedCreator             `json:"creator"`
 	Preview            feedPreview             `json:"preview"`
@@ -230,6 +231,7 @@ func (s *Server) buildFeedCards(ctx context.Context, games []*model.Game, viewer
 			Title:              game.Title,
 			Orientation:        publishedOrientation(game),
 			Caption:            game.Caption,
+			Idea:               game.Idea,
 			Topics:             append([]string(nil), game.Topics...),
 			Creator:            feedCreator{ID: game.OwnerID, DisplayName: profiles[game.OwnerID].DisplayName, AvatarURL: profiles[game.OwnerID].AvatarURL},
 			// Preview metadata comes only from a matching published

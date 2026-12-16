@@ -7,6 +7,10 @@
 //
 //	go run ./cmd/genbench -images ./drawings -provider anthropic -export /tmp/inv
 //	go run ./cmd/genbench -synthetic -provider heuristic -export /tmp/inv
+//	go run ./cmd/genbench -synthetic -ideas -provider heuristic -export /tmp/inv
+//
+// -ideas adds games made from typed ideas alone (one-screen Create with no
+// picture): no drawing, so their sprites are drawn procedurally.
 //
 // Providers: stub | heuristic | anthropic (DQ_LLM_MODEL, Anthropic credentials).
 package main
@@ -50,6 +54,20 @@ type input struct {
 	// lets SPEC choose.
 	Genre string
 	Style string
+	// Idea, when set, makes the game from these words alone, as the app's
+	// Create screen does when no picture is picked.
+	Idea string
+}
+
+// typedIdeas are ideas a creator might type with no picture, covering the
+// shapes the idea parser reads: catch and dodge, catch only, dodge only,
+// a bare list of things, and the tap genre.
+var typedIdeas = []input{
+	{Name: "idea-cat-fish-crabs", Idea: "A cat who catches fish and dodges crabs"},
+	{Name: "idea-penguin-snow", Idea: "penguin collects snowflakes while avoiding falling icicles"},
+	{Name: "idea-robot-meteors", Idea: "A brave robot dodges meteors"},
+	{Name: "idea-dragon-list", Idea: "dragon, castle, knights"},
+	{Name: "idea-frog-tap", Idea: "a frog who eats flies but never bees", Genre: "tap"},
 }
 
 type result struct {
@@ -75,6 +93,7 @@ func main() {
 	provider := flag.String("provider", "heuristic", "stub | heuristic | anthropic")
 	export := flag.String("export", "", "write passing games as inventory folders here")
 	reportPath := flag.String("report", "", "write the JSON report here")
+	ideas := flag.Bool("ideas", false, "also make games from typed ideas alone (no picture)")
 	exportFailed := flag.Bool("export-failed", false, "also export published games that failed the bench (e.g. legacy stub designs) for diagnosis")
 	flag.Parse()
 
@@ -85,11 +104,15 @@ func main() {
 		inputs, err = loadImages(*imagesDir)
 	case *synthetic:
 		inputs, err = syntheticDrawings(*inventoryDir)
+	case *ideas:
 	default:
-		log.Fatal("genbench: pass -images <dir> or -synthetic")
+		log.Fatal("genbench: pass -images <dir>, -synthetic or -ideas")
 	}
 	if err != nil {
 		log.Fatal(err)
+	}
+	if *ideas {
+		inputs = append(inputs, typedIdeas...)
 	}
 
 	st := store.NewMemoryStore()
@@ -141,6 +164,9 @@ func runOne(st store.Store, runner *pipeline.Runner, in input) (res result) {
 	start := time.Now()
 	defer func() { res.LatencyMs = time.Since(start).Milliseconds() }()
 
+	if in.Idea != "" {
+		return runIdea(st, runner, in, res)
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
 	analysis, source, usage, err := runner.AnalyzeImage(ctx, []model.ImageInput{{DataURL: in.DataURL}}, in.Keywords)
@@ -191,6 +217,46 @@ func runOne(st store.Store, runner *pipeline.Runner, in input) (res result) {
 		res.Error = strings.Join(problems, "; ")
 	case res.FromDrawing == 0:
 		res.Error = "no sprite came from the drawing"
+	default:
+		res.Pass = true
+	}
+	return res
+}
+
+// runIdea makes a game the way POST /v1/games does for an idea with no
+// picture: elements from the words, no drawing, procedural sprites.
+func runIdea(st store.Store, runner *pipeline.Runner, in input, res result) result {
+	elements := creative.IdeaElements(in.Idea)
+	res.Elements = len(elements)
+	sum := sha256.Sum256([]byte(in.Name))
+	id := "gen-" + hex.EncodeToString(sum[:])[:6]
+	res.GameID = id
+	game := &model.Game{ID: id, OwnerID: "genbench", Title: "Untitled", Status: model.GameGenerating,
+		Elements: elements, Intent: in.Idea, Visibility: model.VisibilityPublic}
+	st.CreateGame(game)
+	job := runner.CreateAndStartWith(game, elements, in.Idea, nil, pipeline.StartOptions{AutoConfirm: true, Genre: in.Genre, Style: in.Style, FromIdea: true})
+	j := waitJob(st, job.ID, model.JobDone)
+	res.CostUSD += stageCost(j)
+	if j.DesignDoc != nil {
+		res.Title = j.DesignDoc.Title
+		if j.DesignDoc.Recipe != nil {
+			res.Mechanic = j.DesignDoc.Recipe.Mechanic()
+			if g, ok := recipe.LookupGenre(j.DesignDoc.Recipe.Genre); ok {
+				res.Genre = g.ID
+			}
+			res.Style = j.DesignDoc.Recipe.Style
+		}
+	}
+	if j.Status != model.JobDone {
+		res.Error = j.Error
+		return res
+	}
+	g, _ := st.GetGame(id)
+	switch problems := validator.ExperienceProblems(g.GameIR); {
+	case res.Mechanic == "":
+		res.Error = "design has no game recipe"
+	case len(problems) > 0:
+		res.Error = strings.Join(problems, "; ")
 	default:
 		res.Pass = true
 	}
