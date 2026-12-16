@@ -1,0 +1,26 @@
+{
+  "source": "p3ngui",
+  "folder": "rgp3ng",
+  "gameId": "regen-p3ngui",
+  "drawn": [],
+  "scenery": [{"name": "holiday penguin", "sprite": "penguin_holiday"}, {"name": "blue-scarf penguin", "sprite": "penguin_classic"}],
+  "why": "Gentle collect-and-restore for ages 4-8: falling genre, goodies only (catch), no way to lose. Sticker style to exercise restyling.",
+  "recipe": {
+    "recipe": "1",
+    "title": "Penguin's Heartlight Rescue",
+    "pitch": "Guide the penguin to catch floating hearts and relight the winter aurora.",
+    "genre": "falling",
+    "style": "sticker",
+    "hero": {"name": "rainbow-scarf penguin", "sprite": "penguin_rainbow"},
+    "goodies": [
+      {"name": "heart", "sprite": "heart", "points": 1},
+      {"name": "golden heart", "sprite": "heart_gold", "points": 3}
+    ],
+    "goal": 12,
+    "pace": "calm",
+    "controls": "tap",
+    "sky": "#0b1f3a",
+    "hint": "Tap to slide the penguin under the hearts",
+    "winText": "All six aurora colors are glowing again!"
+  }
+}

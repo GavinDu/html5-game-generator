@@ -1,0 +1,27 @@
+{
+  "source": "13ui1k",
+  "folder": "rg13ui",
+  "gameId": "regen-13ui1k",
+  "drawn": ["bear", "kitten"],
+  "scenery": [{"name": "kitten", "sprite": "kitten"}],
+  "why": "Catch-and-restore with no failure: falling genre, goodies only (catch). Golden hearts are a bonus worth more points.",
+  "recipe": {
+    "recipe": "1",
+    "title": "Bobo's Rainbow",
+    "pitch": "Catch falling hearts to repaint the fading rainbow so the kitten can cross.",
+    "genre": "falling",
+    "style": "drawn",
+    "hero": {"name": "Bobo the bear", "sprite": "bear"},
+    "goodies": [
+      {"name": "pink heart", "sprite": "heart", "points": 1},
+      {"name": "blue heart", "sprite": "heart_blue", "points": 1},
+      {"name": "golden heart", "sprite": "heart_gold", "points": 3}
+    ],
+    "goal": 12,
+    "pace": "calm",
+    "controls": "tap",
+    "sky": "#cfeaff",
+    "hint": "Tap where Bobo should go to catch the hearts",
+    "winText": "The rainbow is whole again and the kitten can cross!"
+  }
+}
