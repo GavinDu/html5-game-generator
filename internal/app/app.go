@@ -2,6 +2,7 @@
 package app
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"net/http"
@@ -82,6 +83,12 @@ func Run() {
 	runner.ConfigureRestyle(editor, restyle.DefaultEditTimeout)
 	log.Printf("restyle provider: %s", restyleName)
 	srv := api.New(st, runner)
+	// Posters are drawn at publish. DQ_POSTER_BACKFILL=true also draws one
+	// for each game published before that, once at startup (no cost: no
+	// model or paid service is used).
+	if strings.EqualFold(strings.TrimSpace(os.Getenv("DQ_POSTER_BACKFILL")), "true") {
+		log.Printf("poster backfill: %d published game(s) got a poster", srv.BackfillPublishPosters(context.Background()))
+	}
 
 	port := os.Getenv("PORT")
 	if port == "" {

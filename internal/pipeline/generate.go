@@ -49,7 +49,7 @@ func DesignProblems(doc *model.DesignDoc, gameID string) []string {
 // specifyWithRevisions asks the specifier for a design and, while the
 // oracle reports problems, asks it to revise (at most MaxSpecRevisions
 // times). The creator only ever confirms a design that compiles.
-func (r *Runner) specifyWithRevisions(gameID string, req creative.SpecRequest, record func(*model.LLMUsage)) (*model.DesignDoc, error) {
+func (r *Runner) specifyWithRevisions(specifier creative.Specifier, gameID string, req creative.SpecRequest, record func(*model.LLMUsage)) (*model.DesignDoc, error) {
 	var doc *model.DesignDoc
 	var problems []string
 	for attempt := 0; attempt <= MaxSpecRevisions; attempt++ {
@@ -57,7 +57,7 @@ func (r *Runner) specifyWithRevisions(gameID string, req creative.SpecRequest, r
 			req.Previous, req.Problems = doc, problems
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), specTimeout)
-		next, usage, err := r.specifier.Specify(ctx, req)
+		next, usage, err := specifier.Specify(ctx, req)
 		cancel()
 		record(usage)
 		if err != nil {

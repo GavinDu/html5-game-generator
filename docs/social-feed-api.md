@@ -13,7 +13,7 @@ Social state uses a local JSON snapshot plus an append-only JSONL event file. Fo
 
 ## Publish and versioning
 
-- `POST /v1/games/{id}/publish` with `{"caption":"...","topics":["puzzle"],"remix_parent_id":"optional"}`.
+- `POST /v1/games/{id}/publish` with `{"caption":"...","idea":"optional one line","topics":["puzzle"],"remix_parent_id":"optional"}`. `idea` is the creator's own idea line (at most 280 characters, folded to one line); it is screened with the caption and shown as `idea` on the game and its feed card. Publishing also renders a free poster from the game's first frame (see Posters below).
 - A game must be ready, not quarantined, and owned by the caller's demo identity.
 - The first published version captures caption/topics/remix attribution and cannot be overwritten through this endpoint. Create a new game/version to revise the post.
 - New posts enter `pending` moderation and are excluded from feeds until approved.
@@ -91,3 +91,11 @@ longer deferred, when PostgreSQL is configured (`DQ_SOCIAL_DATABASE_URL`):
 ## Deferred security and persistence work
 
 Do not treat `X-User-ID` as authentication. Social relations and interactions are persisted in a local JSON snapshot (default `telemetry/social-state.json`, override with `DQ_SOCIAL_STATE_FILE`); social events append to `telemetry/social-events.jsonl` (override with `DQ_SOCIAL_EVENTS_FILE`). This is local single-instance file persistence, not shared durable storage. For relations other than follow edges (see above), full shared persistence, transactional guarantees, migrations, and concurrent multi-instance behavior remain deferred under issue #11 and must be addressed before multiple replicas or relying on this data for production.
+
+## Posters
+
+Publishing draws a poster for the game's feed card from its own Game IR (`internal/poster`): the entry scene about 1.6 seconds in, with the game's sprites, saved as `preview/v1/poster.jpg` and recorded as a poster-only preview (`status: "failed"`, `poster_url`, `aspect`, `dominant_color`). It uses no browser, video encoder or model, so it costs nothing. It goes through the same preview safety scan as an uploaded poster, is skipped when `DQ_PREVIEW_SCAN_REQUIRED=true` and no scanner is configured, and never fails a publish. A creator's own `poster.png` and clip uploads still replace it through the preview endpoints. Set `DQ_POSTER_BACKFILL=true` to draw posters once at startup for games published before this existed.
+
+## Creating from an idea
+
+`POST /v1/games` accepts `{"intent":"a cat who catches fish and dodges crabs","auto_confirm":true}` with no elements, ingest or parent: the idea (at most 280 characters) names the hero and what it catches and dodges, and the game is made without any model call. With a picture, send the ingest as before and the idea as `intent`.
