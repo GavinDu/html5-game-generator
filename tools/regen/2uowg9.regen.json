@@ -12,7 +12,7 @@
       "sprite": "chaser"
     }
   ],
-  "why": "Lane dodging chase: falling genre with goodies and hazards (dodge), lives stand in for the chaser gap. Sticker style. The syringe keeps its source art so it still reads as a syringe.",
+  "why": "Lane dodging chase: falling genre with goodies and hazards (dodge), lives stand in for the chaser gap. Sticker style. The syringe keeps its source art so it still reads as a syringe. Drag steering, because tapping a side moved the blob too slowly to slip between syringes.",
   "recipe": {
     "recipe": "1",
     "title": "Escape from the Injection",
@@ -39,9 +39,9 @@
     "goal": 20,
     "lives": 3,
     "pace": "calm",
-    "controls": "tap",
+    "controls": "drag",
     "sky": "#dff5ea",
-    "hint": "Tap left or right to dodge the syringes",
+    "hint": "Drag the blob left and right to dodge the syringes",
     "winText": "You got away this time!",
     "loseText": "Caught! Time for the shot."
   }

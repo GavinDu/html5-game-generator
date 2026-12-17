@@ -69,3 +69,14 @@ test('summarizeChecks keeps the gate vocabulary honest', () => {
   assert.equal(f['simulation.win_reachable'], 'skip');
   assert.equal(f['budgets.cold_start'], 'skip');
 });
+
+test('a drag game is steered by sliding from the hero to the target', () => {
+  const snap = { world, player: { x: 195, y: 720 }, entities: [
+    { id: 'b', kind: 'pickup', x: 330, y: 600, visible: true },
+  ] };
+  const m = nextMove('catcher', { snap, rect }, 0, { drag: true });
+  assert.equal(m.kind, 'drag');
+  assert.equal(Math.round(m.fromX), 195);
+  assert.equal(Math.round(m.x), 330);
+  assert.equal(Math.round(m.y), 50 + 720);
+});

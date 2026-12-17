@@ -46,10 +46,14 @@ type Spec struct {
 	// KeepArt lists sprites shown exactly as the source game drew them,
 	// never restyled: a shape the game depends on, such as a syringe that
 	// must still read as a syringe.
-	KeepArt []string        `json:"keepArt,omitempty"`
-	Scenery []recipe.Actor  `json:"scenery"`
-	Why     string          `json:"why"`
-	Recipe  json.RawMessage `json:"recipe"`
+	KeepArt []string `json:"keepArt,omitempty"`
+	// Art gives procedural art (a procedural() spec) for sprites the
+	// source game never drew, such as a hazard added to a game that had
+	// nothing to avoid.
+	Art     map[string]string `json:"art,omitempty"`
+	Scenery []recipe.Actor    `json:"scenery"`
+	Why     string            `json:"why"`
+	Recipe  json.RawMessage   `json:"recipe"`
 }
 
 type spriteSpec struct {
@@ -187,6 +191,11 @@ func regen(specPath, srcRoot, outRoot string) (Report, error) {
 	bySrc := map[string]spriteSpec{}
 	for _, s := range man.Sprites {
 		bySrc[s.ID] = s
+	}
+	for id, proc := range spec.Art {
+		if _, ok := bySrc[id]; !ok {
+			bySrc[id] = spriteSpec{ID: id, Source: "generated", Procedural: proc}
+		}
 	}
 	used := map[string]bool{}
 	keep := map[string]bool{}
@@ -356,6 +365,10 @@ func procedural(spec string) ([]byte, error) {
 			return nil, fmt.Errorf("bad band %q", spec)
 		}
 		return media.RainbowBandPNG(n), nil
+	case spec == "storm-cloud":
+		return media.StormCloudPNG(), nil
+	case spec == "icicle":
+		return media.IciclePNG(), nil
 	}
 	return nil, fmt.Errorf("unknown procedural sprite %q", spec)
 }

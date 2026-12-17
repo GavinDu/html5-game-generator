@@ -37,7 +37,9 @@ function hazardThreat(hazards, x, player, reach) {
 //   {snap: {player, entities, world}, rect}
 // It returns {kind: 'tap', x, y, holdMs, why} in client coordinates or
 // {kind: 'wait', why}. `tick` alternates sweeps when nothing is on screen.
-export function nextMove(style, state, tick = 0) {
+// With opts.drag (a drag_x game) steering is a finger slide from the hero
+// to the target: {kind: 'drag', fromX, fromY, x, y, holdMs, why}.
+export function nextMove(style, state, tick = 0, opts = {}) {
   const snap = state?.snap;
   const rect = state?.rect;
   if (!snap || !rect || !snap.world?.w || !snap.world?.h || !rect.width) {
@@ -96,6 +98,10 @@ export function nextMove(style, state, tick = 0) {
   }
   if (Math.abs(targetX - player.x) < 6) return { kind: 'wait', why: 'already under the target' };
   const c = toClient(rect, world, targetX, player.y);
+  if (opts.drag) {
+    const from = toClient(rect, world, player.x, player.y);
+    return { kind: 'drag', fromX: from.x, fromY: from.y, x: c.x, y: c.y, holdMs: 140, why };
+  }
   return { kind: 'tap', x: c.x, y: c.y, holdMs: 180, why };
 }
 

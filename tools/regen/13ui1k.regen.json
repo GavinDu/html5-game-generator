@@ -2,26 +2,60 @@
   "source": "13ui1k",
   "folder": "rg13ui",
   "gameId": "regen-13ui1k",
-  "drawn": ["bear", "kitten"],
-  "scenery": [{"name": "kitten", "sprite": "kitten"}],
-  "why": "Catch-and-restore with no failure: falling genre, goodies only (catch). Golden hearts are a bonus worth more points.",
+  "drawn": [
+    "bear",
+    "kitten"
+  ],
+  "scenery": [
+    {
+      "name": "kitten",
+      "sprite": "kitten"
+    }
+  ],
+  "why": "Catch-and-restore with a risk: falling genre with goodies and one hazard (dodge). Golden hearts are a bonus worth more points; grey rain clouds wash a color out and cost a life, so the player weighs reaching for a heart against staying dry. The cloud is procedural art because the drawing had nothing to avoid.",
   "recipe": {
     "recipe": "1",
     "title": "Bobo's Rainbow",
-    "pitch": "Catch falling hearts to repaint the fading rainbow so the kitten can cross.",
+    "pitch": "Catch falling hearts to repaint the fading rainbow so the kitten can cross, and stay out from under the rain clouds.",
     "genre": "falling",
     "style": "drawn",
-    "hero": {"name": "Bobo the bear", "sprite": "bear"},
+    "hero": {
+      "name": "Bobo the bear",
+      "sprite": "bear"
+    },
     "goodies": [
-      {"name": "pink heart", "sprite": "heart", "points": 1},
-      {"name": "blue heart", "sprite": "heart_blue", "points": 1},
-      {"name": "golden heart", "sprite": "heart_gold", "points": 3}
+      {
+        "name": "pink heart",
+        "sprite": "heart",
+        "points": 1
+      },
+      {
+        "name": "blue heart",
+        "sprite": "heart_blue",
+        "points": 1
+      },
+      {
+        "name": "golden heart",
+        "sprite": "heart_gold",
+        "points": 3
+      }
     ],
     "goal": 12,
     "pace": "calm",
     "controls": "tap",
     "sky": "#cfeaff",
-    "hint": "Tap where Bobo should go to catch the hearts",
-    "winText": "The rainbow is whole again and the kitten can cross!"
+    "hint": "Tap where Bobo should go: catch hearts, dodge rain clouds",
+    "winText": "The rainbow is whole again and the kitten can cross!",
+    "hazards": [
+      {
+        "name": "rain cloud",
+        "sprite": "storm_cloud"
+      }
+    ],
+    "lives": 3,
+    "loseText": "The rain washed the rainbow away. Try again!"
+  },
+  "art": {
+    "storm_cloud": "storm-cloud"
   }
 }

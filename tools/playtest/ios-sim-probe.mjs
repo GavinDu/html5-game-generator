@@ -170,6 +170,23 @@ async function webDriver() {
       });
       await wd('DELETE', `${s}/actions`).catch(() => {});
     },
+    // drag slides one finger from (x0, y0) to (x, y) over moveMs, the way a
+    // player steers a drag_x hero.
+    async drag(x0, y0, x, y, moveMs = 140) {
+      await wd('POST', `${s}/actions`, {
+        actions: [{
+          type: 'pointer', id: 'finger1', parameters: { pointerType: 'touch' },
+          actions: [
+            { type: 'pointerMove', duration: 0, origin: 'viewport', x: Math.round(x0), y: Math.round(y0) },
+            { type: 'pointerDown', button: 0 },
+            { type: 'pointerMove', duration: moveMs, origin: 'viewport', x: Math.round(x), y: Math.round(y) },
+            { type: 'pause', duration: 40 },
+            { type: 'pointerUp', button: 0 },
+          ],
+        }],
+      });
+      await wd('DELETE', `${s}/actions`).catch(() => {});
+    },
     async tapButton(sel, rect) { if (rect) await this.tap(rect.x, rect.y, 80); else await this.exec(clickSelector, sel); },
     // WebDriver element click: Safari's own activation of the element, used
     // only when touch on a shell button did not register.
@@ -388,6 +405,9 @@ async function playGame(drv, game) {
   obs.startMode = state?.probe?.shell?.startMode || 'auto';
   obs.startCardShown = !!state?.startCard?.shown;
   const style = playStyle(state?.probe?.shell);
+  // A drag_x game is steered by sliding a finger, as a player would.
+  const dragSteer = /^drag/.test(state?.probe?.shell?.controlsScheme || '');
+  obs.steering = dragSteer ? 'drag' : 'tap';
   obs.style = style;
   await shot('01-boot');
 
@@ -419,8 +439,11 @@ async function playGame(drv, game) {
   let rewardShot = false;
   const deadline = playStart + playSeconds * 1000;
   while (obs.booted && !obs.startFailure && Date.now() < deadline) {
-    const move = nextMove(style, state, tick++);
-    if (move.kind === 'tap') {
+    const move = nextMove(style, state, tick++, { drag: dragSteer });
+    if (move.kind === 'drag' && drv.drag) {
+      await drv.drag(move.fromX, move.fromY, move.x, move.y, move.holdMs).catch((e) => log('drag failed', e.message));
+      if (inputs.length < 600) inputs.push({ atMs: Date.now() - playStart, type: 'drag', fromX: Math.round(move.fromX), x: Math.round(move.x), y: Math.round(move.y), why: move.why });
+    } else if (move.kind === 'tap' || move.kind === 'drag') {
       await drv.tap(move.x, move.y, move.holdMs).catch((e) => log('tap failed', e.message));
       if (inputs.length < 600) inputs.push({ atMs: Date.now() - playStart, type: 'touch', x: Math.round(move.x), y: Math.round(move.y), why: move.why });
     } else {
@@ -543,10 +566,13 @@ async function main() {
     try {
       let r = await playGame(drv, g);
       const o = r.observations || {};
-      if (o.startFailure || !o.booted || (!o.bootFrames && !o.stateChanged)) {
+      const ranToEnd = o.endSeen || Number.isFinite(o.firstRewardMs);
+      if (o.startFailure || !o.booted || (!o.bootFrames && !o.stateChanged && !ranToEnd)) {
         // One fresh load when the page never ran a frame or never started:
-        // that points at a stalled simulator, not at the game. Both runs
-        // stay in the report.
+        // that points at a stalled simulator, not at the game. A game that
+        // paid out a reward or reached its result screen plainly ran, even
+        // when the frame counter came back empty, so it keeps its first
+        // run. Both runs stay in the report.
         log(`${g.gameId}: no boot, no frames or no start on the first load; loading it once more`);
         const first = r;
         r = await playGame(drv, g);
