@@ -99,7 +99,7 @@ func requiresUserAuth(r *http.Request) bool {
 	if !strings.HasPrefix(r.URL.Path, "/v1/") {
 		return false
 	}
-	if r.URL.Path == "/v1/auth/apple" {
+	if r.URL.Path == "/v1/auth/apple" || r.URL.Path == "/v1/auth/web" {
 		return false // issuance is how a client obtains a session
 	}
 	// Public release metadata contains only fixed compatibility fields and
@@ -131,7 +131,9 @@ func requiresUserAuth(r *http.Request) bool {
 	}
 	if r.Method == http.MethodGet {
 		p := r.URL.Path
-		if p == "/v1/feed" || p == "/v1/creators" ||
+		// /v1/genres is the fixed genre and style catalog; the web app shows
+		// it before anyone signs in.
+		if p == "/v1/feed" || p == "/v1/creators" || p == "/v1/genres" ||
 			strings.HasPrefix(p, "/v1/games/") ||
 			strings.HasPrefix(p, "/v1/users/") && p != "/v1/users/me/following" && p != "/v1/users/me/saved" && p != "/v1/users/me/preferences" && p != "/v1/users/me/profile" ||
 			strings.HasPrefix(p, "/v1/groups/") && strings.HasSuffix(p, "/games") ||

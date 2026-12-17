@@ -178,6 +178,9 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /v1/runtime/release", s.handleRuntimeRelease)
 	mux.HandleFunc("GET /", s.handleRoot)
 	mux.HandleFunc("GET /player", s.handlePlayer)
+	mux.HandleFunc("GET /app", s.handleApp)
+	mux.HandleFunc("GET /app/manifest.webmanifest", s.handleAppManifest)
+	mux.HandleFunc("GET /web/app.js", s.handleAppJS)
 	mux.HandleFunc("GET /web/pixi-runtime.js", s.handlePixiRuntime)
 	mux.HandleFunc("GET /web/runtime-seeded-rng.mjs", s.handleRuntimeSeededRNG)
 	mux.HandleFunc("GET /web/runtime-fixed-step-clock.mjs", s.handleRuntimeFixedStepClock)
@@ -193,6 +196,8 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /web/vendor/pixi.min.mjs", s.handlePixiVendor)
 	mux.HandleFunc("GET /web/vendor/rapier.es.js", s.handleRapierVendor)
 	mux.HandleFunc("POST /v1/auth/apple", s.handleAppleSignIn)
+	mux.HandleFunc("GET /v1/auth/web", s.handleWebAuthStatus)
+	mux.HandleFunc("POST /v1/auth/web", s.handleWebSignIn)
 	mux.HandleFunc("DELETE /v1/users/me", s.handleDeleteAccount)
 	mux.HandleFunc("GET /v1/users/me/projects", s.handleMyProjects)
 	mux.HandleFunc("POST /v1/telemetry/runtime-error", s.handleRuntimeError)
@@ -395,7 +400,9 @@ func (s *Server) handleRoot(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	http.Redirect(w, r, "/player", http.StatusFound)
+	// The phone web app is the front door; /player stays the bare feed
+	// and the play surface the app and the iOS app both open.
+	http.Redirect(w, r, "/app", http.StatusFound)
 }
 
 // GET /player — the web player: lists public games and runs their
