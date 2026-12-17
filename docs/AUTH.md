@@ -34,6 +34,19 @@ reads stay anonymous, every other `/v1/` route requires a valid,
 unexpired, non-tombstoned bearer token, and fails closed (503) when
 no signing secret is configured.
 
+## Web sign-in (phone web app)
+
+Browsers cannot use the native Apple flow, so `POST /v1/auth/web` issues
+the same session from `{access_code, device_key}` when the deployment sets
+`DQ_WEB_ACCESS_CODE` (at least 6 characters) and `DQ_AUTH_HMAC_SECRET`.
+The code is compared in constant time; 20 wrong codes in 10 minutes pause
+web sign-in until the window ends. The subject is
+`web:` + base64url(HMAC-SHA256(secret, "web-device:" + device_key))[:22],
+so it is stable per browser and does not reveal the device key.
+`GET /v1/auth/web` reports only whether web sign-in is on. With the code
+unset the endpoint answers 404. Deletion tombstones apply as for Apple
+subjects.
+
 ## Session expiry and revocation
 
 - Sessions last **30 days** (`sessionTTL`) and are **not refreshed**:
