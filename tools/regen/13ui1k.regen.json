@@ -12,7 +12,7 @@
       "sprite": "kitten"
     }
   ],
-  "why": "Catch-and-restore with a risk: falling genre with goodies and one hazard (dodge). Golden hearts are a bonus worth more points; grey rain clouds wash a color out and cost a life, so the player weighs reaching for a heart against staying dry. The cloud is procedural art because the drawing had nothing to avoid.",
+  "why": "Catch-and-restore with a risk: falling genre with goodies and one hazard (dodge). Golden hearts are a bonus worth more points; grey rain clouds wash a color out and cost a life, so the player weighs reaching for a heart against staying dry. The cloud is procedural art because the drawing had nothing to avoid. Risk is low: the clouds are a side risk in a calm game, so there are two, a fifth slower, coming later, with a pause after each hit.",
   "recipe": {
     "recipe": "1",
     "title": "Bobo's Rainbow",
@@ -53,7 +53,8 @@
       }
     ],
     "lives": 3,
-    "loseText": "The rain washed the rainbow away. Try again!"
+    "loseText": "The rain washed the rainbow away. Try again!",
+    "risk": "low"
   },
   "art": {
     "storm_cloud": "storm-cloud"

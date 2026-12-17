@@ -116,9 +116,25 @@
       "description": "one sentence that sells the game",
       "type": "string"
     },
+    "progress": {
+      "description": "the picture that fills as a catch goal fills. rainbow: an arch colored in band by band. path: the hero runs along a track to an exit, leaving the first hazard behind; suits escapes, chases and journeys",
+      "enum": [
+        "rainbow",
+        "path"
+      ],
+      "type": "string"
+    },
     "recipe": {
       "enum": [
         "1"
+      ],
+      "type": "string"
+    },
+    "risk": {
+      "description": "how hard hazards press. low: falling hazards are slower, fewer and later, with a pause after each hit; for young players or when hazards are only a side risk to catching. normal otherwise",
+      "enum": [
+        "low",
+        "normal"
       ],
       "type": "string"
     },
@@ -161,7 +177,9 @@
     "sky",
     "hint",
     "winText",
-    "loseText"
+    "loseText",
+    "risk",
+    "progress"
   ],
   "type": "object"
 }

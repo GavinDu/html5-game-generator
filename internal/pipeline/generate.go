@@ -138,6 +138,9 @@ func (r *Runner) renderPlannedArt(gameID string, doc *model.DesignDoc, cut map[s
 		case "arch":
 			r.store.PutArtifact(gameID, ref.URI, media.RainbowArchPNG(), "image/png")
 			continue
+		case "path":
+			r.store.PutArtifact(gameID, ref.URI, media.PathPNG(), "image/png")
+			continue
 		}
 		data := media.SpritePNG(ref.Alt)
 		if ref.Procedure == "star" {

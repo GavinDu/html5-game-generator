@@ -86,3 +86,47 @@ func encode(img image.Image) []byte {
 	_ = png.Encode(&buf, img)
 	return buf.Bytes()
 }
+
+// PathPNG paints a 360x56 escape track: a pale road with dashes running
+// right to an open exit door. A runner moves along it as a goal fills, so
+// an escape game shows how far ahead the hero has got.
+func PathPNG() []byte {
+	const W, H = 360, 56
+	img := image.NewNRGBA(image.Rect(0, 0, W, H))
+	road := color.NRGBA{120, 110, 98, 255}
+	edge := color.NRGBA{80, 72, 64, 255}
+	dash := color.NRGBA{250, 240, 200, 255}
+	for y := 30; y < 48; y++ {
+		for x := 4; x < W-44; x++ {
+			c := road
+			if y == 30 || y == 47 {
+				c = edge
+			}
+			img.SetNRGBA(x, y, c)
+		}
+	}
+	for x := 14; x < W-54; x += 22 {
+		for dx := 0; dx < 10; dx++ {
+			img.SetNRGBA(x+dx, 38, dash)
+			img.SetNRGBA(x+dx, 39, dash)
+		}
+	}
+	// Exit: a door frame with the door swung open onto light.
+	frame := color.NRGBA{110, 70, 40, 255}
+	light := color.NRGBA{255, 236, 150, 255}
+	door := color.NRGBA{160, 105, 60, 255}
+	for y := 2; y < 50; y++ {
+		for x := W - 40; x < W-4; x++ {
+			switch {
+			case x < W-36 || x >= W-8 || y < 6:
+				img.SetNRGBA(x, y, frame)
+			case x < W-24:
+				img.SetNRGBA(x, y, door)
+			default:
+				img.SetNRGBA(x, y, light)
+			}
+		}
+	}
+	fillCircle(img, W-27, 28, 2, color.NRGBA{240, 200, 60, 255})
+	return encode(img)
+}

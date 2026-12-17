@@ -70,8 +70,17 @@ func compileFalling(c *compiler) genrePlay {
 		}
 		// The first hazard starts high enough that it cannot reach the
 		// hero before the player has had a few seconds to learn the moves.
+		// Low risk keeps two hazards, a fifth slower, starting higher, and
+		// sends a hazard that hit the hero well above the screen, so a hit
+		// is followed by a breather.
 		starts := [][2]float64{{300, -420}, {90, -720}, {200, -1020}}
-		for i := 0; i < hazardPool; i++ {
+		pool, hitY := hazardPool, -80.0
+		if n.Risk == "low" {
+			v *= lowRiskSpeed
+			starts = [][2]float64{{300, -760}, {90, -1180}}
+			pool, hitY = len(starts), -420
+		}
+		for i := 0; i < pool; i++ {
 			k := i % len(n.Hazards)
 			id := fmt.Sprintf("hazard-%d", i+1)
 			pos := starts[i]
@@ -84,7 +93,7 @@ func compileFalling(c *compiler) genrePlay {
 				ID: "hit-" + id, When: gameir.Condition{Event: "collision", Source: "hero", Target: id},
 				Actions: append(c.hitFX(id),
 					gameir.Action{Type: "change_health", Value: -1},
-					gameir.Action{Type: "teleport_entity", Target: id, Value: []any{pos[0], -80}},
+					gameir.Action{Type: "teleport_entity", Target: id, Value: []any{pos[0], hitY}},
 					gameir.Action{Type: "set_velocity", Target: id, Value: []any{0, v}},
 				),
 			})

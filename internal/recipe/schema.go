@@ -63,7 +63,11 @@ func Schema(sprites []string) map[string]any {
 			"hint":     str("one line telling the player what to do, or empty for a default"),
 			"winText":  str("short message when the player wins, or empty"),
 			"loseText": str("short message when the player loses, or empty"),
+			"risk": map[string]any{"type": "string", "enum": Risks,
+				"description": "how hard hazards press. low: falling hazards are slower, fewer and later, with a pause after each hit; for young players or when hazards are only a side risk to catching. normal otherwise"},
+			"progress": map[string]any{"type": "string", "enum": Progress,
+				"description": "the picture that fills as a catch goal fills. rainbow: an arch colored in band by band. path: the hero runs along a track to an exit, leaving the first hazard behind; suits escapes, chases and journeys"},
 		},
-		"required": []string{"recipe", "title", "pitch", "hero", "goodies", "hazards", "goal", "lives", "pace", "controls", "genre", "style", "sky", "hint", "winText", "loseText"},
+		"required": []string{"recipe", "title", "pitch", "hero", "goodies", "hazards", "goal", "lives", "pace", "controls", "genre", "style", "sky", "hint", "winText", "loseText", "risk", "progress"},
 	}
 }

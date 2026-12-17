@@ -288,6 +288,8 @@ func spriteSource(srcDir string, bySrc map[string]spriteSpec, s recipe.Sprite) (
 		return media.RainbowBandPNG(s.Band), s.Name, "generated", fmt.Sprintf("procedural band:%d", s.Band), nil
 	case "progress-arch":
 		return media.RainbowArchPNG(), s.Name, "generated", "procedural arch", nil
+	case "progress-path":
+		return media.PathPNG(), s.Name, "generated", "procedural path", nil
 	}
 	src, ok := bySrc[s.AssetID]
 	if !ok {

@@ -375,3 +375,91 @@ func TestCollectGamesShowProgressAndPlayFeedback(t *testing.T) {
 		}
 	}
 }
+
+func TestLowRiskHazardsAreFewerSlowerAndLater(t *testing.T) {
+	data, _ := os.ReadFile("testdata/rocket.recipe.json")
+	base, _ := recipe.Decode(data)
+	low := *base
+	low.Risk = "low"
+	hazards := func(r *recipe.Recipe) []gameir.Entity {
+		_, res := compileChecked(t, r, recipe.Options{GameID: "g"})
+		var out []gameir.Entity
+		for _, e := range res.IR.Scenes[0].Entities {
+			if e.Kind == "obstacle" {
+				out = append(out, e)
+			}
+		}
+		return out
+	}
+	n, l := hazards(base), hazards(&low)
+	if len(l) >= len(n) {
+		t.Fatalf("low risk has %d hazards, normal %d", len(l), len(n))
+	}
+	if l[0].Physics.InitialVelocity[1] >= n[0].Physics.InitialVelocity[1] {
+		t.Errorf("low risk hazard speed %v is not below %v", l[0].Physics.InitialVelocity[1], n[0].Physics.InitialVelocity[1])
+	}
+	if l[0].Position[1] >= n[0].Position[1] {
+		t.Errorf("low risk first hazard starts at y %v, not above %v", l[0].Position[1], n[0].Position[1])
+	}
+	if problems := (&recipe.Recipe{Recipe: "1", Title: "t", Hero: recipe.Actor{Name: "h"}, Risk: "wild", Progress: "maze"}).Check(); len(problems) < 2 {
+		t.Errorf("bad risk and progress were not both rejected: %v", problems)
+	}
+}
+
+func TestPathProgressMovesTheRunnerToTheExit(t *testing.T) {
+	data, _ := os.ReadFile("testdata/rocket.recipe.json")
+	r, _ := recipe.Decode(data)
+	r.Progress = "path"
+	_, res := compileChecked(t, r, recipe.Options{GameID: "g"})
+	doc := res.IR
+	ents := map[string]gameir.Entity{}
+	for _, e := range doc.Scenes[0].Entities {
+		ents[e.ID] = e
+		if strings.HasPrefix(e.ID, "progress-band") || e.ID == "progress-arch" {
+			t.Errorf("path progress still draws the rainbow: %s", e.ID)
+		}
+	}
+	runner, ok := ents["progress-runner"]
+	if !ok || runner.AssetID != ents["hero"].AssetID {
+		t.Fatalf("runner missing or not drawn with the hero's art: %+v", runner)
+	}
+	if p, ok := ents["progress-pursuer"]; !ok || p.Position[0] >= runner.Position[0] {
+		t.Errorf("pursuer missing or not behind the runner: %+v", p)
+	}
+	if _, ok := ents["progress-path"]; !ok {
+		t.Error("track decoration missing")
+	}
+	steps, last, lastX, win := 0, 0, runner.Position[0], -1
+	for i, rule := range doc.Rules {
+		if rule.ID == "win" {
+			win = i
+		}
+		if !strings.HasPrefix(rule.ID, "progress-step-") {
+			continue
+		}
+		if win >= 0 {
+			t.Errorf("%s comes after the win rule", rule.ID)
+		}
+		steps++
+		at := int(rule.Conditions[0].Value.(int))
+		if at < last {
+			t.Errorf("step thresholds go down at %s", rule.ID)
+		}
+		last = at
+		x := rule.Actions[0].Value.([]any)[0].(float64)
+		if x <= lastX {
+			t.Errorf("%s does not move the runner forward", rule.ID)
+		}
+		lastX = x
+	}
+	if steps != 6 || last != doc.Experience.Objective.Target {
+		t.Errorf("got %d steps ending at %d, want 6 ending at the goal %d", steps, last, doc.Experience.Objective.Target)
+	}
+	roles := map[string]bool{}
+	for _, s := range res.Sprites {
+		roles[s.Role] = true
+	}
+	if !roles["progress-path"] || roles["progress"] || roles["progress-arch"] {
+		t.Errorf("sprite roles %v: want only the path progress art", roles)
+	}
+}

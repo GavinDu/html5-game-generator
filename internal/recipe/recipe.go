@@ -63,6 +63,14 @@ type Recipe struct {
 	Hint     string  `json:"hint,omitempty"`
 	WinText  string  `json:"winText,omitempty"`
 	LoseText string  `json:"loseText,omitempty"`
+	// Risk is how hard hazards press: "low" makes falling hazards slower,
+	// fewer and later, with a pause after each hit, for young players or
+	// games where hazards are only a side risk to catching.
+	Risk string `json:"risk,omitempty"`
+	// Progress is the picture that fills as a catch goal fills: "rainbow"
+	// (an arch colored in band by band) or "path" (the hero runs along a
+	// track to an exit, leaving the first hazard behind).
+	Progress string `json:"progress,omitempty"`
 }
 
 // Actor is one character or object. Sprite names an image the art stage
@@ -78,6 +86,8 @@ type Actor struct {
 var (
 	Paces    = []string{"calm", "normal", "fast"}
 	Controls = []string{"drag", "tap"}
+	Risks    = []string{"low", "normal"}
+	Progress = []string{"rainbow", "path"}
 )
 
 // Limits. Values outside the numeric ranges are clamped, not rejected,
@@ -164,6 +174,12 @@ func (r *Recipe) Check() []string {
 	for i, h := range r.Hazards {
 		checkActor(fmt.Sprintf("hazards[%d]", i), h, false)
 	}
+	if r.Risk != "" && !contains(Risks, r.Risk) {
+		add("risk must be one of %s", strings.Join(Risks, ", "))
+	}
+	if r.Progress != "" && !contains(Progress, r.Progress) {
+		add("progress must be one of %s", strings.Join(Progress, ", "))
+	}
 	if r.Pace != "" && !contains(Paces, r.Pace) {
 		add("pace must be one of %s", strings.Join(Paces, ", "))
 	}
@@ -219,7 +235,8 @@ type Sprite struct {
 	// Band is the rainbow band (0 outermost to 5 innermost) a "progress"
 	// sprite shows. The art stage paints it with media.RainbowBandPNG, and
 	// a "progress-arch" sprite (the faint whole arch) with
-	// media.RainbowArchPNG.
+	// media.RainbowArchPNG. A "progress-path" sprite is the escape track
+	// (media.PathPNG).
 	Band int `json:"band,omitempty"`
 }
 
@@ -242,23 +259,25 @@ type Result struct {
 // Rapier reports no contacts between two kinematic bodies, which is why
 // falling objects are dynamic sensors rather than behavior-driven sprites.
 const (
-	worldW      = 390.0
-	worldH      = 844.0
-	goodiePool  = 4
-	hazardPool  = 3
-	catchRate   = 0.5
-	groupHero   = 0
-	groupGoodie = 1
-	groupHazard = 3
-	heroSize    = 80.0
-	goodieSize  = 44.0
-	hazardSize  = 56.0
-	heroY       = 720.0
-	respawnY    = -40.0
-	scenerySize = 52.0
-	sceneryY    = 808.0
-	progressVar = "caught"
-	themeAsset  = "theme"
+	worldW     = 390.0
+	worldH     = 844.0
+	goodiePool = 4
+	hazardPool = 3
+	// lowRiskSpeed scales hazard speed for a recipe with risk "low".
+	lowRiskSpeed = 0.8
+	catchRate    = 0.5
+	groupHero    = 0
+	groupGoodie  = 1
+	groupHazard  = 3
+	heroSize     = 80.0
+	goodieSize   = 44.0
+	hazardSize   = 56.0
+	heroY        = 720.0
+	respawnY     = -40.0
+	scenerySize  = 52.0
+	sceneryY     = 808.0
+	progressVar  = "caught"
+	themeAsset   = "theme"
 	// Progress bands: a rainbow arch behind play that lights up one band
 	// at a time as the goal fills, so the world visibly changes with
 	// progress. One faint image of the whole arch shows what is to come;
@@ -336,6 +355,12 @@ func normalize(in *Recipe) normalized {
 	if n.Controls == "" {
 		n.Controls = genre.Controls[0]
 	}
+	if n.Risk == "" {
+		n.Risk = "normal"
+	}
+	if n.Progress == "" {
+		n.Progress = "rainbow"
+	}
 	n.speeds = genre.speeds[n.Pace]
 	switch n.mechanic {
 	case "survive":
@@ -390,6 +415,9 @@ type compiler struct {
 	entities []gameir.Entity
 	rules    []gameir.Rule
 	exp      *gameir.Experience
+	// heroArt and hazardArt are the first hero and hazard asset IDs,
+	// reused by the path progress picture.
+	heroArt, hazardArt string
 }
 
 // sprite registers an actor's art once and returns its asset ID.
@@ -397,6 +425,12 @@ func (c *compiler) sprite(a Actor, fallback, role string) string {
 	id := a.Sprite
 	if id == "" {
 		id = fallback
+	}
+	if role == "hero" && c.heroArt == "" {
+		c.heroArt = id
+	}
+	if role == "hazard" && c.hazardArt == "" {
+		c.hazardArt = id
 	}
 	if c.assets[id] {
 		return id
@@ -529,7 +563,11 @@ func (c *compiler) collectGoal(exp *gameir.Experience, label string) {
 		Kind: "collect", Target: n.Goal, ProgressVariable: progressVar, Label: clip(label, maxTitle),
 	}
 	// Bands light before the win rule runs, so the last one shows too.
-	c.progressBands()
+	if n.Progress == "path" {
+		c.progressPath()
+	} else {
+		c.progressBands()
+	}
 	c.rules = append(c.rules, gameir.Rule{
 		ID: "win", When: gameir.Condition{Event: "variable_changed"},
 		Conditions: []gameir.Predicate{{Variable: progressVar, Operator: "gte", Value: n.Goal}},
@@ -555,17 +593,7 @@ func (c *compiler) progressBands() {
 	alpha := bandAlpha
 	hidden := false
 	chime := c.sound(sfxChime)
-	art := func(id, name, role string, band int) string {
-		for c.assets[id] {
-			id += "x"
-		}
-		c.assets[id] = true
-		c.assetIDs = append(c.assetIDs, gameir.Asset{
-			ID: id, Kind: "image", URI: "sprites/" + id + ".png", MIMEType: "image/png", Source: "generated", AltText: name,
-		})
-		c.sprites = append(c.sprites, Sprite{AssetID: id, Name: name, Role: role, Band: band})
-		return id
-	}
+	art := c.progressArt
 	arch := art("progress-arch", "faint rainbow", "progress-arch", 0)
 	c.entities = append(c.entities, gameir.Entity{
 		ID: arch, Kind: "decoration", AssetID: arch, Position: []float64{worldW / 2, 232}, Size: []float64{380, 230},
@@ -584,6 +612,62 @@ func (c *compiler) progressBands() {
 			Actions: []gameir.Action{
 				{Type: "set_visible", Target: id, Value: true},
 				{Type: "emit_particles", Target: id, Value: 12},
+				{Type: "camera_shake", Value: 2},
+				{Type: "play_sound", AssetID: chime},
+			},
+		})
+	}
+}
+
+// progressArt registers one generated progress image and returns its
+// asset ID.
+func (c *compiler) progressArt(id, name, role string, band int) string {
+	for c.assets[id] {
+		id += "x"
+	}
+	c.assets[id] = true
+	c.assetIDs = append(c.assetIDs, gameir.Asset{
+		ID: id, Kind: "image", URI: "sprites/" + id + ".png", MIMEType: "image/png", Source: "generated", AltText: name,
+	})
+	c.sprites = append(c.sprites, Sprite{AssetID: id, Name: name, Role: role, Band: band})
+	return id
+}
+
+// progressPath is the escape picture: a track along the top with an exit
+// door, a small copy of the hero that runs one step toward the door per
+// sixth of the goal, and the first hazard left behind at the start. Each
+// step bursts and chimes like a rainbow band.
+func (c *compiler) progressPath() {
+	goal := c.n.Goal
+	chime := c.sound(sfxChime)
+	const trackY, runnerY, marker = 120.0, 136.0, 34.0
+	alpha := 0.85
+	track := c.progressArt("progress-path", "escape track", "progress-path", 0)
+	c.entities = append(c.entities, gameir.Entity{
+		ID: track, Kind: "decoration", AssetID: track, Position: []float64{worldW / 2, trackY}, Size: []float64{360, 56},
+		ZIndex: -2, Components: []string{}, Render: &gameir.Render{Alpha: &alpha},
+	})
+	startX, endX := 40.0, 310.0
+	if len(c.n.Hazards) > 0 && c.hazardArt != "" {
+		c.entities = append(c.entities, gameir.Entity{
+			ID: "progress-pursuer", Kind: "decoration", AssetID: c.hazardArt, Position: []float64{startX - 14, runnerY},
+			Size: []float64{marker, marker}, ZIndex: -1, Components: []string{},
+		})
+		startX += 26
+	}
+	c.entities = append(c.entities, gameir.Entity{
+		ID: "progress-runner", Kind: "decoration", AssetID: c.heroArt, Position: []float64{startX, runnerY},
+		Size: []float64{marker, marker}, ZIndex: -1, Components: []string{},
+	})
+	for k := 0; k < maxBands; k++ {
+		at := (goal*(k+1) + maxBands - 1) / maxBands
+		x := startX + (endX-startX)*float64(k+1)/maxBands
+		c.rules = append(c.rules, gameir.Rule{
+			ID: fmt.Sprintf("progress-step-%d", k+1), When: gameir.Condition{Event: "variable_changed"},
+			Conditions: []gameir.Predicate{{Variable: progressVar, Operator: "eq", Value: at}},
+			Actions: []gameir.Action{
+				{Type: "teleport_entity", Target: "progress-runner", Value: []any{x, runnerY}},
+				{Type: "emit_particles", Target: "progress-runner", Value: 12},
 				{Type: "camera_shake", Value: 2},
 				{Type: "play_sound", AssetID: chime},
 			},
