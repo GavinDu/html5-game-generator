@@ -52,7 +52,7 @@ func TestStylePickRestylesEverySprite(t *testing.T) {
 	}
 	for uri, plain := range drawn {
 		styled := sticker[uri]
-		if strings.HasPrefix(uri, "sprites/progress-band-") {
+		if strings.HasPrefix(uri, "sprites/progress-") {
 			// Progress bands are platform art and keep their colors.
 			if !bytes.Equal(plain, styled) {
 				t.Errorf("%s: progress band was restyled", uri)

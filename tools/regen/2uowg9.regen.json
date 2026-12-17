@@ -38,7 +38,7 @@
     ],
     "goal": 20,
     "lives": 3,
-    "pace": "normal",
+    "pace": "calm",
     "controls": "tap",
     "sky": "#dff5ea",
     "hint": "Tap left or right to dodge the syringes",

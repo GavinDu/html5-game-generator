@@ -180,7 +180,7 @@ func TestFullPipeline(t *testing.T) {
 	decode(t, rec, &manifest)
 	creatorSprites := 0
 	for _, s := range manifest.Assets.Sprites {
-		if !strings.HasPrefix(s.ID, "progress-band-") {
+		if !strings.HasPrefix(s.ID, "progress-") {
 			creatorSprites++
 		}
 	}

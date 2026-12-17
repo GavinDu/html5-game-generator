@@ -75,6 +75,8 @@ func planArt(doc *model.DesignDoc, gameID string) []spriteRef {
 		switch {
 		case s.Role == "progress":
 			ref.Procedure, ref.Band = "band", s.Band
+		case s.Role == "progress-arch":
+			ref.Procedure = "arch"
 		case s.FromDrawing:
 			ref.ElementID = s.AssetID
 		case s.Role == "goodie":

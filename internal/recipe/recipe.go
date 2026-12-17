@@ -217,7 +217,9 @@ type Sprite struct {
 	// creator's drawing) rather than asking for procedural art.
 	FromDrawing bool `json:"fromDrawing"`
 	// Band is the rainbow band (0 outermost to 5 innermost) a "progress"
-	// sprite shows. The art stage paints it with media.RainbowBandPNG.
+	// sprite shows. The art stage paints it with media.RainbowBandPNG, and
+	// a "progress-arch" sprite (the faint whole arch) with
+	// media.RainbowArchPNG.
 	Band int `json:"band,omitempty"`
 }
 
@@ -259,7 +261,8 @@ const (
 	themeAsset  = "theme"
 	// Progress bands: a rainbow arch behind play that lights up one band
 	// at a time as the goal fills, so the world visibly changes with
-	// progress. Bands start faint and turn fully opaque when earned.
+	// progress. One faint image of the whole arch shows what is to come;
+	// each band is hidden until earned, so only earned bands cost a draw.
 	maxBands  = 6
 	bandAlpha = 0.18
 )
@@ -543,39 +546,43 @@ func (c *compiler) winActions() []gameir.Action {
 	}
 }
 
-// progressBands adds the rainbow arch: one faint band per step of the
-// goal, each lit by a rule when the progress variable reaches its share.
-// Thresholds are ceil(goal*(k+1)/bands), strictly increasing because the
-// goal is never smaller than the band count.
+// progressBands adds the rainbow arch: a faint outline of the whole arch
+// and one hidden band per sixth of the goal, each shown by a rule when
+// the progress variable reaches ceil(goal*(k+1)/6). A goal of five lights
+// two bands on the last catch.
 func (c *compiler) progressBands() {
 	goal := c.n.Goal
-	bands := maxBands
-	if goal < bands {
-		bands = goal
-	}
 	alpha := bandAlpha
+	hidden := false
 	chime := c.sound(sfxChime)
-	for k := 0; k < bands; k++ {
-		id := fmt.Sprintf("progress-band-%d", k+1)
+	art := func(id, name, role string, band int) string {
 		for c.assets[id] {
 			id += "x"
 		}
 		c.assets[id] = true
-		name := fmt.Sprintf("rainbow band %d", k+1)
 		c.assetIDs = append(c.assetIDs, gameir.Asset{
 			ID: id, Kind: "image", URI: "sprites/" + id + ".png", MIMEType: "image/png", Source: "generated", AltText: name,
 		})
-		c.sprites = append(c.sprites, Sprite{AssetID: id, Name: name, Role: "progress", Band: k})
+		c.sprites = append(c.sprites, Sprite{AssetID: id, Name: name, Role: role, Band: band})
+		return id
+	}
+	arch := art("progress-arch", "faint rainbow", "progress-arch", 0)
+	c.entities = append(c.entities, gameir.Entity{
+		ID: arch, Kind: "decoration", AssetID: arch, Position: []float64{worldW / 2, 232}, Size: []float64{380, 230},
+		ZIndex: -2, Components: []string{}, Render: &gameir.Render{Alpha: &alpha},
+	})
+	for k := 0; k < maxBands; k++ {
+		id := art(fmt.Sprintf("progress-band-%d", k+1), fmt.Sprintf("rainbow band %d", k+1), "progress", k)
 		c.entities = append(c.entities, gameir.Entity{
 			ID: id, Kind: "decoration", AssetID: id, Position: []float64{worldW / 2, 232}, Size: []float64{380, 230},
-			ZIndex: -1, Components: []string{}, Render: &gameir.Render{Alpha: &alpha},
+			ZIndex: -1, Components: []string{}, Render: &gameir.Render{Visible: &hidden},
 		})
-		at := (goal*(k+1) + bands - 1) / bands
+		at := (goal*(k+1) + maxBands - 1) / maxBands
 		c.rules = append(c.rules, gameir.Rule{
 			ID: id + "-light", When: gameir.Condition{Event: "variable_changed"},
 			Conditions: []gameir.Predicate{{Variable: progressVar, Operator: "eq", Value: at}},
 			Actions: []gameir.Action{
-				{Type: "set_alpha", Target: id, Value: 1},
+				{Type: "set_visible", Target: id, Value: true},
 				{Type: "emit_particles", Target: id, Value: 12},
 				{Type: "camera_shake", Value: 2},
 				{Type: "play_sound", AssetID: chime},

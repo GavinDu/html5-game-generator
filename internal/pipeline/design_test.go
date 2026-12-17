@@ -76,7 +76,7 @@ func TestDodgeHasHazardsHealthCreatorArtAndScenery(t *testing.T) {
 		switch {
 		case e.Kind == "obstacle" && e.AssetID == "el_4":
 			hazards++
-		case e.Kind == "decoration" && strings.HasPrefix(e.ID, "progress-band-"):
+		case e.Kind == "decoration" && strings.HasPrefix(e.ID, "progress-"):
 			// platform progress art, not scenery
 		case e.Kind == "decoration":
 			decorations++

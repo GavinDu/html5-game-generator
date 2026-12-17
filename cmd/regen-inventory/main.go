@@ -207,7 +207,7 @@ func regen(specPath, srcRoot, outRoot string) (Report, error) {
 		}
 		used[s.AssetID] = true
 		style := res.Style
-		if keep[s.AssetID] || s.Role == "progress" {
+		if keep[s.AssetID] || strings.HasPrefix(s.Role, "progress") {
 			style = "" // kept as drawn: never restyled
 		}
 		styled, sr := restyleSprite(data, style, label)
@@ -274,8 +274,11 @@ func regen(specPath, srcRoot, outRoot string) (Report, error) {
 // own sprite of the same ID, or procedural art when the recipe asked for
 // none (an actor without a sprite).
 func spriteSource(srcDir string, bySrc map[string]spriteSpec, s recipe.Sprite) (data []byte, label, provenance, from string, err error) {
-	if s.Role == "progress" {
+	switch s.Role {
+	case "progress":
 		return media.RainbowBandPNG(s.Band), s.Name, "generated", fmt.Sprintf("procedural band:%d", s.Band), nil
+	case "progress-arch":
+		return media.RainbowArchPNG(), s.Name, "generated", "procedural arch", nil
 	}
 	src, ok := bySrc[s.AssetID]
 	if !ok {

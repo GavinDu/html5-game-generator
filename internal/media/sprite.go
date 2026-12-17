@@ -99,6 +99,18 @@ func HeartPNG(c color.NRGBA) []byte {
 // Band 0 is the outermost (red), band 5 the innermost (purple); together
 // they form the arch from the drawing and are revealed one at a time.
 func RainbowBandPNG(band int) []byte {
+	if band < 0 || band > 5 {
+		band = 0
+	}
+	return rainbowPNG([]int{band})
+}
+
+// RainbowArchPNG paints all six bands at once: the whole arch in one
+// image, shown faintly behind play as the outline of what the player is
+// building, so a game needs one large sprite on screen instead of six.
+func RainbowArchPNG() []byte { return rainbowPNG([]int{0, 1, 2, 3, 4, 5}) }
+
+func rainbowPNG(bands []int) []byte {
 	const W, H = 380, 230
 	img := image.NewNRGBA(image.Rect(0, 0, W, H))
 	cols := []color.NRGBA{
@@ -109,21 +121,20 @@ func RainbowBandPNG(band int) []byte {
 		{52, 152, 219, 255}, // blue
 		{155, 89, 182, 255}, // purple
 	}
-	if band < 0 || band > 5 {
-		band = 0
-	}
 	cx, cy := 190.0, 218.0
 	bandW := 168.0 / 6
-	rMid := 168.0 - bandW*float64(band) - bandW/2
-	for y := 0; y < H; y++ {
-		for x := 0; x < W; x++ {
-			dx, dy := float64(x)-cx, float64(y)-cy
-			if dy > 0 {
-				continue // upper half only
-			}
-			r := math.Hypot(dx, dy)
-			if math.Abs(r-rMid) <= bandW/2 {
-				img.SetNRGBA(x, y, cols[band])
+	for _, band := range bands {
+		rMid := 168.0 - bandW*float64(band) - bandW/2
+		for y := 0; y < H; y++ {
+			for x := 0; x < W; x++ {
+				dx, dy := float64(x)-cx, float64(y)-cy
+				if dy > 0 {
+					continue // upper half only
+				}
+				r := math.Hypot(dx, dy)
+				if math.Abs(r-rMid) <= bandW/2 {
+					img.SetNRGBA(x, y, cols[band])
+				}
 			}
 		}
 	}

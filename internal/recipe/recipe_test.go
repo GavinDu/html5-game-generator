@@ -217,7 +217,7 @@ func TestSceneryIsStillAndNeverChangesPlay(t *testing.T) {
 			if e.Physics != nil || len(e.Components) != 0 {
 				t.Fatalf("decoration must be still: %+v", e)
 			}
-			if !strings.HasPrefix(e.ID, "progress-band-") {
+			if !strings.HasPrefix(e.ID, "progress-") {
 				decorations = append(decorations, e.AssetID)
 			}
 		}
@@ -348,7 +348,7 @@ func TestCollectGamesShowProgressAndPlayFeedback(t *testing.T) {
 			if rule.ID == "win" {
 				winAt = i
 			}
-			if strings.HasPrefix(rule.ID, "progress-band-") {
+			if strings.HasPrefix(rule.ID, "progress-") {
 				bands = append(bands, int(rule.Conditions[0].Value.(int)))
 				lastBandAt = i
 			}
@@ -357,8 +357,8 @@ func TestCollectGamesShowProgressAndPlayFeedback(t *testing.T) {
 			t.Fatalf("%s: band thresholds %v (goal %d), last band rule %d, win rule %d", name, bands, goal, lastBandAt, winAt)
 		}
 		for i := 1; i < len(bands); i++ {
-			if bands[i] <= bands[i-1] {
-				t.Fatalf("%s: band thresholds not increasing: %v", name, bands)
+			if bands[i] < bands[i-1] {
+				t.Fatalf("%s: band thresholds decrease: %v", name, bands)
 			}
 		}
 		if pops == 0 {
@@ -366,11 +366,11 @@ func TestCollectGamesShowProgressAndPlayFeedback(t *testing.T) {
 		}
 		var progress int
 		for _, s := range res.Sprites {
-			if s.Role == "progress" {
+			if s.Role == "progress" || s.Role == "progress-arch" {
 				progress++
 			}
 		}
-		if progress != len(bands) || len(res.Sounds) == 0 {
+		if progress != len(bands)+1 || len(res.Sounds) == 0 {
 			t.Fatalf("%s: %d progress sprites for %d bands, sounds %v", name, progress, len(bands), res.Sounds)
 		}
 	}

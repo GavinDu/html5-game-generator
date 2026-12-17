@@ -65,6 +65,14 @@
       "altText": "chime sound"
     },
     {
+      "id": "progress-arch",
+      "kind": "image",
+      "uri": "sprites/progress-arch.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "faint rainbow"
+    },
+    {
       "id": "progress-band-1",
       "kind": "image",
       "uri": "sprites/progress-band-1.png",
@@ -455,6 +463,24 @@
           }
         },
         {
+          "id": "progress-arch",
+          "kind": "decoration",
+          "assetId": "progress-arch",
+          "position": [
+            195,
+            232
+          ],
+          "size": [
+            380,
+            230
+          ],
+          "zIndex": -2,
+          "components": [],
+          "render": {
+            "alpha": 0.18
+          }
+        },
+        {
           "id": "progress-band-1",
           "kind": "decoration",
           "assetId": "progress-band-1",
@@ -469,7 +495,7 @@
           "zIndex": -1,
           "components": [],
           "render": {
-            "alpha": 0.18
+            "visible": false
           }
         },
         {
@@ -487,7 +513,7 @@
           "zIndex": -1,
           "components": [],
           "render": {
-            "alpha": 0.18
+            "visible": false
           }
         },
         {
@@ -505,7 +531,7 @@
           "zIndex": -1,
           "components": [],
           "render": {
-            "alpha": 0.18
+            "visible": false
           }
         },
         {
@@ -523,7 +549,7 @@
           "zIndex": -1,
           "components": [],
           "render": {
-            "alpha": 0.18
+            "visible": false
           }
         },
         {
@@ -541,7 +567,7 @@
           "zIndex": -1,
           "components": [],
           "render": {
-            "alpha": 0.18
+            "visible": false
           }
         },
         {
@@ -559,7 +585,7 @@
           "zIndex": -1,
           "components": [],
           "render": {
-            "alpha": 0.18
+            "visible": false
           }
         }
       ]
@@ -911,9 +937,9 @@
       ],
       "actions": [
         {
-          "type": "set_alpha",
+          "type": "set_visible",
           "target": "progress-band-1",
-          "value": 1
+          "value": true
         },
         {
           "type": "emit_particles",
@@ -944,9 +970,9 @@
       ],
       "actions": [
         {
-          "type": "set_alpha",
+          "type": "set_visible",
           "target": "progress-band-2",
-          "value": 1
+          "value": true
         },
         {
           "type": "emit_particles",
@@ -977,9 +1003,9 @@
       ],
       "actions": [
         {
-          "type": "set_alpha",
+          "type": "set_visible",
           "target": "progress-band-3",
-          "value": 1
+          "value": true
         },
         {
           "type": "emit_particles",
@@ -1010,9 +1036,9 @@
       ],
       "actions": [
         {
-          "type": "set_alpha",
+          "type": "set_visible",
           "target": "progress-band-4",
-          "value": 1
+          "value": true
         },
         {
           "type": "emit_particles",
@@ -1043,9 +1069,9 @@
       ],
       "actions": [
         {
-          "type": "set_alpha",
+          "type": "set_visible",
           "target": "progress-band-5",
-          "value": 1
+          "value": true
         },
         {
           "type": "emit_particles",
@@ -1076,9 +1102,9 @@
       ],
       "actions": [
         {
-          "type": "set_alpha",
+          "type": "set_visible",
           "target": "progress-band-6",
-          "value": 1
+          "value": true
         },
         {
           "type": "emit_particles",
