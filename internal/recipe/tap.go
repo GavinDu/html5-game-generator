@@ -16,6 +16,10 @@ const (
 	// the bottom; tapping is more direct than steering a catcher.
 	tapRate   = 0.6
 	tapAction = "tap"
+	// tapRespawnY is where a tapped goodie comes back: high above the
+	// screen, so a fast tapper waits for new targets and a round lasts
+	// long enough to plan which target to take next.
+	tapRespawnY = -260.0
 )
 
 // compileTap is the tap genre: goodies and hazards drift down through the
@@ -59,12 +63,12 @@ func compileTap(c *compiler) genrePlay {
 		})
 		c.rules = append(c.rules, gameir.Rule{
 			ID: "tap-" + id, When: gameir.Condition{Event: "input", Source: id, Target: id, InputAction: tapAction},
-			Actions: []gameir.Action{
-				{Type: "add_score", Target: "hero", Value: n.Goodies[k].Points},
-				{Type: "add_variable", Variable: progressVar, Value: 1},
-				{Type: "teleport_entity", Target: id, Value: []any{x, respawnY}},
-				{Type: "set_velocity", Target: id, Value: []any{0, v}},
-			},
+			Actions: append(c.catchFX(id),
+				gameir.Action{Type: "add_score", Target: "hero", Value: n.Goodies[k].Points},
+				gameir.Action{Type: "add_variable", Variable: progressVar, Value: 1},
+				gameir.Action{Type: "teleport_entity", Target: id, Value: []any{x, tapRespawnY}},
+				gameir.Action{Type: "set_velocity", Target: id, Value: []any{0, v}},
+			),
 		})
 	}
 
@@ -86,11 +90,11 @@ func compileTap(c *compiler) genrePlay {
 			})
 			c.rules = append(c.rules, gameir.Rule{
 				ID: "tap-" + id, When: gameir.Condition{Event: "input", Source: id, Target: id, InputAction: tapAction},
-				Actions: []gameir.Action{
-					{Type: "change_health", Value: -1},
-					{Type: "teleport_entity", Target: id, Value: []any{pos[0], respawnY - 40}},
-					{Type: "set_velocity", Target: id, Value: []any{0, hv}},
-				},
+				Actions: append(c.hitFX(id),
+					gameir.Action{Type: "change_health", Value: -1},
+					gameir.Action{Type: "teleport_entity", Target: id, Value: []any{pos[0], respawnY - 40}},
+					gameir.Action{Type: "set_velocity", Target: id, Value: []any{0, hv}},
+				),
 			})
 		}
 	}

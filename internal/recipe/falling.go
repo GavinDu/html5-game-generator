@@ -48,9 +48,7 @@ func compileFalling(c *compiler) genrePlay {
 				Size: []float64{goodieSize, goodieSize}, Components: []string{"collider", "collectible", "physics_body"},
 				Physics: sensorBody(v, groupGoodie), Properties: map[string]any{"recycle": true},
 			})
-			actions := []gameir.Action{
-				{Type: "add_score", Target: "hero", Value: n.Goodies[k].Points},
-			}
+			actions := append(c.catchFX(id), gameir.Action{Type: "add_score", Target: "hero", Value: n.Goodies[k].Points})
 			if n.mechanic != "survive" {
 				actions = append(actions, gameir.Action{Type: "add_variable", Variable: progressVar, Value: 1})
 			}
@@ -70,7 +68,9 @@ func compileFalling(c *compiler) genrePlay {
 		for k, h := range n.Hazards {
 			hazardArt[k] = c.sprite(h, fmt.Sprintf("hazard%d-art", k+1), "hazard")
 		}
-		starts := [][2]float64{{300, -120}, {90, -420}, {200, -700}}
+		// The first hazard starts high enough that it cannot reach the
+		// hero before the player has had a few seconds to learn the moves.
+		starts := [][2]float64{{300, -420}, {90, -720}, {200, -1020}}
 		for i := 0; i < hazardPool; i++ {
 			k := i % len(n.Hazards)
 			id := fmt.Sprintf("hazard-%d", i+1)
@@ -82,11 +82,11 @@ func compileFalling(c *compiler) genrePlay {
 			})
 			c.rules = append(c.rules, gameir.Rule{
 				ID: "hit-" + id, When: gameir.Condition{Event: "collision", Source: "hero", Target: id},
-				Actions: []gameir.Action{
-					{Type: "change_health", Value: -1},
-					{Type: "teleport_entity", Target: id, Value: []any{pos[0], -80}},
-					{Type: "set_velocity", Target: id, Value: []any{0, v}},
-				},
+				Actions: append(c.hitFX(id),
+					gameir.Action{Type: "change_health", Value: -1},
+					gameir.Action{Type: "teleport_entity", Target: id, Value: []any{pos[0], -80}},
+					gameir.Action{Type: "set_velocity", Target: id, Value: []any{0, v}},
+				),
 			})
 		}
 	}
@@ -106,7 +106,7 @@ func compileFalling(c *compiler) genrePlay {
 		goal := float64(n.Goal)
 		c.rules = append(c.rules, gameir.Rule{
 			ID: "win", When: gameir.Condition{Event: "timer_elapsed", Value: &goal},
-			Actions: []gameir.Action{{Type: "show_text", Value: n.WinText}, {Type: "end_game", Value: true}},
+			Actions: c.winActions(),
 		})
 	default:
 		c.collectGoal(exp, fmt.Sprintf("Catch %d %s", n.Goal, goodieNames(n.Goodies)))

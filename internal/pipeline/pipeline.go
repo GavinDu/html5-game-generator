@@ -22,6 +22,7 @@ import (
 	"doodlequest/internal/gameir"
 	"doodlequest/internal/media"
 	"doodlequest/internal/model"
+	"doodlequest/internal/recipe"
 	"doodlequest/internal/restyle"
 	"doodlequest/internal/store"
 	"doodlequest/internal/validator"
@@ -419,6 +420,9 @@ func (r *Runner) runRemaining(jobID string) {
 		if parent == nil {
 			r.renderPlannedArt(job.GameID, doc, cut)
 			r.store.PutArtifact(job.GameID, "audio/theme.wav", media.MusicWAV(doc.MusicMood), "audio/wav")
+			for _, id := range plannedSounds(doc, job.GameID) {
+				r.store.PutArtifact(job.GameID, recipe.SoundURI(id), media.SFXWAV(id), "audio/wav")
+			}
 			return nil
 		}
 		for _, asset := range parent.GameIR.Assets {

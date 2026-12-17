@@ -76,6 +76,8 @@ func TestDodgeHasHazardsHealthCreatorArtAndScenery(t *testing.T) {
 		switch {
 		case e.Kind == "obstacle" && e.AssetID == "el_4":
 			hazards++
+		case e.Kind == "decoration" && strings.HasPrefix(e.ID, "progress-band-"):
+			// platform progress art, not scenery
 		case e.Kind == "decoration":
 			decorations++
 			if e.AssetID != "el_3" || e.Physics != nil {
@@ -84,8 +86,13 @@ func TestDodgeHasHazardsHealthCreatorArtAndScenery(t *testing.T) {
 		}
 	}
 	for _, r := range ir.Rules {
-		if r.When.Event == "collision" && r.Actions[0].Type == "change_health" {
-			hits++
+		if r.When.Event != "collision" {
+			continue
+		}
+		for _, a := range r.Actions {
+			if a.Type == "change_health" {
+				hits++
+			}
 		}
 	}
 	if hazards != 3 || hits != 3 || decorations != 1 {

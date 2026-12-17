@@ -216,12 +216,18 @@ type Sprite struct {
 	// FromDrawing is true when the recipe named a sprite (an element of the
 	// creator's drawing) rather than asking for procedural art.
 	FromDrawing bool `json:"fromDrawing"`
+	// Band is the rainbow band (0 outermost to 5 innermost) a "progress"
+	// sprite shows. The art stage paints it with media.RainbowBandPNG.
+	Band int `json:"band,omitempty"`
 }
 
 // Result is the compiled game: canonical IR plus the art it references.
 type Result struct {
 	IR      *gameir.Document
 	Sprites []Sprite
+	// Sounds are the media.SFXWAV ids the IR plays. The art stage stores
+	// each at SoundURI(id).
+	Sounds []string
 	// Genre and Style are the resolved catalog IDs. The art stage restyles
 	// every sprite with Style.
 	Genre string
@@ -251,7 +257,23 @@ const (
 	sceneryY    = 808.0
 	progressVar = "caught"
 	themeAsset  = "theme"
+	// Progress bands: a rainbow arch behind play that lights up one band
+	// at a time as the goal fills, so the world visibly changes with
+	// progress. Bands start faint and turn fully opaque when earned.
+	maxBands  = 6
+	bandAlpha = 0.18
 )
+
+// Sound effect ids (media.SFXWAV) the compiler wires into rules.
+const (
+	sfxPop    = "pop"
+	sfxBonk   = "bonk"
+	sfxChime  = "chime"
+	sfxJingle = "jingle"
+)
+
+// SoundURI is the bundle path of a sound effect id in Result.Sounds.
+func SoundURI(id string) string { return "audio/" + id + ".wav" }
 
 // Compile lowers a recipe to Game IR 1.2. It is deterministic: the same
 // recipe and options always produce byte-identical IR.
@@ -361,6 +383,7 @@ type compiler struct {
 	assets   map[string]bool
 	assetIDs []gameir.Asset
 	sprites  []Sprite
+	sounds   []string
 	entities []gameir.Entity
 	rules    []gameir.Rule
 	exp      *gameir.Experience
@@ -464,7 +487,7 @@ func (c *compiler) compile() *Result {
 			"generated", "recipe:v" + Version, "genre:" + n.genre.ID, "style:" + n.style.ID, "mechanic:" + n.mechanic,
 		}},
 	}
-	return &Result{IR: doc, Sprites: c.sprites, Genre: n.genre.ID, Style: n.style.ID}
+	return &Result{IR: doc, Sprites: c.sprites, Sounds: c.sounds, Genre: n.genre.ID, Style: n.style.ID}
 }
 
 // session is the length the platform balance model predicts for a catch
@@ -502,11 +525,96 @@ func (c *compiler) collectGoal(exp *gameir.Experience, label string) {
 	exp.Objective = gameir.ExpObjective{
 		Kind: "collect", Target: n.Goal, ProgressVariable: progressVar, Label: clip(label, maxTitle),
 	}
+	// Bands light before the win rule runs, so the last one shows too.
+	c.progressBands()
 	c.rules = append(c.rules, gameir.Rule{
 		ID: "win", When: gameir.Condition{Event: "variable_changed"},
 		Conditions: []gameir.Predicate{{Variable: progressVar, Operator: "gte", Value: n.Goal}},
-		Actions:    []gameir.Action{{Type: "show_text", Value: n.WinText}, {Type: "end_game", Value: true}},
+		Actions:    c.winActions(),
 	})
+}
+
+// winActions shows the win text over a closing jingle and ends the game.
+func (c *compiler) winActions() []gameir.Action {
+	return []gameir.Action{
+		{Type: "play_sound", AssetID: c.sound(sfxJingle)},
+		{Type: "show_text", Value: c.n.WinText},
+		{Type: "end_game", Value: true},
+	}
+}
+
+// progressBands adds the rainbow arch: one faint band per step of the
+// goal, each lit by a rule when the progress variable reaches its share.
+// Thresholds are ceil(goal*(k+1)/bands), strictly increasing because the
+// goal is never smaller than the band count.
+func (c *compiler) progressBands() {
+	goal := c.n.Goal
+	bands := maxBands
+	if goal < bands {
+		bands = goal
+	}
+	alpha := bandAlpha
+	chime := c.sound(sfxChime)
+	for k := 0; k < bands; k++ {
+		id := fmt.Sprintf("progress-band-%d", k+1)
+		for c.assets[id] {
+			id += "x"
+		}
+		c.assets[id] = true
+		name := fmt.Sprintf("rainbow band %d", k+1)
+		c.assetIDs = append(c.assetIDs, gameir.Asset{
+			ID: id, Kind: "image", URI: "sprites/" + id + ".png", MIMEType: "image/png", Source: "generated", AltText: name,
+		})
+		c.sprites = append(c.sprites, Sprite{AssetID: id, Name: name, Role: "progress", Band: k})
+		c.entities = append(c.entities, gameir.Entity{
+			ID: id, Kind: "decoration", AssetID: id, Position: []float64{worldW / 2, 232}, Size: []float64{380, 230},
+			ZIndex: -1, Components: []string{}, Render: &gameir.Render{Alpha: &alpha},
+		})
+		at := (goal*(k+1) + bands - 1) / bands
+		c.rules = append(c.rules, gameir.Rule{
+			ID: id + "-light", When: gameir.Condition{Event: "variable_changed"},
+			Conditions: []gameir.Predicate{{Variable: progressVar, Operator: "eq", Value: at}},
+			Actions: []gameir.Action{
+				{Type: "set_alpha", Target: id, Value: 1},
+				{Type: "emit_particles", Target: id, Value: 12},
+				{Type: "camera_shake", Value: 2},
+				{Type: "play_sound", AssetID: chime},
+			},
+		})
+	}
+}
+
+// sound registers a sound effect once and returns its asset ID.
+func (c *compiler) sound(id string) string {
+	asset := "sfx-" + id
+	if c.assets[asset] {
+		return asset
+	}
+	c.assets[asset] = true
+	c.sounds = append(c.sounds, id)
+	c.assetIDs = append(c.assetIDs, gameir.Asset{
+		ID: asset, Kind: "audio", URI: SoundURI(id), MIMEType: "audio/wav", Source: "generated", AltText: id + " sound",
+	})
+	return asset
+}
+
+// catchFX is the feedback for a caught or tapped goodie: a sparkle burst
+// where it was and a pop. It runs before the goodie is recycled.
+func (c *compiler) catchFX(target string) []gameir.Action {
+	return []gameir.Action{
+		{Type: "emit_particles", Target: target, Value: 10},
+		{Type: "play_sound", AssetID: c.sound(sfxPop)},
+	}
+}
+
+// hitFX is the feedback for a hazard that costs a life: a bonk, a short
+// shake and a burst where the hazard was.
+func (c *compiler) hitFX(target string) []gameir.Action {
+	return []gameir.Action{
+		{Type: "play_sound", AssetID: c.sound(sfxBonk)},
+		{Type: "camera_shake", Value: 6},
+		{Type: "emit_particles", Target: target, Value: 8},
+	}
 }
 
 // failure declares lives when the recipe has hazards and gentle play
@@ -529,17 +637,49 @@ func (c *compiler) hint(exp *gameir.Experience, fallback string) {
 }
 
 func goodieNames(goodies []Actor) string {
-	if len(goodies) > 1 {
-		return "treats"
+	if len(goodies) == 1 {
+		return plural(goodies[0].Name)
 	}
-	return plural(goodies[0].Name)
+	// Kinds of one thing ("pink heart", "gold heart") are that thing.
+	last := func(name string) string {
+		f := strings.Fields(name)
+		if len(f) == 0 {
+			return ""
+		}
+		return f[len(f)-1]
+	}
+	shared := last(goodies[0].Name)
+	for _, g := range goodies[1:] {
+		if last(g.Name) != shared {
+			shared = ""
+			break
+		}
+	}
+	if shared != "" {
+		return plural(shared)
+	}
+	if len(goodies) == 2 {
+		both := plural(goodies[0].Name) + " and " + plural(goodies[1].Name)
+		if len(both) <= 32 {
+			return both
+		}
+	}
+	return "treats"
 }
 
 // plural is a deliberately simple English plural for generated labels;
 // a recipe that needs exact wording sets hint itself.
 func plural(name string) string {
-	if name == "" || strings.HasSuffix(name, "s") {
+	lower := strings.ToLower(name)
+	switch {
+	case name == "" || strings.HasSuffix(lower, "s"):
 		return name
+	case strings.HasSuffix(lower, "fish") || strings.HasSuffix(lower, "sheep") || strings.HasSuffix(lower, "deer"):
+		return name
+	case strings.HasSuffix(lower, "sh") || strings.HasSuffix(lower, "ch") || strings.HasSuffix(lower, "x") || strings.HasSuffix(lower, "z"):
+		return name + "es"
+	case len(lower) > 1 && strings.HasSuffix(lower, "y") && !strings.ContainsRune("aeiou", rune(lower[len(lower)-2])):
+		return name[:len(name)-1] + "ies"
 	}
 	return name + "s"
 }

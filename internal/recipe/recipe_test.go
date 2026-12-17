@@ -217,7 +217,9 @@ func TestSceneryIsStillAndNeverChangesPlay(t *testing.T) {
 			if e.Physics != nil || len(e.Components) != 0 {
 				t.Fatalf("decoration must be still: %+v", e)
 			}
-			decorations = append(decorations, e.AssetID)
+			if !strings.HasPrefix(e.ID, "progress-band-") {
+				decorations = append(decorations, e.AssetID)
+			}
 		}
 	}
 	if strings.Join(decorations, ",") != "el_7" {
@@ -309,4 +311,67 @@ func jsonFields(t reflect.Type) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// Every collect game shows its progress: a faint rainbow band per step of
+// the goal lights up as the goal fills, every catch sparkles and pops, a
+// hazard bonks, and the win plays a jingle. All the sounds are declared
+// assets, and the last band lights before the win ends the game.
+func TestCollectGamesShowProgressAndPlayFeedback(t *testing.T) {
+	for _, name := range []string{"rocket", "bubbles", "aurora"} {
+		data, _ := os.ReadFile("testdata/" + name + ".recipe.json")
+		r, _ := recipe.Decode(data)
+		_, res := compileChecked(t, r, recipe.Options{GameID: "g"})
+		doc := res.IR
+		if doc.Experience.Objective.Kind != "collect" {
+			continue
+		}
+		goal := doc.Experience.Objective.Target
+		audio := map[string]bool{}
+		for _, a := range doc.Assets {
+			if a.Kind == "audio" {
+				audio[a.ID] = true
+			}
+		}
+		var bands []int
+		winAt, lastBandAt := -1, -1
+		pops := 0
+		for i, rule := range doc.Rules {
+			for _, a := range rule.Actions {
+				if a.Type == "play_sound" && !audio[a.AssetID] {
+					t.Fatalf("%s: rule %s plays undeclared sound %q", name, rule.ID, a.AssetID)
+				}
+				if a.Type == "play_sound" && a.AssetID == "sfx-pop" {
+					pops++
+				}
+			}
+			if rule.ID == "win" {
+				winAt = i
+			}
+			if strings.HasPrefix(rule.ID, "progress-band-") {
+				bands = append(bands, int(rule.Conditions[0].Value.(int)))
+				lastBandAt = i
+			}
+		}
+		if len(bands) == 0 || bands[len(bands)-1] != goal || lastBandAt > winAt {
+			t.Fatalf("%s: band thresholds %v (goal %d), last band rule %d, win rule %d", name, bands, goal, lastBandAt, winAt)
+		}
+		for i := 1; i < len(bands); i++ {
+			if bands[i] <= bands[i-1] {
+				t.Fatalf("%s: band thresholds not increasing: %v", name, bands)
+			}
+		}
+		if pops == 0 {
+			t.Fatalf("%s: no catch plays a pop", name)
+		}
+		var progress int
+		for _, s := range res.Sprites {
+			if s.Role == "progress" {
+				progress++
+			}
+		}
+		if progress != len(bands) || len(res.Sounds) == 0 {
+			t.Fatalf("%s: %d progress sprites for %d bands, sounds %v", name, progress, len(bands), res.Sounds)
+		}
+	}
 }

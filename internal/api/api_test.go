@@ -178,8 +178,19 @@ func TestFullPipeline(t *testing.T) {
 	}
 	var manifest model.BundleManifest
 	decode(t, rec, &manifest)
-	if manifest.Shim != "gameir/v1.2" || manifest.Entry != "game-ir.json" || manifest.Version != 1 || len(manifest.Assets.Sprites) != 3 {
+	creatorSprites := 0
+	for _, s := range manifest.Assets.Sprites {
+		if !strings.HasPrefix(s.ID, "progress-band-") {
+			creatorSprites++
+		}
+	}
+	if manifest.Shim != "gameir/v1.2" || manifest.Entry != "game-ir.json" || manifest.Version != 1 || creatorSprites != 3 {
 		t.Fatalf("bad manifest: %+v", manifest)
+	}
+	// Recipe games play sound effects; each is a stored, servable asset.
+	rec = do(t, srv, "GET", "/v1/games/"+created.Game.ID+"/assets/sfx-pop", nil, "parent-1")
+	if rec.Code != 200 || !strings.HasPrefix(rec.Body.String(), "RIFF") {
+		t.Fatalf("sfx-pop asset: %d", rec.Code)
 	}
 
 	bundleBase := "/v1/games/" + created.Game.ID + "/bundle"

@@ -3,17 +3,39 @@
   "folder": "rg2uow",
   "gameId": "regen-2uowg9",
   "drawn": [],
-  "scenery": [{"name": "chaser kid", "sprite": "chaser"}],
-  "why": "Lane dodging chase: falling genre with goodies and hazards (dodge), lives stand in for the chaser gap. Sticker style.",
+  "keepArt": [
+    "syringe"
+  ],
+  "scenery": [
+    {
+      "name": "chaser kid",
+      "sprite": "chaser"
+    }
+  ],
+  "why": "Lane dodging chase: falling genre with goodies and hazards (dodge), lives stand in for the chaser gap. Sticker style. The syringe keeps its source art so it still reads as a syringe.",
   "recipe": {
     "recipe": "1",
     "title": "Escape from the Injection",
     "pitch": "Dodge the falling syringes and grab courage stars to stay ahead of the chaser.",
     "genre": "falling",
     "style": "sticker",
-    "hero": {"name": "blob", "sprite": "blob"},
-    "goodies": [{"name": "courage star", "sprite": "star", "points": 2}],
-    "hazards": [{"name": "syringe", "sprite": "syringe"}],
+    "hero": {
+      "name": "blob",
+      "sprite": "blob"
+    },
+    "goodies": [
+      {
+        "name": "courage star",
+        "sprite": "star",
+        "points": 2
+      }
+    ],
+    "hazards": [
+      {
+        "name": "syringe",
+        "sprite": "syringe"
+      }
+    ],
     "goal": 20,
     "lives": 3,
     "pace": "normal",
