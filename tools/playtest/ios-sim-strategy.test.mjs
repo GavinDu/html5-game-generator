@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nextMove, playStyle, scoreOf, summarizeChecks } from './ios-sim-strategy.mjs';
+import { judgeSpeed, nextMove, playStyle, scoreOf, summarizeChecks } from './ios-sim-strategy.mjs';
 
 const rect = { left: 0, top: 50, width: 390, height: 844 };
 const world = { w: 390, h: 844 };
@@ -79,4 +79,12 @@ test('a drag game is steered by sliding from the hero to the target', () => {
   assert.equal(Math.round(m.fromX), 195);
   assert.equal(Math.round(m.x), 330);
   assert.equal(Math.round(m.y), 50 + 720);
+});
+
+test('judgeSpeed passes a quick simulator and names what a slow one missed', () => {
+  assert.deepEqual(judgeSpeed({ fps: 58, p95FrameMs: 20, execMs: 90, tapMs: 400 }), { fit: true, reasons: [] });
+  const slow = judgeSpeed({ fps: 22, p95FrameMs: 90, execMs: 900, tapMs: 3000 });
+  assert.equal(slow.fit, false);
+  assert.equal(slow.reasons.length, 4);
+  assert.equal(judgeSpeed({ fps: 0, error: 'x' }).fit, false);
 });

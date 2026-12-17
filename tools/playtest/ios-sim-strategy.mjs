@@ -174,3 +174,17 @@ export function summarizeChecks(obs) {
   }
   return checks;
 }
+
+// SPEED_MARKS are what the hosted simulator must reach under the probe's
+// fixed canvas load before its game numbers count as the games' own.
+export const SPEED_MARKS = { minFps: 45, maxP95FrameMs: 34, maxExecMs: 400, maxTapMs: 1200 };
+
+// judgeSpeed turns one measurement into {fit, reasons}.
+export function judgeSpeed(m, marks = SPEED_MARKS) {
+  const reasons = [];
+  if (!(m.fps >= marks.minFps)) reasons.push(`canvas load ran at ${m.fps} fps (needs ${marks.minFps})`);
+  if (Number.isFinite(m.p95FrameMs) && m.p95FrameMs > marks.maxP95FrameMs) reasons.push(`p95 frame ${m.p95FrameMs} ms (needs ${marks.maxP95FrameMs} or less)`);
+  if (Number.isFinite(m.execMs) && m.execMs > marks.maxExecMs) reasons.push(`a WebDriver call took ${m.execMs} ms (needs ${marks.maxExecMs} or less)`);
+  if (Number.isFinite(m.tapMs) && m.tapMs > marks.maxTapMs) reasons.push(`a touch took ${m.tapMs} ms (needs ${marks.maxTapMs} or less)`);
+  return { fit: reasons.length === 0, reasons };
+}

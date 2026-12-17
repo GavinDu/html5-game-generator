@@ -28,7 +28,7 @@ import { join } from 'node:path';
 import { scoreGame } from '../../packages/game-quality-score/index.mjs';
 import { outcomeContract } from '../playability-kit/outcome-contract.mjs';
 import { observedVictory } from './outcome-coverage.mjs';
-import { nextMove, playStyle, scoreOf, summarizeChecks } from './ios-sim-strategy.mjs';
+import { SPEED_MARKS, judgeSpeed, nextMove, playStyle, scoreOf, summarizeChecks } from './ios-sim-strategy.mjs';
 
 function arg(name, dflt) {
   const i = process.argv.indexOf('--' + name);
@@ -531,6 +531,81 @@ async function playGame(drv, game) {
   return report;
 }
 
+// ---------------------------------------------------------------- speed check
+// The same game scores very differently on a fast and a slow hosted Mac, so
+// before any game plays the probe measures the simulator itself: a fixed
+// canvas load drawn every frame on a plain page, and how long one WebDriver
+// call and one touch take. A run on a simulator below these marks is still
+// played and reported, but marked unfit to score, so its numbers are not
+// read as the games' own (marks in ios-sim-strategy.mjs).
+
+function startSpeedLoad() {
+  const cv = document.createElement('canvas');
+  cv.width = 390; cv.height = 844;
+  cv.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:99999';
+  document.body.appendChild(cv);
+  const g = cv.getContext('2d');
+  const c = { n: 0, gaps: [], t0: performance.now(), last: performance.now() };
+  window.__dqSpeed = c;
+  function frame(t) {
+    c.gaps.push(t - c.last); c.last = t; c.n++;
+    g.clearRect(0, 0, 390, 844);
+    for (let i = 0; i < 300; i++) {
+      const a = (t / 900 + i * 0.37) % (Math.PI * 2);
+      g.globalAlpha = 0.6;
+      g.fillStyle = `hsl(${(i * 13) % 360},70%,55%)`;
+      g.beginPath();
+      g.arc(195 + Math.cos(a) * (40 + i % 150), 422 + Math.sin(a * 1.3) * (60 + i % 300), 14, 0, Math.PI * 2);
+      g.fill();
+    }
+    if (performance.now() - c.t0 < 4000) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  return true;
+}
+
+function readSpeedLoad() {
+  const c = window.__dqSpeed;
+  if (!c) return null;
+  const gaps = c.gaps.slice(5).sort((a, b) => a - b);
+  const secs = (c.last - c.t0) / 1000;
+  return { frames: c.n, fps: secs > 0 ? Math.round(c.n / secs) : 0, p95FrameMs: gaps.length ? Math.round(gaps[Math.floor(gaps.length * 0.95)]) : null };
+}
+
+function noop() { return 1; }
+
+const median = (xs) => { const a = [...xs].sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : null; };
+
+async function measureSpeed(drv, url) {
+  await drv.navigate(url);
+  await sleep(1000);
+  const execTimes = [];
+  for (let i = 0; i < 7; i++) { const t = Date.now(); await drv.exec(noop); execTimes.push(Date.now() - t); }
+  const tapTimes = [];
+  for (let i = 0; i < 3; i++) { const t = Date.now(); await drv.tap(20, 300, 60); tapTimes.push(Date.now() - t); }
+  await drv.exec(startSpeedLoad);
+  await sleep(4500);
+  const load = (await drv.exec(readSpeedLoad)) || { fps: 0, p95FrameMs: null, frames: 0 };
+  return { ...load, execMs: median(execTimes), tapMs: median(tapTimes) };
+}
+
+// speedCheck measures up to three times, 20 s apart, because a freshly
+// booted simulator is often slow for its first minute.
+async function speedCheck(drv, url) {
+  const tries = [];
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    let m;
+    try { m = await measureSpeed(drv, url); } catch (e) { m = { fps: 0, error: e.message }; }
+    const j = judgeSpeed(m);
+    tries.push({ ...m, ...j });
+    log(`speed check ${attempt}: fps=${m.fps} p95=${m.p95FrameMs} exec=${m.execMs}ms tap=${m.tapMs}ms ${j.fit ? 'fit' : 'unfit: ' + j.reasons.join('; ')}`);
+    if (j.fit) break;
+    if (attempt < 3) await sleep(20000);
+  }
+  const last = tries[tries.length - 1];
+  return { fit: last.fit, reasons: last.reasons, marks: SPEED_MARKS, tries };
+}
+
 // ---------------------------------------------------------------- main
 async function main() {
   const health = await fetch(base + '/healthz').catch(() => null);
@@ -561,6 +636,10 @@ async function main() {
   // boot can stall rendering for a long time.
   await drv.navigate(base + '/healthz').catch((e) => log('warm-up navigation failed', e.message));
   await sleep(5000);
+  const simulator = drv.name === 'webdriver'
+    ? await speedCheck(drv, base + '/healthz')
+    : { fit: null, reasons: ['no speed check without WebDriver'], marks: SPEED_MARKS, tries: [] };
+  console.error(`SIM-SPEED fit=${simulator.fit} ${simulator.reasons.join('; ')}`);
   const reports = [];
   for (const g of games) {
     try {
@@ -578,6 +657,7 @@ async function main() {
         r = await playGame(drv, g);
         r.firstAttempt = { verdict: first.verdict, observations: first.observations };
       }
+      r.simulator = { fit: simulator.fit, reasons: simulator.reasons };
       reports.push(r);
     } catch (e) {
       log(`${g.gameId}: harness error`, e.stack || e.message);
@@ -585,7 +665,7 @@ async function main() {
     }
   }
   await drv.close();
-  const summary = { device: deviceLabel, udid, driver: drv.name, input: drv.input, webdriverError, games: reports };
+  const summary = { device: deviceLabel, udid, driver: drv.name, input: drv.input, webdriverError, simulator, games: reports };
   writeFileSync(join(outDir, 'ios-sim-report.json'), JSON.stringify(summary, null, 2));
   console.log(JSON.stringify(summary, null, 2));
   process.exit(reports.every((r) => r.verdict === 'PASS') ? 0 : 1);

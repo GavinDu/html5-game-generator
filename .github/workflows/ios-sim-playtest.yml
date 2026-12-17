@@ -113,6 +113,12 @@ jobs:
           r = json.load(open(p))
           print(f"### iPhone Simulator: {r['device']}\n\nDriver: {r['driver']} ({r['input']})\n")
           if r.get("webdriverError"): print(f"WebDriver unavailable: `{r['webdriverError'][:300]}`\n")
+          sim = r.get("simulator") or {}
+          if sim.get("fit") is False:
+              print("**This simulator was too slow to score fairly:** " + "; ".join(sim.get("reasons", [])) + ". The games still played, but read these numbers as the Mac's, not the games'.\n")
+          elif sim.get("fit"):
+              t = (sim.get("tries") or [{}])[-1]
+              print(f"Simulator speed check passed: {t.get('fps')} fps under a fixed canvas load, WebDriver call {t.get('execMs')} ms, touch {t.get('tapMs')} ms.\n")
           print("| Game | Verdict | Measured | End | Won | Score | Progress | First reward ms |")
           print("|---|---|---|---|---|---|---|---|")
           for g in r["games"]:
@@ -156,6 +162,9 @@ jobs:
           python3 - <<'EOF'
           import json, sys
           r = json.load(open("/tmp/ios-sim/ios-sim-report.json"))
+          sim = r.get("simulator") or {}
+          if sim.get("fit") is False:
+              print("::warning title=Simulator too slow to score::" + "; ".join(sim.get("reasons", [])))
           bad = [g["gameId"] + ": " + g["verdict"] for g in r["games"] if g["verdict"] != "PASS"]
           for b in bad: print("::error::" + b)
           sys.exit(1 if bad else 0)
