@@ -1,0 +1,11 @@
+{
+  "recipe": "1",
+  "title": "Kitten Pops the Bubbles",
+  "pitch": "Tap the floating bubbles so the kitten can chase every one.",
+  "genre": "tap",
+  "style": "sticker",
+  "hero": {"name": "kitten", "sprite": "el_1"},
+  "goodies": [{"name": "bubble", "sprite": "el_2", "points": 1}],
+  "goal": 12,
+  "pace": "calm"
+}

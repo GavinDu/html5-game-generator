@@ -81,3 +81,23 @@ test('shipping Pixi interpreter uses imported semantics rather than a separate l
   const module = readFileSync(new URL('../../internal/api/web/runtime-rule-predicates.mjs', import.meta.url), 'utf8');
   assert.doesNotMatch(module, /\b(?:window|document|PIXI|RAPIER|performance|fetch|Date)\b/);
 });
+
+// The tap genre (internal/recipe/tap.go) answers a tap only on the entity
+// tapped: the runtime queues an entity tap as source=target=that entity,
+// and a tap on empty canvas as source=player with no target. Run the
+// shipped golden recipe IR through the real predicate to prove both.
+test('tap-genre rules fire only for a tap on their own goodie or hazard', () => {
+  const ir = JSON.parse(readFileSync(new URL('../../internal/recipe/testdata/reef.ir.json', import.meta.url)));
+  const ents = new Map(ir.scenes[0].entities.map((d) => [d.id, { defId: d.id, runtimeId: d.id, def: d }]));
+  const tapAction = (ir.inputBindings || []).find((b) => b.input === 'tap')?.action;
+  const inputRules = ir.rules.filter((r) => r.when?.event === 'input');
+  assert.ok(tapAction && inputRules.length >= 3, 'reef must bind tap and have tap rules');
+  const player = [...ents.values()].find((e) => e.def.kind === 'player');
+  for (const ent of ents.values()) {
+    const fired = inputRules.filter((r) => ruleMatches(r, 'input', ent, ent, undefined, tapAction));
+    const tappable = ent.def.kind !== 'player' && ent.def.kind !== 'decoration';
+    assert.equal(fired.length, tappable ? 1 : 0, `tap on ${ent.defId} fired ${fired.map((r) => r.id)}`);
+  }
+  const canvasTap = inputRules.filter((r) => ruleMatches(r, 'input', player, undefined, undefined, tapAction));
+  assert.deepEqual(canvasTap, [], 'a tap on empty canvas must not score');
+});

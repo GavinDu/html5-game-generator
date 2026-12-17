@@ -168,9 +168,15 @@ func expBalanceCheck(doc *gameir.Document) Check {
 	// A collect objective may deliberately use a custom counter so optional
 	// bonus points do not satisfy the objective. In that case, estimate the
 	// win from add_variable awards, not add_score awards.
+	//
+	// A pickup is caught either by contact (a collected event) or, in a
+	// tap_target game, by tapping it (an input event whose target is that
+	// pickup); both advance the objective the same way.
 	progressFor := func(entID string) float64 {
 		for _, r := range doc.Rules {
-			if r.When.Event != "collected" || (r.When.Target != entID && r.When.Target != "") {
+			caught := r.When.Event == "collected" && (r.When.Target == entID || r.When.Target == "")
+			tapped := r.When.Event == "input" && r.When.Target == entID
+			if !caught && !tapped {
 				continue
 			}
 			for _, a := range r.Actions {

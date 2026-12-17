@@ -28,7 +28,7 @@
    "label": "kitten"
   }
  ],
- "entry": "game.js",
+ "entry": "game-ir.json",
  "game_id": "sample-rainbow-bear",
  "intent": "Catch falling hearts to repaint the fading rainbow so the kitten can cross",
  "music": {
@@ -37,7 +37,7 @@
   "src": "audio/theme.wav"
  },
  "owner": "doodlequest",
- "shim": "gameshim/v1",
+ "shim": "gameir/v1.2",
  "sprites": [
   {
    "file": "assets/bear.png.b64",

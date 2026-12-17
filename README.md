@@ -2,26 +2,30 @@
 
 Go backend for the AI game-generation platform: kids' drawings in,
 playable games out. Implements the API and async pipeline from
-`architecture-and-execution-plan.md`. Standard library only — no
-dependencies, so it builds anywhere (including Replit) with `go build`.
+`architecture-and-execution-plan.md`. Dependencies: `lib/pq` and the
+official Anthropic Go SDK; builds anywhere (including Replit) with `go build`.
 
 ## Layout
 
 - `cmd/server` — entrypoint (`PORT` env, default 8080)
 - `internal/model` — domain types (games, jobs, stages, groups, manifests)
 - `internal/store` — `Store` interface + in-memory implementation (swap for Postgres later)
-- `internal/pipeline` — async stage machine: spec → (user confirm) → art → codegen → validate → publish
+- `internal/pipeline` — async stage machine: spec → (user confirm, skipped with `auto_confirm`) → art → codegen → validate → publish
 - `internal/media` — stub asset generators (sprite PNGs, music WAV loops)
-- `internal/shim` — stub codegen: emits a valid GameShim v1 game
+- `internal/gameir` — canonical Game IR schema + semantic validator
 - `internal/api` — HTTP handlers + routes
 
 ## Target architecture
 
-The intended direction is a **breaking migration** to a versioned, engine-independent Game Package and declarative Game IR. GameShim JavaScript generation, legacy package endpoints, and HTML5/Godot engine-selection logic are transitional code to replace after the IR pipeline passes acceptance tests. Do not add compatibility layers by default. See [`docs/game-package-ir-v1.md`](docs/game-package-ir-v1.md), [`schemas/game-ir-v1.schema.json`](schemas/game-ir-v1.schema.json), and [`examples/game-ir-v1/bobos-rainbow.json`](examples/game-ir-v1/bobos-rainbow.json).
+Game IR is the **only** gameplay artifact. GameShim JavaScript generation and the `bundle/game.js` endpoint were removed (2026-12, Real Generation v1 Phase 0); shipped inventory games load from `game-ir.json`. Do not add compatibility layers by default. Current priority: [`docs/EPIC_REAL_GENERATION_V1.md`](docs/EPIC_REAL_GENERATION_V1.md). See [`docs/game-package-ir-v1.md`](docs/game-package-ir-v1.md), [`schemas/game-ir-v1.schema.json`](schemas/game-ir-v1.schema.json), and [`examples/game-ir-v1/bobos-rainbow.json`](examples/game-ir-v1/bobos-rainbow.json).
 
 ## Game IR API
 
-The canonical package path is now being built around the versioned Game IR. The backend exposes `POST /v1/game-ir/validate`, `GET /v1/games/{id}/game-ir`, `GET /v1/games/{id}/package` (package version 2.0), and `GET /v1/games/{id}/assets/{assetId}`. The HTML5 GameShim artifact is temporary reference infrastructure, not the canonical game format.
+The backend exposes `POST /v1/game-ir/validate`, `GET /v1/games/{id}/game-ir`, `GET /v1/games/{id}/package` (package version 2.0), and `GET /v1/games/{id}/assets/{assetId}`.
+
+## Creative provider
+
+`DQ_LLM_PROVIDER` selects ANALYZE + SPEC: `anthropic` (Claude via the official Go SDK; `DQ_LLM_MODEL`, default `claude-opus-5-5`; credentials from `ANTHROPIC_API_KEY` or an `ant auth login` profile), `heuristic` (no model; drawn shapes found and cut out of the photo), or unset for the no-model stub (a fixed dragon-catches-stars recipe). `go run ./cmd/genbench` measures a provider end to end; see [`docs/EPIC_REAL_GENERATION_V1.md`](docs/EPIC_REAL_GENERATION_V1.md).
 
 ## Pipeline
 
@@ -30,10 +34,10 @@ currently all `provider: "stub"` with zero cost. Swap order for production:
 
 | Stage | Stub today | Real implementation |
 |---|---|---|
-| ingest (sync) | keywords → elements | vision model reads the drawing |
-| spec | template design doc | SPEC LLM (structured output) |
-| art | painted PNGs + synth WAV | style-preserving image edit; licensed music library |
-| codegen | template game.js | codegen LLM vs GameShim v1 |
+| ingest (sync) | keywords → elements | ✅ vision model reads the drawing (`internal/llm`) |
+| spec | template design doc | ✅ game recipe via structured output + validate/revise loop |
+| art | painted PNGs + synth WAV | ✅ sprites cut from the creator's drawing; music still synthesized |
+| codegen | template Game IR (catcher) | ✅ LLM game recipe → deterministic recipe compiler (`internal/recipe`) → Game IR |
 | validate | static checks | Playwright headless playtest + vision judge |
 | publish | in-memory manifest | object storage + CDN |
 
@@ -43,12 +47,12 @@ currently all `provider: "stub"` with zero cost. Swap order for production:
 |---|---|
 | `GET /healthz` | liveness |
 | `POST /v1/ingest` | `{images[], keywords[]}` → elements + guessed intent |
-| `POST /v1/games` | `{ingest_id\|elements[], intent}` → game + job (202) |
+| `POST /v1/games` | `{ingest_id\|elements[], intent, auto_confirm?}` → game + job (202); with `auto_confirm: true` the job runs straight to publish |
 | `GET /v1/games/{id}` | game status |
 | `GET /v1/jobs/{id}` | job stages; `design_doc` appears at `awaiting_confirm` |
 | `POST /v1/games/{id}/confirm` | `{design_doc?}` → resumes art→codegen→validate→publish |
 | `GET /v1/games/{id}/bundle` | published manifest |
-| `GET /v1/games/{id}/bundle/game.js` | generated game code |
+| `GET /v1/games/{id}/bundle/game-ir.json` | canonical Game IR |
 | `GET /v1/games/{id}/bundle/sprites/{sprite}` | sprite assets (e.g. `/bundle/sprites/bear.png`) |
 | `GET /v1/games/{id}/bundle/audio/theme.wav` | music loop |
 | `POST /v1/groups` | create invite-based group |
@@ -71,10 +75,10 @@ PORT=8080 go run ./cmd/server
 ## Player & sample games
 
 Shipped games live in `inventory/<6-char-id>/` — one folder per game with
-its `manifest.json`, `game.js`, and `assets/` (see `inventory/README.md`).
-They load automatically at server start. The browser player at `GET /player`
-lists public games from `/v1/feed` and runs any GameShim v1 bundle
-(`GET /` redirects to `/player`).
+its `manifest.json`, canonical `game-ir.json`, and `assets/` (see
+`inventory/README.md`). They load automatically at server start. The browser
+player at `GET /player` lists public games from `/v1/feed` and runs their
+Game IR on the PixiJS + Rapier runtime (`GET /` redirects to `/player`).
 
 - **Bobo's Rainbow** (`sample-rainbow-bear`, `inventory/13ui1k/`) — a kid's
   drawing (bear with a crown, floating hearts, a rainbow, a kitten sketch)
@@ -88,13 +92,7 @@ lists public games from `/v1/feed` and runs any GameShim v1 bundle
   tap to fly her cloud, dive through the six dark sky-holes so her ribbons
   stitch them shut, tap wind demons to bonk them (+20), catch nine-colored
   deer rainbow shards (+10). Kid-safe, no lose condition. Story in
-  `inventory/u46ex5/plot.md`; headless bot playtest
-  (`node inventory/u46ex5/verify.js`); standalone builder
-  `inventory/u46ex5/make_standalone.py`.
-- **Standalone** — each game's `make_standalone.py` builds a self-contained
-  single-file copy (sprites, music, and game code embedded as data URIs).
-  Open it in any browser — no server needed:
-  `./inventory/13ui1k/make_standalone.py http://localhost:8080`
+  `inventory/u46ex5/plot.md`.
 
 ## Run on your phone (same Wi-Fi)
 
@@ -118,11 +116,14 @@ Plain Repl, no Agent mode:
 ## Sample
 
 `sample/test_pipeline.sh` is an end-to-end smoke test against a running
-server: ingest → create game → confirm the design doc → verify bundle assets
-(`game.js`, sprite PNG, music WAV) → group sharing and public feed checks.
+server: ingest → create game → confirm the design doc → verify the Game IR
+package, sprite PNG and music WAV → group sharing and public feed checks.
 It ingests with keywords `dragon, castle` (matching the sample kid-style
 crayon drawing of a dragon and a castle — drop `drawing.jpg` into `sample/`
 via the GitHub web UI if you want the picture alongside the script).
+
+The server must accept the script's `X-User-ID` header, so run it locally with
+`DQ_ALLOW_INSECURE_USER_ID=true` (development only; see `docs/AUTH.md`).
 
 ```sh
 ./sample/test_pipeline.sh http://localhost:8080

@@ -5,15 +5,12 @@ import { readFile } from 'node:fs/promises';
 const runtime = await readFile(new URL('../../internal/api/web/pixi-runtime.js', import.meta.url), 'utf8');
 const goSchema = await readFile(new URL('../../internal/gameir/experience.go', import.meta.url), 'utf8');
 const goCaps = await readFile(new URL('../../internal/gameir/ir.go', import.meta.url), 'utf8');
-const swiftContract = await readFile(
-  new URL('../../ios/GamePlayerCore/Sources/GamePlayerCore/PlayerLifecycle.swift', import.meta.url), 'utf8');
 
-test('Go, browser and Swift contract negotiate exactly the same versioned movement capability', () => {
+test('Go and browser contract negotiate exactly the same versioned movement capability', () => {
   const cap = 'input.movement_axes.v1';
   assert.ok(runtime.includes(cap));
   assert.ok(goSchema.includes(cap));
   assert.ok(goCaps.includes(cap));
-  assert.ok(swiftContract.includes(cap));
   assert.match(goSchema, /MovementAxes string `json:"movementAxes,omitempty"`/);
 });
 

@@ -23,7 +23,7 @@ The AI-review JSON shape is:
         "id": "visual_design",
         "score": 68,
         "rationale": "The HUD overlaps the instruction at the portrait viewport.",
-        "evidence": "Screenshot: /artifacts/13ui1k.png; source: inventory/13ui1k/game.js:42",
+        "evidence": "Screenshot: /artifacts/13ui1k.png; source: inventory/13ui1k/game-ir.json rule catch-heart",
         "priority": "high"
       }
     ],

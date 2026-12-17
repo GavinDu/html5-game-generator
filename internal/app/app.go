@@ -2,15 +2,20 @@
 package app
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"doodlequest/internal/api"
+	"doodlequest/internal/creative"
 	"doodlequest/internal/inventory"
+	"doodlequest/internal/llm"
 	"doodlequest/internal/pipeline"
+	"doodlequest/internal/restyle"
 	"doodlequest/internal/store"
 )
 
@@ -54,7 +59,36 @@ func Run() {
 		log.Printf("recovered %d interrupted generation job(s) as failed", interrupted)
 	}
 	runner := pipeline.NewRunner(st)
+	// Creative provider for ANALYZE + SPEC: DQ_LLM_PROVIDER=anthropic
+	// (model: DQ_LLM_MODEL, default claude-opus-5-5), heuristic (no model,
+	// shapes cut from the drawing), or unset for the legacy stub.
+	if strings.EqualFold(strings.TrimSpace(os.Getenv("DQ_LLM_PROVIDER")), "heuristic") {
+		runner.ConfigureCreative("heuristic", creative.Heuristic{}, creative.Heuristic{})
+	} else {
+		provider, err := llm.FromEnv()
+		if err != nil {
+			log.Fatalf("creative provider: %v", err)
+		}
+		if provider != nil {
+			runner.ConfigureCreative("anthropic:"+provider.Model(), provider, provider)
+		}
+	}
+	log.Printf("creative provider: %s", runner.Provider())
+	// Sprite restyling: DQ_RESTYLE_PROVIDER=openai adds an image model
+	// in front of the procedural styles; unset draws them procedurally.
+	editor, restyleName, err := restyle.EditorFromEnv()
+	if err != nil {
+		log.Fatalf("restyle provider: %v", err)
+	}
+	runner.ConfigureRestyle(editor, restyle.DefaultEditTimeout)
+	log.Printf("restyle provider: %s", restyleName)
 	srv := api.New(st, runner)
+	// Posters are drawn at publish. DQ_POSTER_BACKFILL=true also draws one
+	// for each game published before that, once at startup (no cost: no
+	// model or paid service is used).
+	if strings.EqualFold(strings.TrimSpace(os.Getenv("DQ_POSTER_BACKFILL")), "true") {
+		log.Printf("poster backfill: %d published game(s) got a poster", srv.BackfillPublishPosters(context.Background()))
+	}
 
 	port := os.Getenv("PORT")
 	if port == "" {

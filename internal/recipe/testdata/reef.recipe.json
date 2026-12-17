@@ -1,0 +1,13 @@
+{
+  "recipe": "1",
+  "title": "Reef Snack Rescue",
+  "pitch": "Tap the fish for the hungry cat, but leave the jellyfish alone.",
+  "genre": "tap",
+  "style": "neon",
+  "hero": {"name": "cat", "sprite": "el_1"},
+  "goodies": [{"name": "fish", "sprite": "el_2", "points": 1}, {"name": "shrimp", "sprite": "", "points": 2}],
+  "hazards": [{"name": "jellyfish", "sprite": "el_3"}],
+  "goal": 15,
+  "lives": 3,
+  "pace": "normal"
+}

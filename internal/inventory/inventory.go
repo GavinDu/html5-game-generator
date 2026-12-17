@@ -1,6 +1,6 @@
 // Package inventory loads the shipped game inventory: one folder per game
-// under inventory/<6-char-id>/, each holding a manifest.json, game.js, and
-// an assets/ directory. Sprites are stored as base64 text (binary-safe for
+// under inventory/<6-char-id>/, each holding a manifest.json, the canonical
+// game-ir.json, and an assets/ directory. Sprites are stored as base64 text (binary-safe for
 // git); they are decoded at server start, never committed as raw images.
 //
 // Loading is idempotent by stable game ID: shipped content is refreshed in
@@ -28,6 +28,9 @@ import (
 
 // dirName is the required shape of a game folder: a unique 6-char string.
 var dirName = regexp.MustCompile(`^[a-z0-9]{6}$`)
+
+// canonicalEntry is the only supported manifest entry: the Game IR document.
+const canonicalEntry = "game-ir.json"
 
 type spriteSpec struct {
 	ID         string `json:"id"`
@@ -120,6 +123,9 @@ func readManifest(gdir string) (*manifest, error) {
 	if m.GameID == "" || m.Title == "" || m.Entry == "" {
 		return nil, fmt.Errorf("inventory: %s: manifest needs game_id, title, entry", gdir)
 	}
+	if m.Entry != canonicalEntry {
+		return nil, fmt.Errorf("inventory: %s: manifest entry must be %q (GameShim game.js is no longer supported), got %q", gdir, canonicalEntry, m.Entry)
+	}
 	if len(m.Sprites) == 0 {
 		return nil, fmt.Errorf("inventory: %s: manifest lists no sprites", gdir)
 	}
@@ -139,9 +145,9 @@ func seedGame(st store.Store, gdir string, m *manifest) error {
 	if existing, ok := st.GetGame(m.GameID); ok {
 		prev = existing
 	}
-	code, err := os.ReadFile(filepath.Join(gdir, m.Entry))
+	irRaw, err := os.ReadFile(filepath.Join(gdir, canonicalEntry))
 	if err != nil {
-		return fmt.Errorf("inventory: %s: cannot read %s: %w", gdir, m.Entry, err)
+		return fmt.Errorf("inventory: %s: cannot read %s: %w", gdir, canonicalEntry, err)
 	}
 	now := time.Now()
 	game := &model.Game{
@@ -171,23 +177,17 @@ func seedGame(st store.Store, gdir string, m *manifest) error {
 	bm.Assets.Music = model.MusicAsset{Src: m.Music.Src, Mood: m.Music.Mood, Source: m.Music.Source}
 	bm.Visibility = model.Visibility(m.Visibility)
 	game.Manifest = bm
-	// A game folder may carry the canonical Game IR document
-	// (game-ir.json), as written by the generation pipeline. When present
-	// it must decode, validate, and belong to this game — a broken IR
-	// fails the load instead of silently 409ing at request time. When
-	// absent the game simply has no published IR yet.
-	if raw, err := os.ReadFile(filepath.Join(gdir, "game-ir.json")); err == nil {
-		doc, err := gameir.DecodeAndValidate(raw)
-		if err != nil {
-			return fmt.Errorf("inventory: %s: game-ir.json: %w", gdir, err)
-		}
-		if doc.Game.ID != m.GameID {
-			return fmt.Errorf("inventory: %s: game-ir.json game id %q != manifest game_id %q", gdir, doc.Game.ID, m.GameID)
-		}
-		game.GameIR = doc
-	} else if !os.IsNotExist(err) {
-		return fmt.Errorf("inventory: %s: cannot read game-ir.json: %w", gdir, err)
+	// The canonical Game IR is required: it must decode, validate, and
+	// belong to this game — a broken IR fails the load instead of silently
+	// 409ing at request time.
+	doc, err := gameir.DecodeAndValidate(irRaw)
+	if err != nil {
+		return fmt.Errorf("inventory: %s: %s: %w", gdir, canonicalEntry, err)
 	}
+	if doc.Game.ID != m.GameID {
+		return fmt.Errorf("inventory: %s: %s game id %q != manifest game_id %q", gdir, canonicalEntry, doc.Game.ID, m.GameID)
+	}
+	game.GameIR = doc
 	if err := seedPoster(st, game, prev, gdir, m.Version); err != nil {
 		return fmt.Errorf("inventory: %s: preview: %w", gdir, err)
 	}
@@ -200,7 +200,7 @@ func seedGame(st store.Store, gdir string, m *manifest) error {
 		st.CreateGame(game)
 	}
 
-	st.PutArtifact(m.GameID, m.Entry, code, "application/javascript")
+	st.PutArtifact(m.GameID, canonicalEntry, irRaw, "application/json")
 	for _, s := range m.Sprites {
 		img, err := spriteBytes(gdir, s)
 		if err != nil {

@@ -90,6 +90,65 @@ async function catcherPointerPoints(pg, fallbackRatio = 0.5) {
   }, fallbackRatio).catch(() => null);
 }
 
+// For tapper games (tap genre, tap_target scheme) a pickup is caught by
+// tapping it where it is, so aim at the lowest visible pickup still on the
+// board: it is the one about to drift away. Hazards are never aimed at.
+async function tapperTargetPoint(pg) {
+  return pg.evaluate(() => {
+    const snap = window.__dqTest?.snapshot?.();
+    const canvas = document.querySelector('#stage canvas');
+    if (!snap || !canvas || !snap.world?.w || !snap.world?.h) return null;
+    const pickup = snap.entities
+      .filter((e) => e.kind === 'pickup' && e.visible && e.y > 20 && e.y < snap.world.h - 20)
+      .sort((a, b) => b.y - a.y)[0];
+    if (!pickup) return null;
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: rect.left + (pickup.x / snap.world.w) * rect.width,
+      y: rect.top + (pickup.y / snap.world.h) * rect.height,
+      id: pickup.id,
+    };
+  }).catch(() => null);
+}
+
+// Taps one point the way a finger would, falling back to a mouse click and
+// then a synthetic pointer press when the engine drops the touch.
+async function tapAt(pg, target, gameId, recordInput) {
+  const beforeInputs = (await readProbe(pg))?.inputs ?? 0;
+  const beforeScore = scoreOf(await pg.evaluate(() => document.getElementById('score')?.textContent || '').catch(() => ''));
+  await recordAfterDispatch(
+    () => pg.touchscreen.tap(target.x, target.y),
+    () => recordInput('touch_tap', { x: target.x, y: target.y })
+  );
+  await sleep(60);
+  const landed = async () => {
+    const inputs = (await readProbe(pg))?.inputs ?? beforeInputs;
+    const hud = await pg.evaluate(() => document.getElementById('score')?.textContent || '').catch(() => '');
+    return inputs > beforeInputs || scoreOf(hud) > beforeScore;
+  };
+  if (await landed()) return true;
+  await recordAfterDispatch(
+    () => pg.mouse.click(target.x, target.y),
+    () => recordInput('mouse_click', { x: target.x, y: target.y })
+  );
+  await sleep(60);
+  if (await landed()) return true;
+  await recordAfterGesture([
+    () => pg.evaluate(({ x, y }) => {
+      const canvas = document.querySelector('#stage canvas');
+      if (!canvas) return false;
+      const base = { pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0, clientX: x, clientY: y, bubbles: true, cancelable: true };
+      canvas.dispatchEvent(new PointerEvent('pointerdown', { ...base, buttons: 1 }));
+      canvas.dispatchEvent(new PointerEvent('pointerup', { ...base, buttons: 0 }));
+      return true;
+    }, target),
+  ], () => recordInput('synthetic_pointer_tap', { x: target.x, y: target.y }));
+  await sleep(60);
+  const ok = await landed();
+  if (!ok) console.warn('[playtest] tap on a pickup was not recorded', { gameId, target });
+  return ok;
+}
+
 async function playGame(browser, gameId) {
   const checks = [];
   const push = (checkId, status, evidence, actual) =>
@@ -278,10 +337,17 @@ async function playGame(browser, gameId) {
   // input scheme instead, steering toward the lowest visible pickup.
   const isTapDodger = !isCatcher && probe?.shell?.archetype === 'dodger' &&
     ['tap', 'tap_x', 'lane_tap'].includes(probe?.shell?.controlsScheme);
+  // A tapper (tap genre) scores by tapping the pickups themselves.
+  const isTapper = probe?.shell?.archetype === 'tapper' ||
+    probe?.shell?.controlsScheme === 'tap_target';
   const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
   let ki = 0;
   while (Date.now() < playDeadline) {
-    if (!isCatcher && !isTapDodger) {
+    if (isTapper) {
+      const target = await tapperTargetPoint(page);
+      if (target) await tapAt(page, target, gameId, recordInput);
+      else await sleep(120);
+    } else if (!isCatcher && !isTapDodger) {
       const key = keys[ki % keys.length];
       await recordAfterGesture([
         () => page.keyboard.down(key),
@@ -464,7 +530,26 @@ async function playGame(browser, gameId) {
   // drag_x scheme tracks the pointer), up to the win budget. The
   // result-card and restart checks below need an observed end; without
   // one they skip honestly.
-  if (isShell && !endSeen) {
+  if (isShell && !endSeen && isTapper) {
+    // Tapper pursuit: keep tapping pickups until the run ends or the win
+    // budget runs out.
+    const extDeadline = Date.now() + Math.max(0, winSeconds - playBudgetSeconds) * 1000;
+    while (Date.now() < extDeadline && !endSeen) {
+      const target = await tapperTargetPoint(page);
+      if (target) await tapAt(page, target, gameId, recordInput);
+      else await sleep(150);
+      const live = await page.evaluate(() => ({
+        shellEnd: !!document.querySelector('#shell-result.on'),
+        shellTitle: document.getElementById('shell-result-title')?.textContent || '',
+        won: window.__dqTest?.snapshot?.()?.won ?? null,
+        endVisible: (() => { const e = document.getElementById('end'); return !!e && getComputedStyle(e).display !== 'none'; })(),
+      })).catch(() => null);
+      if (live && (live.shellEnd || live.endVisible)) {
+        endSeen = true;
+        winSeen = observedVictory({ won: live.won, title: live.shellTitle });
+      }
+    }
+  } else if (isShell && !endSeen) {
     const extDeadline = Date.now() + Math.max(0, winSeconds - playBudgetSeconds) * 1000;
     const positioned = await page.mouse.move(90, 700).then(() => true, () => false);
     const mouseHeld = positioned &&
@@ -710,7 +795,12 @@ async function main() {
   }
   const engine = browserName === 'webkit' ? webkit : chromium;
   // Optional Obscura/CDP execution backend; default is local Playwright.
-  const browser = obscuraCDP ? await chromium.connectOverCDP(obscuraCDP) : await engine.launch();
+  // PLAYTEST_CHROME_CHANNEL=chrome runs Chromium checks on the locally
+  // installed Google Chrome (local runs only; CI keeps the pinned build,
+  // so a local result on another Chrome version is not CI evidence).
+  const channel = browserName === 'chromium' ? (process.env.PLAYTEST_CHROME_CHANNEL || '') : '';
+  const browser = obscuraCDP ? await chromium.connectOverCDP(obscuraCDP)
+    : await engine.launch(channel ? { channel } : {});
   try {
     const gameIds = gameIdsArg.length ? gameIdsArg : await feedGames();
     const games = [];

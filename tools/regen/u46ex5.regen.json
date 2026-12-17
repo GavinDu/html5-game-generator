@@ -1,0 +1,27 @@
+{
+  "source": "u46ex5",
+  "folder": "rgu46e",
+  "gameId": "regen-u46ex5",
+  "drawn": ["hero"],
+  "scenery": [],
+  "why": "Tap a target and the hero flies to it: tap genre. Sky-holes, wind demons (bonk) and rainbow shards are all tap targets (pop, no lives).",
+  "recipe": {
+    "recipe": "1",
+    "title": "Ribbon Mends the Sky",
+    "pitch": "Tap the torn sky-holes so the ribbons stitch them shut, and bonk the wind demons.",
+    "genre": "tap",
+    "style": "drawn",
+    "hero": {"name": "little girl on her cloud", "sprite": "hero"},
+    "goodies": [
+      {"name": "sky-hole", "sprite": "hole", "points": 1},
+      {"name": "wind demon", "sprite": "demon", "points": 2},
+      {"name": "rainbow shard", "sprite": "shard", "points": 1}
+    ],
+    "goal": 6,
+    "pace": "calm",
+    "controls": "tap",
+    "sky": "#3a2f6b",
+    "hint": "Tap a sky-hole to fly there and stitch it",
+    "winText": "The sky is mended!"
+  }
+}

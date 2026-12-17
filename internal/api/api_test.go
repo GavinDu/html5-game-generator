@@ -185,7 +185,6 @@ func TestFullPipeline(t *testing.T) {
 	bundleBase := "/v1/games/" + created.Game.ID + "/bundle"
 	for _, p := range []string{
 		bundleBase + "/" + manifest.Entry,
-		bundleBase + "/game.js", // transitional HTML5 oracle
 		bundleBase + "/" + manifest.Assets.Music.Src,
 	} {
 		rec = do(t, srv, "GET", p, nil, "parent-1")
@@ -195,6 +194,10 @@ func TestFullPipeline(t *testing.T) {
 		if got := rec.Header().Get("Cache-Control"); got != "private, no-store" {
 			t.Fatalf("artifact %s cache policy = %q", p, got)
 		}
+	}
+	// GameShim JavaScript is no longer generated or served.
+	if rec = do(t, srv, "GET", bundleBase+"/game.js", nil, "parent-1"); rec.Code == 200 {
+		t.Fatalf("GameShim game.js is still served: %d", rec.Code)
 	}
 	// Every sprite URL exactly as the manifest declares it must be fetchable.
 	for _, sp := range manifest.Assets.Sprites {
@@ -238,6 +241,29 @@ func TestConfirmTooEarly(t *testing.T) {
 		if rec.Code != http.StatusConflict {
 			t.Fatalf("confirm after completion: want 409, got %d %s", rec.Code, rec.Body.String())
 		}
+	}
+}
+
+// auto_confirm: one POST yields a playable game with no confirm call.
+func TestCreateGameAutoConfirm(t *testing.T) {
+	srv := newTestServer()
+	rec := do(t, srv, "POST", "/v1/games", map[string]any{
+		"elements":     []model.Element{{ID: "el_1", Label: "dragon", Kind: "character"}},
+		"intent":       "dragon game",
+		"auto_confirm": true,
+	}, "parent-1")
+	var created struct {
+		Game model.Game `json:"game"`
+		Job  model.Job  `json:"job"`
+	}
+	decode(t, rec, &created)
+	job := waitJob(t, srv, created.Job.ID, model.JobDone)
+	if job.Status != model.JobDone || !job.AutoConfirmed {
+		t.Fatalf("job %s auto_confirmed=%v error=%q", job.Status, job.AutoConfirmed, job.Error)
+	}
+	rec = do(t, srv, "POST", "/v1/games/"+created.Game.ID+"/confirm", map[string]any{}, "parent-1")
+	if rec.Code != http.StatusConflict {
+		t.Fatalf("confirm after auto run: want 409, got %d %s", rec.Code, rec.Body.String())
 	}
 }
 

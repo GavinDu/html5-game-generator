@@ -44,8 +44,8 @@ func compileChecked(t *testing.T, r *recipe.Recipe, opts recipe.Options) ([]byte
 
 func TestExamplesCompileToValidGoldenIR(t *testing.T) {
 	files, _ := filepath.Glob("testdata/*.recipe.json")
-	if len(files) < 3 {
-		t.Fatalf("want catch, dodge and survive examples, found %d", len(files))
+	if len(files) < 5 {
+		t.Fatalf("want an example per mechanic, found %d", len(files))
 	}
 	mechanics := map[string]bool{}
 	for _, file := range files {
@@ -80,9 +80,11 @@ func TestExamplesCompileToValidGoldenIR(t *testing.T) {
 			t.Logf("recipe %d bytes -> IR %d bytes (compact JSON %d)", len(bytes.TrimSpace(data)), len(raw), compactLen(t, raw))
 		})
 	}
-	for _, m := range []string{"catch", "dodge", "survive"} {
-		if !mechanics[m] {
-			t.Errorf("no example covers mechanic %q", m)
+	for _, g := range recipe.Genres() {
+		for _, m := range g.Mechanics {
+			if !mechanics[m.ID] {
+				t.Errorf("no example covers the %s genre's %q mechanic", g.ID, m.ID)
+			}
 		}
 	}
 }
@@ -92,25 +94,27 @@ func TestExamplesCompileToValidGoldenIR(t *testing.T) {
 // checks. This is the "valid by construction" claim, tested exhaustively.
 func TestEveryRecipeShapeCompiles(t *testing.T) {
 	count := 0
-	for goodies := 0; goodies <= recipe.MaxGoodies; goodies++ {
-		for hazards := 0; hazards <= recipe.MaxHazards; hazards++ {
-			if goodies == 0 && hazards == 0 {
-				continue
-			}
-			for _, pace := range append([]string{""}, recipe.Paces...) {
-				for _, controls := range append([]string{""}, recipe.Controls...) {
-					for _, goal := range []int{0, 1, 5, 12, 30, 45, 90, 500} {
-						for _, lives := range []int{0, 1, 3, 99} {
-							r := &recipe.Recipe{Recipe: "1", Title: "Shape test", Hero: recipe.Actor{Name: "hero"}, Pace: pace, Controls: controls, Goal: goal, Lives: lives}
-							for i := 0; i < goodies; i++ {
-								r.Goodies = append(r.Goodies, recipe.Actor{Name: fmt.Sprintf("goodie %d", i), Points: i*3 - 1})
+	for _, genre := range recipe.Genres() {
+		for goodies := 0; goodies <= recipe.MaxGoodies; goodies++ {
+			for hazards := 0; hazards <= recipe.MaxHazards; hazards++ {
+				if goodies == 0 && (hazards == 0 || genre.ID == "tap") {
+					continue
+				}
+				for _, pace := range append([]string{""}, recipe.Paces...) {
+					for _, controls := range append([]string{""}, genre.Controls...) {
+						for _, goal := range []int{0, 1, 5, 12, 30, 45, 90, 500} {
+							for _, lives := range []int{0, 1, 3, 99} {
+								r := &recipe.Recipe{Recipe: "1", Title: "Shape test", Genre: genre.ID, Hero: recipe.Actor{Name: "hero"}, Pace: pace, Controls: controls, Goal: goal, Lives: lives}
+								for i := 0; i < goodies; i++ {
+									r.Goodies = append(r.Goodies, recipe.Actor{Name: fmt.Sprintf("goodie %d", i), Points: i*3 - 1})
+								}
+								for i := 0; i < hazards; i++ {
+									r.Hazards = append(r.Hazards, recipe.Actor{Name: fmt.Sprintf("hazard %d", i)})
+								}
+								name := fmt.Sprintf("%s-g%d-h%d-%s-%s-goal%d-lives%d", genre.ID, goodies, hazards, pace, controls, goal, lives)
+								t.Run(name, func(t *testing.T) { compileChecked(t, r, recipe.Options{GameID: "shape"}) })
+								count++
 							}
-							for i := 0; i < hazards; i++ {
-								r.Hazards = append(r.Hazards, recipe.Actor{Name: fmt.Sprintf("hazard %d", i)})
-							}
-							name := fmt.Sprintf("g%d-h%d-%s-%s-goal%d-lives%d", goodies, hazards, pace, controls, goal, lives)
-							t.Run(name, func(t *testing.T) { compileChecked(t, r, recipe.Options{GameID: "shape"}) })
-							count++
 						}
 					}
 				}
@@ -195,10 +199,49 @@ func TestDrawnSpritesAreRecordedAsTheCreatorsArt(t *testing.T) {
 	}
 }
 
+// Scenery shows drawn elements without a role as still decorations: no
+// physics, no rules, so play and balance are unchanged. A sprite that
+// already plays a role is not repeated, and bad scenery is an error.
+func TestSceneryIsStillAndNeverChangesPlay(t *testing.T) {
+	data, _ := os.ReadFile("testdata/rocket.recipe.json")
+	r, _ := recipe.Decode(data)
+	_, plain := compileChecked(t, r, recipe.Options{GameID: "g"})
+	scenery := []recipe.Actor{{Name: "moon", Sprite: "el_7"}, {Name: "rocket again", Sprite: r.Hero.Sprite}}
+	_, res := compileChecked(t, r, recipe.Options{GameID: "g", Scenery: scenery, Drawn: map[string]bool{"el_7": true}})
+	if !reflect.DeepEqual(plain.IR.Rules, res.IR.Rules) || !reflect.DeepEqual(plain.IR.Experience, res.IR.Experience) {
+		t.Fatal("scenery must not change rules or experience")
+	}
+	var decorations []string
+	for _, e := range res.IR.Scenes[0].Entities {
+		if e.Kind == "decoration" {
+			if e.Physics != nil || len(e.Components) != 0 {
+				t.Fatalf("decoration must be still: %+v", e)
+			}
+			decorations = append(decorations, e.AssetID)
+		}
+	}
+	if strings.Join(decorations, ",") != "el_7" {
+		t.Fatalf("decorations = %v", decorations)
+	}
+	last := res.Sprites[len(res.Sprites)-1]
+	if last.AssetID != "el_7" || last.Role != "scenery" || !last.FromDrawing {
+		t.Fatalf("scenery sprite = %+v", last)
+	}
+	for _, bad := range [][]recipe.Actor{
+		{{Name: "a", Sprite: "x"}, {Name: "b", Sprite: "y"}, {Name: "c", Sprite: "z"}},
+		{{Name: "", Sprite: "x"}},
+		{{Name: "a", Sprite: "bad id"}},
+	} {
+		if _, err := recipe.Compile(r, recipe.Options{GameID: "g", Scenery: bad}); err == nil {
+			t.Fatalf("scenery %v should be rejected", bad)
+		}
+	}
+}
+
 // The point of the recipe: what a generator must write is a small
 // fraction of the IR the runtime needs.
 func TestRecipeIsAFractionOfTheIR(t *testing.T) {
-	for _, name := range []string{"aurora", "rocket", "rain"} {
+	for _, name := range []string{"aurora", "rocket", "rain", "bubbles", "reef"} {
 		data, _ := os.ReadFile(filepath.Join("testdata", name+".recipe.json"))
 		r, _ := recipe.Decode(data)
 		raw, _ := compileChecked(t, r, recipe.Options{GameID: name})

@@ -1,6 +1,8 @@
 // Package pipeline runs the async generation job: spec -> (user confirm) ->
-// art -> codegen -> validate -> publish. Stage implementations are stubs
-// with the real interfaces; each records latency/tokens/cost.
+// art -> codegen -> validate -> publish. ANALYZE and SPEC call a
+// creative.Analyzer/Specifier (a model provider, or the Stub); ART cuts
+// sprites out of the creator's drawing; CODEGEN compiles the design's game
+// recipe to Game IR. Every stage records latency/tokens/cost.
 package pipeline
 
 import (
@@ -10,18 +12,19 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
 	"unicode/utf8"
 
+	"doodlequest/internal/creative"
 	"doodlequest/internal/expression"
 	"doodlequest/internal/gameir"
 	"doodlequest/internal/media"
 	"doodlequest/internal/model"
-	"doodlequest/internal/shim"
+	"doodlequest/internal/restyle"
 	"doodlequest/internal/store"
+	"doodlequest/internal/validator"
 )
 
 // stageOrder is the full pipeline. Spec runs first and pauses for user
@@ -48,10 +51,17 @@ type BrowserGate func(ctx context.Context, gameID string, ir *gameir.Document) e
 
 type Runner struct {
 	store               store.Store
+	analyzer            creative.Analyzer
+	specifier           creative.Specifier
+	providerName        string
 	confirmMu           sync.Mutex // serializes confirmation check + running transition
 	browserGateMu       sync.RWMutex
 	browserGate         BrowserGate
 	browserGateRequired bool
+	// restyleEditor is the image model ART restyles with before the
+	// procedural restylers; nil draws styles procedurally only.
+	restyleEditor  restyle.ImageEditor
+	restyleTimeout time.Duration
 }
 
 // ConfigureBrowserGate is safe before or during generation. required=true
@@ -81,7 +91,83 @@ func runBrowserGate(ctx context.Context, gate BrowserGate, gameID string, ir *ga
 	}
 }
 
-func NewRunner(st store.Store) *Runner { return &Runner{store: st} }
+func NewRunner(st store.Store) *Runner {
+	return &Runner{store: st, analyzer: creative.Stub{}, specifier: creative.Stub{}, providerName: "stub"}
+}
+
+// ConfigureRestyle installs the image model used to draw sprites in a
+// style. Every model answer is locked to the creator's silhouette and
+// guarded; when it fails, times out or loses the drawing's features the
+// procedural restyle is used, and when that fails too the sprite stays as
+// drawn. A nil editor restores procedural-only restyling. Call before
+// serving.
+func (r *Runner) ConfigureRestyle(editor restyle.ImageEditor, timeout time.Duration) {
+	r.restyleEditor = editor
+	r.restyleTimeout = timeout
+}
+
+// ConfigureCreative installs the model provider for ANALYZE and SPEC.
+// Call before serving; nil arguments keep the Stub.
+func (r *Runner) ConfigureCreative(name string, a creative.Analyzer, s creative.Specifier) {
+	if a != nil {
+		r.analyzer = a
+	}
+	if s != nil {
+		r.specifier = s
+	}
+	if name != "" {
+		r.providerName = name
+	}
+}
+
+// Provider names the configured creative provider ("stub" by default).
+func (r *Runner) Provider() string { return r.providerName }
+
+// MaxSpecRevisions bounds the generate -> validate -> revise loop.
+const MaxSpecRevisions = 2
+
+// SourceArtifact is where a game's downscaled source drawing is kept. It is
+// never declared in Game IR, so delivery endpoints cannot serve it.
+const SourceArtifact = "source/drawing.jpg"
+
+// AnalyzeImage runs ANALYZE on an uploaded image: decode (bounded),
+// downscale, and ask the analyzer for elements. It returns the downscaled
+// JPEG so the caller can keep it for ART. With no image, keywords become
+// elements (stub behaviour) and no model is called.
+func (r *Runner) AnalyzeImage(ctx context.Context, images []model.ImageInput, keywords []string) (*creative.Analysis, []byte, *model.LLMUsage, error) {
+	var dataURL string
+	for _, img := range images {
+		if img.DataURL != "" {
+			dataURL = img.DataURL
+			break
+		}
+	}
+	if dataURL == "" {
+		els, intent := creative.StubElements(keywords)
+		return &creative.Analysis{Elements: els, Intent: intent}, nil, &model.LLMUsage{Provider: "stub"}, nil
+	}
+	img, err := media.DecodeDataURL(dataURL)
+	if err != nil {
+		return nil, nil, nil, &InputError{err}
+	}
+	jpeg := media.EncodeJPEG(media.Downscale(img, media.SourceMaxEdge), 85)
+	a, usage, err := r.analyzer.Analyze(ctx, jpeg, keywords)
+	if err != nil {
+		return nil, nil, usage, err
+	}
+	if len(a.Elements) == 0 {
+		// The stub reads keywords only; an image with no keywords still
+		// needs a hero.
+		a.Elements, a.Intent = creative.StubElements(nil)
+	}
+	return a, jpeg, usage, nil
+}
+
+// InputError marks a creator-input problem (as opposed to a provider failure).
+type InputError struct{ Err error }
+
+func (e *InputError) Error() string { return e.Err.Error() }
+func (e *InputError) Unwrap() error { return e.Err }
 
 func newID() string {
 	var b [9]byte
@@ -108,41 +194,6 @@ func stageIdx(j *model.Job, n model.StageName) int {
 	return -1
 }
 
-// StubVisionAnalyze pretends to read the kid's drawing: keywords become
-// elements, and an intent is guessed from them. The real vision model
-// replaces this function; the contract (elements + intent) stays.
-func StubVisionAnalyze(images []model.ImageInput, keywords []string) ([]model.Element, string) {
-	kinds := []string{"character", "prop", "prop", "background"}
-	labels := keywords
-	if len(labels) == 0 {
-		labels = []string{"dragon", "castle"}
-	}
-	elements := make([]model.Element, 0, len(labels))
-	for i, l := range labels {
-		l = strings.ToLower(strings.TrimSpace(l))
-		if l == "" {
-			continue
-		}
-		kind := kinds[i%len(kinds)]
-		elements = append(elements, model.Element{
-			ID:          fmt.Sprintf("el_%d", i+1),
-			Label:       l,
-			Kind:        kind,
-			Description: fmt.Sprintf("a kid's drawing of a %s (vision stub)", l),
-		})
-	}
-	intent := fmt.Sprintf("A tap-to-collect game starring %s", joinLabels(elements))
-	return elements, intent
-}
-
-func joinLabels(els []model.Element) string {
-	ls := make([]string, len(els))
-	for i, e := range els {
-		ls[i] = e.Label
-	}
-	return strings.Join(ls, ", ")
-}
-
 // capTitle preserves the existing byte budget without cutting a UTF-8
 // character in half. Remix parents can have bilingual or emoji titles; raw
 // s[:n] produced invalid UTF-8 when the boundary landed inside a code point.
@@ -161,47 +212,31 @@ func capTitle(s string, n int) string {
 	return strings.TrimSpace(s[:cut])
 }
 
-// buildDesignDoc is the stub SPEC stage: elements + intent -> design doc.
-// The real SPEC LLM replaces this; output schema stays.
-func buildDesignDoc(elements []model.Element, intent string, keywords []string) *model.DesignDoc {
-	star := "dragon"
-	if len(elements) > 0 {
-		star = elements[0].Label
-	}
-	titleStar := strings.Title(star)
-	mood := "adventurous"
-	if len(keywords) > 0 {
-		for _, k := range keywords {
-			switch strings.ToLower(k) {
-			case "spooky", "scary", "ghost":
-				mood = "spooky"
-			case "calm", "sleepy", "bedtime":
-				mood = "calm"
-			}
-		}
-	}
-	return &model.DesignDoc{
-		Title:         fmt.Sprintf("%s's Big Day", titleStr(titleStar)),
-		Plot:          fmt.Sprintf("%s wakes up to find the sky raining stars. %s must catch 10 falling stars before bedtime!", titleStar, titleStar),
-		Mechanics:     "Tap to move your character left/right. Catch falling stars. First to 10 wins.",
-		Controls:      []string{"tap"},
-		WinCondition:  "Catch 10 stars",
-		LoseCondition: "None — endless until you win (kid-friendly)",
-		Elements:      elements,
-		MusicMood:     mood,
-	}
-}
-
-func titleStr(s string) string {
-	if s == "" {
-		return s
-	}
-	return strings.ToUpper(s[:1]) + s[1:]
+// StartOptions tunes how a job runs after SPEC.
+type StartOptions struct {
+	// AutoConfirm continues straight to ART when SPEC succeeds instead of
+	// pausing for the creator to confirm the design.
+	AutoConfirm bool
+	// Genre and Style are the creator's picks from the recipe catalogs;
+	// empty lets the specifier choose.
+	Genre string
+	Style string
+	// FromIdea marks a game made from typed words alone (one-screen
+	// Create, no picture). Its elements already carry roles in order, so
+	// when no model is configured the Heuristic plans it instead of the
+	// Stub's fixed template, and the creator's goodie and hazard play.
+	FromIdea bool
 }
 
 // CreateAndStart creates the job and runs the SPEC stage, then pauses for
 // user confirmation of the design doc.
 func (r *Runner) CreateAndStart(game *model.Game, elements []model.Element, intent string, keywords []string) *model.Job {
+	return r.CreateAndStartWith(game, elements, intent, keywords, StartOptions{})
+}
+
+// CreateAndStartWith is CreateAndStart with options; with AutoConfirm the
+// job runs SPEC through PUBLISH without waiting for Confirm.
+func (r *Runner) CreateAndStartWith(game *model.Game, elements []model.Element, intent string, keywords []string, opts StartOptions) *model.Job {
 	now := time.Now()
 	job := &model.Job{
 		ID:        newID(),
@@ -212,7 +247,7 @@ func (r *Runner) CreateAndStart(game *model.Game, elements []model.Element, inte
 		UpdatedAt: now,
 	}
 	r.store.CreateJob(job)
-	go r.runSpec(job.ID, elements, intent, keywords)
+	go r.runSpec(job.ID, elements, intent, keywords, opts)
 	return job
 }
 
@@ -252,36 +287,56 @@ func applyRemixDesignDoc(doc *model.DesignDoc, parent *model.Game) {
 	}
 }
 
-func (r *Runner) runSpec(jobID string, elements []model.Element, intent string, keywords []string) {
+func (r *Runner) runSpec(jobID string, elements []model.Element, intent string, keywords []string, opts StartOptions) {
 	job, ok := r.store.GetJob(jobID)
 	if !ok {
 		return
 	}
 	job.Status = model.JobRunning
-	r.runStage(job, model.StageSpec, func() error {
-		job.DesignDoc = buildDesignDoc(elements, intent, keywords)
+	r.runStageUsage(job, model.StageSpec, func(record func(*model.LLMUsage)) error {
 		if game, ok := r.store.GetGame(job.GameID); ok && game.ParentGameID != "" {
+			// A remix keeps its parent's canonical gameplay; no model call.
+			job.DesignDoc = creative.StubDesignDoc(elements, keywords)
 			parent, found := r.store.GetGame(game.ParentGameID)
 			if !found || parent.Manifest == nil {
 				return fmt.Errorf("remix parent %q is unavailable", game.ParentGameID)
 			}
 			applyRemixDesignDoc(job.DesignDoc, parent)
+			return nil
 		}
-		return nil
+		specifier := r.specifier
+		if opts.FromIdea && r.providerName == "stub" {
+			specifier = creative.Heuristic{}
+		}
+		doc, err := r.specifyWithRevisions(specifier, job.GameID, creative.SpecRequest{Elements: elements, Intent: intent, Keywords: keywords, Genre: opts.Genre, Style: opts.Style}, record)
+		job.DesignDoc = doc
+		return err
 	})
 	if job.Status == model.JobFailed {
-		r.finishFailed(job, "spec stage failed")
+		// Keep the stage's actionable reason (e.g. the oracle's problems).
+		r.finishFailed(job, job.Error)
 		return
 	}
-	job.Status = model.JobAwaitingConfirm
-	job.UpdatedAt = time.Now()
-	r.store.UpdateJob(job)
-
 	if game, ok := r.store.GetGame(job.GameID); ok {
 		game.Status = model.GameGenerating
 		game.UpdatedAt = time.Now()
 		r.store.UpdateGame(game)
 	}
+	if opts.AutoConfirm {
+		// Same transition Confirm makes, under the same lock, so a stray
+		// Confirm can never start a second pipeline for this job.
+		r.confirmMu.Lock()
+		job.AutoConfirmed = true
+		job.Status = model.JobRunning
+		job.UpdatedAt = time.Now()
+		r.store.UpdateJob(job)
+		r.confirmMu.Unlock()
+		r.runRemaining(job.ID)
+		return
+	}
+	job.Status = model.JobAwaitingConfirm
+	job.UpdatedAt = time.Now()
+	r.store.UpdateJob(job)
 }
 
 // Confirm resumes the pipeline after the user approves (or edits) the
@@ -302,8 +357,17 @@ func (r *Runner) Confirm(gameID string, doc *model.DesignDoc) (*model.Job, error
 	if job.Status != model.JobAwaitingConfirm {
 		return nil, fmt.Errorf("job %s is %s, not awaiting confirmation", job.ID, job.Status)
 	}
-	if doc != nil && doc.Title != "" {
-		job.DesignDoc = doc
+	if doc != nil && (doc.Title != "" || doc.Recipe != nil) {
+		if doc.Recipe == nil && job.DesignDoc != nil && job.DesignDoc.Recipe != nil {
+			// The display fields of a recipe design always restate its
+			// recipe, so an edit that carries no recipe changes nothing;
+			// keep the design that passed the oracle.
+		} else {
+			// A recipe is authoritative: restate its display fields so the
+			// creator's edits to the recipe show in the confirmed design.
+			creative.Describe(doc)
+			job.DesignDoc = doc
+		}
 	}
 	job.Status = model.JobRunning
 	job.UpdatedAt = time.Now()
@@ -318,52 +382,54 @@ func (r *Runner) runRemaining(jobID string) {
 		return
 	}
 	doc := job.DesignDoc
+	var parent *model.Game // set for a remix
+	if child, ok := r.store.GetGame(job.GameID); ok && child.ParentGameID != "" {
+		p, found := r.store.GetGame(child.ParentGameID)
+		if !found || p.Manifest == nil || p.GameIR == nil {
+			r.runStage(job, model.StageArt, func() error {
+				return fmt.Errorf("remix parent %q has no published canonical Game IR", child.ParentGameID)
+			})
+			r.stopOnStageFailure(job)
+			return
+		}
+		parent = p
+	}
+	// Every new game is compiled from a game recipe; only a remix (which
+	// copies its parent's IR) has none. Designs are re-checked after
+	// confirmation: a creator's edits must not reach CODEGEN as an
+	// uncompilable design.
+	var problems []string
+	if parent == nil {
+		problems = DesignProblems(doc, job.GameID)
+	}
+	if len(problems) > 0 {
+		r.runStage(job, model.StageArt, func() error {
+			return fmt.Errorf("confirmed design is invalid: %s", strings.Join(problems, "; "))
+		})
+		r.stopOnStageFailure(job)
+		return
+	}
+	// cut records sprites cut out of the creator's own drawing.
+	cut := map[string]bool{}
 
-	// ART: polish sprites + music.
+	// ART: the creator's drawing first, procedural art as the fallback. A
+	// remix copies every asset its parent's IR declares, so the child
+	// package cannot reference a file that was not copied.
 	r.runStage(job, model.StageArt, func() error {
-		if child, ok := r.store.GetGame(job.GameID); ok && child.ParentGameID != "" {
-			parent, found := r.store.GetGame(child.ParentGameID)
-			if !found || parent.Manifest == nil {
-				return fmt.Errorf("remix parent %q is unavailable", child.ParentGameID)
-			}
-			if parent.GameIR != nil {
-				// Canonical IR is authoritative for every remix profile, including
-				// Bobo. Copy every declared asset so the child package cannot
-				// retain references to files that were not copied.
-				for _, asset := range parent.GameIR.Assets {
-					if asset.URI == "" {
-						continue
-					}
-					data, contentType, exists := r.store.GetArtifact(parent.ID, asset.URI)
-					if !exists {
-						return fmt.Errorf("remix parent asset %q (%s) is missing", asset.ID, asset.URI)
-					}
-					r.store.PutArtifact(job.GameID, asset.URI, data, contentType)
-				}
-			} else {
-				return fmt.Errorf("remix parent %q has no canonical Game IR to preserve", parent.ID)
-			}
-		}
-		for i, el := range doc.Elements {
-			if i >= 4 {
-				break
-			}
-			spriteID := fmt.Sprintf("el_%d", i+1)
-			r.store.PutArtifact(job.GameID, "sprites/"+spriteID+".png",
-				media.SpritePNG(el.Label), "image/png")
-		}
-		// A creator can confirm a questionnaire with no extracted elements.
-		// CODEGEN supplies a fallback player asset reference in that case;
-		// ART must emit its real PNG bytes before the package is published.
-		if len(doc.Elements) == 0 {
-			if game, ok := r.store.GetGame(job.GameID); ok && game.ParentGameID == "" {
-				r.store.PutArtifact(job.GameID, "sprites/el_1.png",
-					media.SpritePNG("friendly player"), "image/png")
-			}
-		}
-		r.store.PutArtifact(job.GameID, "sprites/star.png", media.StarPNG(), "image/png")
-		if game, ok := r.store.GetGame(job.GameID); !ok || game.ParentGameID == "" {
+		if parent == nil {
+			r.renderPlannedArt(job.GameID, doc, cut)
 			r.store.PutArtifact(job.GameID, "audio/theme.wav", media.MusicWAV(doc.MusicMood), "audio/wav")
+			return nil
+		}
+		for _, asset := range parent.GameIR.Assets {
+			if asset.URI == "" {
+				continue
+			}
+			data, contentType, exists := r.store.GetArtifact(parent.ID, asset.URI)
+			if !exists {
+				return fmt.Errorf("remix parent asset %q (%s) is missing", asset.ID, asset.URI)
+			}
+			r.store.PutArtifact(job.GameID, asset.URI, data, contentType)
 		}
 		return nil
 	})
@@ -371,43 +437,46 @@ func (r *Runner) runRemaining(jobID string) {
 		return
 	}
 
-	// CODEGEN: produce the canonical declarative Game IR. The GameShim output
-	// is retained only as a temporary HTML5 test oracle during migration.
-	var gameJS string
+	// CODEGEN: produce the canonical declarative Game IR. Game IR is the only
+	// generated gameplay artifact; GameShim JavaScript was removed.
 	var canonicalIR *gameir.Document
 	r.runStage(job, model.StageCodegen, func() error {
-		child, _ := r.store.GetGame(job.GameID)
-		if child != nil && child.ParentGameID != "" {
-			parent, found := r.store.GetGame(child.ParentGameID)
-			if !found {
-				return fmt.Errorf("remix parent %q is unavailable", child.ParentGameID)
-			}
+		if parent != nil {
+			child, _ := r.store.GetGame(job.GameID)
 			var err error
 			canonicalIR, err = buildRemixIR(doc, child, parent)
 			if err != nil {
 				return err
 			}
 		} else {
-			canonicalIR = buildGameIR(doc, job.GameID)
+			res, err := compileDesign(doc, job.GameID, cut)
+			if err != nil {
+				return err
+			}
+			canonicalIR = res.IR
 		}
 		data, err := json.MarshalIndent(canonicalIR, "", "  ")
 		if err != nil {
 			return fmt.Errorf("encode Game IR: %w", err)
 		}
 		r.store.PutArtifact(job.GameID, "game-ir.json", data, "application/json")
-		gameJS = shim.BuildGameJS(doc, "el_1")
-		r.store.PutArtifact(job.GameID, "game.js", []byte(gameJS), "application/javascript")
 		return nil
 	})
 	if r.stopOnStageFailure(job) {
 		return
 	}
 
-	// VALIDATE: semantic Game IR validation is authoritative; the legacy
-	// static check only keeps the temporary HTML5 oracle safe during migration.
+	// VALIDATE: semantic Game IR validation is authoritative.
 	r.runStage(job, model.StageValidate, func() error {
 		if err := gameir.Validate(canonicalIR); err != nil {
 			return fmt.Errorf("invalid generated Game IR: %w", err)
+		}
+		// Recipe games must also pass every static experience check
+		// (slots, balance, failure model, ramp, milestones).
+		if parent == nil {
+			if problems := validator.ExperienceProblems(canonicalIR); len(problems) > 0 {
+				return fmt.Errorf("generated game failed experience checks: %s", strings.Join(problems, "; "))
+			}
 		}
 		// Static IR validation does not verify persisted artifact bytes.
 		// Fail the job before PUBLISH if a referenced hero, sound or other
@@ -420,9 +489,6 @@ func (r *Runner) runRemaining(jobID string) {
 			if err := expression.ValidateAgainstGameIR(game.PlayableExpression, canonicalIR); err != nil {
 				return fmt.Errorf("playable expression does not match generated Game IR: %w", err)
 			}
-		}
-		if err := staticChecks(gameJS); err != nil {
-			return fmt.Errorf("temporary HTML5 reference failed static checks: %w", err)
 		}
 		// A required browser gate must execute on the canonical IR BEFORE any
 		// manifest/ready state exists. Inconclusive or missing evidence fails
@@ -464,40 +530,22 @@ func (r *Runner) runRemaining(jobID string) {
 			Entry:    "game-ir.json",
 			Controls: doc.Controls,
 		}
-		preserveParentAssets := false
-		if game.ParentGameID != "" {
-			if parent, found := r.store.GetGame(game.ParentGameID); found &&
-				parent.Manifest != nil && parent.GameIR != nil {
-				m.Assets = parent.Manifest.Assets
-				m.Controls = append([]string(nil), parent.Manifest.Controls...)
-				preserveParentAssets = true
-			}
-		}
-		if !preserveParentAssets {
-			for i, el := range doc.Elements {
-				if i >= 4 {
-					break
+		if parent != nil {
+			m.Assets = parent.Manifest.Assets
+			m.Controls = append([]string(nil), parent.Manifest.Controls...)
+		} else {
+			// Manifest order follows the art plan: hero, goodies, hazards,
+			// scenery.
+			for _, ref := range planArt(doc, job.GameID) {
+				source := "generated"
+				switch {
+				case cut[ref.AssetID]:
+					source = "user_drawing"
+				case ref.Procedure == "star":
+					source = "procedural"
 				}
-				spriteID := fmt.Sprintf("el_%d", i+1)
-				// The stub renderer uses synthetic PNGs, not uploaded drawing pixels.
-				m.Assets.Sprites = append(m.Assets.Sprites, model.SpriteAsset{
-					ID:     spriteID,
-					Src:    "sprites/" + spriteID + ".png",
-					Source: "generated",
-					Label:  el.Label,
-				})
+				m.Assets.Sprites = append(m.Assets.Sprites, model.SpriteAsset{ID: ref.AssetID, Src: ref.URI, Source: source, Label: ref.Alt})
 			}
-			// Mirror CODEGEN's fallback asset in the bundle manifest so the
-			// player's image URI resolves even when the confirmed source
-			// questionnaire contained no identified elements.
-			if len(doc.Elements) == 0 {
-				m.Assets.Sprites = append(m.Assets.Sprites, model.SpriteAsset{
-					ID: "player", Src: "sprites/el_1.png", Source: "generated", Label: "friendly player",
-				})
-			}
-			m.Assets.Sprites = append(m.Assets.Sprites, model.SpriteAsset{
-				ID: "star", Src: "sprites/star.png", Source: "procedural", Label: "star",
-			})
 			m.Assets.Music = model.MusicAsset{Src: "audio/theme.wav", Mood: doc.MusicMood, Source: "library"}
 		}
 		m.Visibility = game.Visibility
@@ -533,18 +581,26 @@ func (r *Runner) stopOnStageFailure(job *model.Job) bool {
 }
 
 func (r *Runner) finishFailed(job *model.Job, errMsg string) {
-	job.Status = model.JobFailed
-	job.Error = errMsg
-	job.UpdatedAt = time.Now()
-	r.store.UpdateJob(job)
+	// Mark the game failed before the job: anyone who sees the job as
+	// failed must also see the game as failed, never still "generating".
 	if game, ok := r.store.GetGame(job.GameID); ok {
 		game.Status = model.GameFailed
 		game.UpdatedAt = time.Now()
 		r.store.UpdateGame(game)
 	}
+	job.Status = model.JobFailed
+	job.Error = errMsg
+	job.UpdatedAt = time.Now()
+	r.store.UpdateJob(job)
 }
 
 func (r *Runner) runStage(job *model.Job, name model.StageName, fn func() error) {
+	r.runStageUsage(job, name, func(func(*model.LLMUsage)) error { return fn() })
+}
+
+// runStageUsage runs one stage; fn reports each model call through record
+// so the stage carries real provider, token and cost totals.
+func (r *Runner) runStageUsage(job *model.Job, name model.StageName, fn func(record func(*model.LLMUsage)) error) {
 	i := stageIdx(job, name)
 	if i < 0 {
 		return
@@ -557,13 +613,24 @@ func (r *Runner) runStage(job *model.Job, name model.StageName, fn func() error)
 	job.UpdatedAt = now
 	r.store.UpdateJob(job)
 
+	st.TokensIn, st.TokensOut, st.CostUSD = 0, 0, 0
+	record := func(u *model.LLMUsage) {
+		if u == nil {
+			return
+		}
+		if u.Provider != "" && u.Provider != "stub" {
+			st.Provider = u.Provider + ":" + u.Model
+		}
+		st.TokensIn += u.TokensIn
+		st.TokensOut += u.TokensOut
+		st.CostUSD += u.CostUSD
+	}
 	start := time.Now()
-	err := fn()
+	err := fn(record)
 
 	end := time.Now()
 	st.EndedAt = &end
 	st.LatencyMs = end.Sub(start).Milliseconds()
-	st.TokensIn, st.TokensOut, st.CostUSD = 0, 0, 0 // stub: instrumented, zero cost
 	if err != nil {
 		st.Status = model.StageFailed
 		st.Error = err.Error()
@@ -604,171 +671,6 @@ func validateGeneratedAssets(st store.Store, gameID string, ir *gameir.Document)
 	}
 	return nil
 }
-
-// staticChecks enforces the shim hard rules that don't need a browser:
-// no network, no eval, Shim.end reachable.
-func staticChecks(gameJS string) error {
-	if gameJS == "" {
-		return fmt.Errorf("empty game.js")
-	}
-	for _, banned := range []string{"fetch(", "XMLHttpRequest", "eval(", "import("} {
-		if strings.Contains(gameJS, banned) {
-			return fmt.Errorf("banned construct %q in game.js", banned)
-		}
-	}
-	if !strings.Contains(gameJS, "Shim.end(") {
-		return fmt.Errorf("game.js never calls Shim.end")
-	}
-	return nil
-}
-
-func designTargetFromWinCondition(doc *model.DesignDoc) (int, bool) {
-	if doc == nil {
-		return 0, false
-	}
-	for _, token := range strings.Fields(doc.WinCondition) {
-		digits := strings.Builder{}
-		for _, r := range token {
-			if r >= '0' && r <= '9' {
-				digits.WriteRune(r)
-			}
-		}
-		if digits.Len() == 0 {
-			continue
-		}
-		n, err := strconv.Atoi(digits.String())
-		if err != nil || n < 1 || n > 100 {
-			return 0, false
-		}
-		return n, true
-	}
-	return 0, false
-}
-
-func targetScoreFromDesignDoc(doc *model.DesignDoc) int {
-	// The confirmed win condition is authoritative; unrelated numbers in
-	// plot/mechanics text must never silently change the objective.
-	if n, ok := designTargetFromWinCondition(doc); ok {
-		return n
-	}
-	return 10
-}
-
-func buildGameIR(doc *model.DesignDoc, gameID string) *gameir.Document {
-	if doc == nil {
-		doc = &model.DesignDoc{Title: "A Little Adventure", Plot: "Catch falling stars.", WinCondition: "Catch 10 stars"}
-	}
-	target := targetScoreFromDesignDoc(doc)
-	targetScore := float64(target)
-	speed := 180.0
-	assets := make([]gameir.Asset, 0, len(doc.Elements)+2)
-	entities := make([]gameir.Entity, 0, len(doc.Elements)+2)
-	for i, element := range doc.Elements {
-		if i >= 4 {
-			break
-		}
-		id := fmt.Sprintf("el_%d", i+1)
-		assets = append(assets, gameir.Asset{
-			ID: id, Kind: "image", URI: "sprites/" + id + ".png",
-			MIMEType: "image/png", Source: "generated", AltText: element.Label,
-		})
-		kind := "decoration"
-		components := []string{}
-		if i == 0 {
-			kind = "player"
-			components = []string{"movement", "collider", "score"}
-		}
-		entities = append(entities, gameir.Entity{
-			ID: id, Kind: kind, AssetID: id,
-			Position: []float64{float64(100 + i*80), 690},
-			Size:     []float64{64, 64}, Components: components,
-			Properties: map[string]any{"sourceLabel": element.Label, "sourceKind": element.Kind},
-		})
-	}
-	// A generated design should always have a controllable player, even if
-	// a caller confirms a design document with no extracted elements.
-	playerID := "el_1"
-	if len(doc.Elements) == 0 {
-		playerID = "player"
-		assets = append(assets, gameir.Asset{ID: playerID, Kind: "image", URI: "sprites/el_1.png", MIMEType: "image/png", Source: "generated", AltText: "player"})
-		entities = append(entities, gameir.Entity{ID: playerID, Kind: "player", AssetID: playerID, Position: []float64{195, 700}, Size: []float64{64, 64}, Components: []string{"movement", "collider", "score"}})
-	}
-	assets = append(assets,
-		gameir.Asset{ID: "star", Kind: "image", URI: "sprites/star.png", MIMEType: "image/png", Source: "generated", AltText: "collectible star"},
-		gameir.Asset{ID: "theme", Kind: "audio", URI: "audio/theme.wav", MIMEType: "audio/wav", Source: "generated", AltText: "background music"},
-	)
-	// Two initial pickups make the first interaction immediate. A template
-	// plus timer continuously supplies more stars until the design target is
-	// reached; collecting one never makes the objective permanently unreachable.
-	for i, pos := range [][]float64{{120, 250}, {270, 180}} {
-		entities = append(entities, gameir.Entity{
-			ID: fmt.Sprintf("star-%d", i+1), Kind: "pickup", AssetID: "star",
-			Position: pos, Size: []float64{30, 30}, Components: []string{"collider", "collectible"},
-			Behavior: &gameir.Behavior{Type: "fall", Speed: &speed},
-		})
-	}
-	starTemplate := gameir.Entity{
-		ID: "star-pickup-template", Kind: "pickup", AssetID: "star",
-		Position: []float64{195, 120}, Size: []float64{30, 30},
-		Components: []string{"collider", "collectible"},
-		Behavior:   &gameir.Behavior{Type: "fall", Speed: &speed},
-	}
-	collectActions := []gameir.Action{
-		{Type: "add_score", Value: 1},
-		{Type: "destroy_entity"},
-	}
-	rules := []gameir.Rule{
-		{ID: "start-theme", When: gameir.Condition{Event: "game_start"}, Actions: []gameir.Action{{Type: "play_sound", AssetID: "theme"}}},
-		{ID: "collect-star-1", When: gameir.Condition{Event: "collected", Source: playerID, Target: "star-1"}, Actions: collectActions},
-		{ID: "collect-star-2", When: gameir.Condition{Event: "collected", Source: playerID, Target: "star-2"}, Actions: collectActions},
-		{ID: "collect-spawned-star", When: gameir.Condition{Event: "collected", Source: playerID, Target: "star-pickup-template"}, Actions: collectActions},
-		{ID: "spawn-falling-stars", When: gameir.Condition{Event: "timer_elapsed", Value: floatPtr(0.7)}, Actions: []gameir.Action{{Type: "spawn_entity", Target: "star-pickup-template"}}},
-		{ID: "finish-game", When: gameir.Condition{Event: "score_reached", Source: playerID, Value: &targetScore}, Actions: []gameir.Action{{Type: "show_text", Value: "You did it!"}, {Type: "end_game", Value: true}}},
-	}
-	controlsHint := strings.TrimSpace(doc.Mechanics)
-	if len(controlsHint) > 80 {
-		controlsHint = controlsHint[:80]
-	}
-	objectiveLabel := strings.TrimSpace(doc.WinCondition)
-	if _, ok := designTargetFromWinCondition(doc); !ok || objectiveLabel == "" {
-		objectiveLabel = fmt.Sprintf("Catch %d stars", target)
-	}
-	if len(objectiveLabel) > 60 {
-		objectiveLabel = objectiveLabel[:60]
-	}
-	failureMode := "gentle"
-	if strings.Contains(strings.ToLower(doc.LoseCondition), "none") || strings.Contains(strings.ToLower(doc.LoseCondition), "endless") {
-		failureMode = "none"
-	}
-	return &gameir.Document{
-		IRVersion:    gameir.Version12,
-		Capabilities: []string{"shell.v1", "audio"},
-		Game: gameir.Game{
-			ID: gameID, Title: doc.Title, Description: doc.Plot,
-			EntryScene: "main", Orientation: "portrait",
-			SessionTargetSeconds: 90, Audience: "family",
-		},
-		Assets:        assets,
-		Scenes:        []gameir.Scene{{ID: "main", Entities: entities, Templates: []gameir.Entity{starTemplate}}},
-		InputBindings: []gameir.InputBinding{{Action: "move", Input: "drag"}, {Action: "move", Input: "tap"}},
-		Rules:         rules,
-		Experience: &gameir.Experience{
-			Archetype:   "catcher",
-			Controls:    gameir.ExpControls{Scheme: "drag_x", Hint: controlsHint},
-			Objective:   gameir.ExpObjective{Kind: "collect", Target: target, Label: objectiveLabel},
-			HUD:         gameir.ExpHUD{Left: "objective_progress", Right: "score"},
-			Start:       gameir.ExpStart{Mode: "tap_to_start"},
-			Failure:     gameir.ExpFailure{Mode: failureMode},
-			Pacing:      gameir.ExpPacing{TargetSessionSec: 90, FirstRewardWithinSec: 3, ExpectedCatchRate: 0.7, Ramp: []gameir.ExpRampStep{{At: 0, SpawnIntervalMs: 700, SpeedMul: 1}, {At: 0.65, SpawnIntervalMs: 550, SpeedMul: 1.15}}},
-			Result:      gameir.ExpResult{Win: gameir.ExpResultSide{Title: "You did it!"}},
-			Leaderboard: gameir.ExpLeaderboard{Metric: "score", Order: "desc"},
-			Feedback:    gameir.ExpFeedback{Juice: "standard"},
-		},
-		Metadata: gameir.Metadata{Tags: []string{"generated", "collecting"}},
-	}
-}
-
-func floatPtr(v float64) *float64 { return &v }
 
 // buildGenericRemixIR applies a metadata delta to a canonical parent IR.
 // Gameplay scenes, entities, assets, bindings, experience, and rules are

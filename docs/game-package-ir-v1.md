@@ -54,7 +54,7 @@ Validate more than JSON syntax: unique IDs, references, supported event/action t
 - `GET /v1/games/{id}/package`: returns the Game Package envelope with `packageFormatVersion: "2.0"`, `minRuntimeVersion`, `gameId`, `ir`, and asset descriptors. The player checks the minimum runtime before interpreting the package.
 - `GET /v1/games/{id}/assets/{assetId}`: delivers the corresponding package asset after resolving its ID through the validated IR.
 
-The generation pipeline writes `game-ir.json`, validates it before publication, and stores the validated document on the published game. The GameShim `game.js` artifact remains temporary HTML5 reference infrastructure; it is not the canonical package entry point and should be removed after Defold contract tests pass.
+The generation pipeline writes `game-ir.json`, validates it before publication, and stores the validated document on the published game. Game IR is the only gameplay artifact: GameShim `game.js` generation, its endpoint and the inventory `game.js` files were removed in Real Generation v1 Phase 0 (2026-12-13).
 
 ## Delivery caching and invalidation
 
@@ -82,7 +82,7 @@ Prefer a clean target architecture over indefinite compatibility. Treat the curr
 3. Change persistence and API responses to the versioned Game Package envelope. Update backend and client together; breaking API changes are acceptable.
 4. Use an HTML5 interpreter only as temporary test infrastructure if useful, not a long-term runtime for compatibility.
 5. Implement Defold against the same IR fixtures and run contract tests.
-6. After acceptance gates pass, delete GameShim models/endpoints, generated `game.js` artifacts, old runtime-selection branches and obsolete Godot experiments.
+6. ✅ Done 2026-12-13 for GameShim (`internal/shim`, `bundle/game.js`, inventory `game.js`). After acceptance gates pass, delete GameShim models/endpoints, generated `game.js` artifacts, old runtime-selection branches and obsolete Godot experiments.
 7. If legacy published games need migration, write a one-time converter and report unsupported content. Do not maintain a permanent legacy runtime by default.
 
 Game IR defines gameplay semantics. Runtime selection is based on capabilities shipped in the client and required by the package.

@@ -496,6 +496,62 @@ jobs:
             /tmp/test-feedback-playtest.json
           if-no-files-found: ignore
 
+  # Generated recipe games, played in real browsers. genbench runs the
+  # no-model heuristic provider over its synthetic drawings, plus games
+  # made from typed ideas alone (one-screen Create, no picture), and exports
+  # the games it publishes; the probe must pass every one, and every game whose
+  # recipe scores (catch, dodge) must show a score change while it plays.
+  recipe-playtest:
+    needs: test
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install playtest worker
+        working-directory: tools/playtest
+        run: npm install --no-audit --no-fund
+      - name: Install browser dependencies
+        run: npx --prefix tools/playtest playwright install --with-deps ${{ matrix.browser }}
+      - name: Generate recipe games
+        run: go run ./cmd/genbench -synthetic -ideas -provider heuristic -export /tmp/recipe-inventory
+      - name: Start the server on the generated games
+        run: |
+          go build -o /tmp/dq-server ./cmd/server
+          PORT=18098 INVENTORY_DIR=/tmp/recipe-inventory /tmp/dq-server > /tmp/dq-server.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:18098/healthz && break || sleep 1
+          done
+      - name: Play every generated game (${{ matrix.browser }})
+        run: |
+          ids=$(python3 -c "import json,glob; print(','.join(json.load(open(p))['game_id'] for p in sorted(glob.glob('/tmp/recipe-inventory/*/manifest.json'))))")
+          echo "games: $ids"
+          # The probe exits 1 when a game fails; the gate below explains which.
+          node tools/playtest/probe.mjs --base http://localhost:18098 --games "$ids" \
+            --browser ${{ matrix.browser }} --shots /tmp/recipe-playtest-${{ matrix.browser }} \
+            > /tmp/recipe-playtest-report.json || true
+      - name: Every generated game passes and scores
+        run: node tools/playtest/recipe-games-check.mjs /tmp/recipe-playtest-report.json /tmp/recipe-inventory
+      - name: Upload recipe playtest report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: recipe-playtest-${{ matrix.browser }}
+          path: |
+            /tmp/recipe-playtest-${{ matrix.browser }}/
+            /tmp/recipe-playtest-report.json
+            /tmp/dq-server.log
+          if-no-files-found: ignore
+
   # Epic #202 / #315: separately repeated seeded replays are not enough.
   # Require the *same semantic state* at the same fixed step in both browser
   # engines using their actual uploaded replay reports, not fabricated data.

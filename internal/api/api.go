@@ -18,6 +18,7 @@ import (
 	"sync"
 	"time"
 
+	"doodlequest/internal/creative"
 	"doodlequest/internal/gameir"
 	"doodlequest/internal/model"
 	"doodlequest/internal/pipeline"
@@ -211,6 +212,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("POST /v1/games/{id}/repair/discard", s.handleRepairDiscard)
 	mux.HandleFunc("POST /v1/ingest", s.handleIngest)
 	mux.HandleFunc("POST /v1/games", s.handleCreateGame)
+	mux.HandleFunc("GET /v1/genres", s.handleGenres)
 	mux.HandleFunc("GET /v1/games/{id}", s.handleGetGame)
 	mux.HandleFunc("GET /v1/games/{id}/remix-eligibility", s.handleRemixEligibility)
 	mux.HandleFunc("PUT /v1/games/{id}/previews/{version}/{asset}", s.handleUploadPreviewAsset)
@@ -218,7 +220,6 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("PUT /v1/games/{id}/preview", s.handleSetPreviewMetadata)
 	mux.HandleFunc("POST /v1/games/{id}/confirm", s.handleConfirm)
 	mux.HandleFunc("GET /v1/games/{id}/bundle", s.handleGetBundle)
-	mux.HandleFunc("GET /v1/games/{id}/bundle/game.js", s.handleGameJS)
 	mux.HandleFunc("GET /v1/games/{id}/bundle/game-ir.json", s.handleGameIRArtifact)
 	mux.HandleFunc("GET /v1/games/{id}/bundle/sprites/{sprite}", s.handleSprite)
 	mux.HandleFunc("GET /v1/games/{id}/bundle/audio/theme.wav", s.handleMusic)
@@ -397,8 +398,8 @@ func (s *Server) handleRoot(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/player", http.StatusFound)
 }
 
-// GET /player — the web player: lists public games, runs any bundle
-// through the GameShim v1 runtime.
+// GET /player — the web player: lists public games and runs their
+// canonical Game IR through the PixiJS + Rapier runtime.
 func (s *Server) handlePlayer(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
@@ -533,13 +534,33 @@ func (s *Server) handleIngest(w http.ResponseWriter, r *http.Request) {
 	if !decodeJSONLimit(w, r, &req, maxPhotoBodyBytes) {
 		return
 	}
-	elements, intent := pipeline.StubVisionAnalyze(req.Images, req.Keywords)
+	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Minute)
+	defer cancel()
+	analysis, sourceJPEG, usage, err := s.runner.AnalyzeImage(ctx, req.Images, req.Keywords)
+	if err != nil {
+		var inputErr *pipeline.InputError
+		if errors.As(err, &inputErr) {
+			writeErrorCode(w, http.StatusBadRequest, "invalid_image", err.Error())
+			return
+		}
+		log.Printf("ingest: analysis failed: %v", err)
+		writeErrorCode(w, http.StatusBadGateway, "analysis_failed",
+			"We couldn't read this drawing right now. Please try again.")
+		return
+	}
 	res := &model.IngestResult{
 		IngestID:      pipeline.NewID(),
-		Elements:      elements,
-		GuessedIntent: intent,
+		Elements:      analysis.Elements,
+		GuessedIntent: analysis.Intent,
 		Keywords:      req.Keywords,
 		CreatedAt:     time.Now(),
+		HasSource:     len(sourceJPEG) > 0,
+		Usage:         usage,
+	}
+	if res.HasSource {
+		// Kept privately under the ingest's own namespace; copied onto the
+		// game at create time so ART can cut sprites out of it.
+		s.store.PutArtifact(ingestNamespace(res.IngestID), pipeline.SourceArtifact, sourceJPEG, "image/jpeg")
 	}
 	s.store.CreateIngest(res)
 	writeJSON(w, http.StatusOK, res)
@@ -552,6 +573,10 @@ func (s *Server) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	elements, intent := req.Elements, req.Intent
+	if msg := genreStyleProblem(req.Genre, req.Style); msg != "" {
+		writeErrorCode(w, http.StatusBadRequest, "invalid_genre_or_style", msg)
+		return
+	}
 	if req.PlayableExpression != nil {
 		if err := req.PlayableExpression.Validate(); err != nil {
 			writeErrorCode(w, http.StatusBadRequest, "invalid_playable_expression", err.Error())
@@ -605,10 +630,17 @@ func (s *Server) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 			intent = parent.Intent
 		}
 	}
+	var sourceIngest string
+	fromIdea := false
 	if req.IngestID != "" {
 		if ing, ok := s.store.GetIngest(req.IngestID); ok {
 			if len(elements) == 0 {
 				elements = ing.Elements
+			} else {
+				elements = withIngestBoxes(elements, ing.Elements)
+			}
+			if ing.HasSource {
+				sourceIngest = ing.IngestID
 			}
 			if intent == "" {
 				intent = ing.GuessedIntent
@@ -618,8 +650,20 @@ func (s *Server) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if len(elements) == 0 && strings.TrimSpace(intent) != "" {
+		// One-screen Create: an idea typed with no picture. The words name
+		// the hero and what it catches and dodges; no model is called.
+		if len([]rune(intent)) > creative.MaxIdeaRunes {
+			writeErrorCode(w, http.StatusBadRequest, "idea_too_long",
+				fmt.Sprintf("an idea without a picture can be at most %d characters", creative.MaxIdeaRunes))
+			return
+		}
+		intent = strings.TrimSpace(intent)
+		elements = creative.IdeaElements(intent)
+		fromIdea = true
+	}
 	if len(elements) == 0 {
-		writeErr(w, http.StatusBadRequest, "need elements (or a valid ingest_id)")
+		writeErr(w, http.StatusBadRequest, "need elements, an intent, or a valid ingest_id")
 		return
 	}
 	now := time.Now()
@@ -637,7 +681,12 @@ func (s *Server) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 		UpdatedAt:          now,
 	}
 	s.store.CreateGame(game)
-	job := s.runner.CreateAndStart(game, elements, intent, req.Keywords)
+	if sourceIngest != "" && req.ParentGameID == "" {
+		if data, ct, ok := s.store.GetArtifact(ingestNamespace(sourceIngest), pipeline.SourceArtifact); ok {
+			s.store.PutArtifact(game.ID, pipeline.SourceArtifact, data, ct)
+		}
+	}
+	job := s.runner.CreateAndStartWith(game, elements, intent, req.Keywords, pipeline.StartOptions{AutoConfirm: req.AutoConfirm, Genre: req.Genre, Style: req.Style, FromIdea: fromIdea})
 	game.JobID = job.ID
 	s.store.UpdateGame(game)
 	writeJSON(w, http.StatusAccepted, map[string]any{"game": game, "job": job})
@@ -699,8 +748,8 @@ func (s *Server) handleGetBundle(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	// GameShim is transitional. Never let shared caches retain its bytes
-	// across visibility or moderation changes.
+	// Bundle manifests carry no immutable version URL. Never let shared
+	// caches retain them across visibility or moderation changes.
 	w.Header().Set("Cache-Control", "private, no-store")
 	if game.Manifest == nil {
 		writeErr(w, http.StatusConflict, "bundle not published yet")
@@ -724,10 +773,6 @@ func (s *Server) serveArtifact(w http.ResponseWriter, r *http.Request, name stri
 	w.Header().Set("Content-Type", ct)
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(data)
-}
-
-func (s *Server) handleGameJS(w http.ResponseWriter, r *http.Request) {
-	s.serveArtifact(w, r, "game.js")
 }
 
 func (s *Server) handleGameIRArtifact(w http.ResponseWriter, r *http.Request) {
@@ -1366,4 +1411,28 @@ func feedScore(g *model.Game, reactions map[string]int, engagement map[string]fl
 	fresh := 1 / (1 + age/24)
 	eng := float64(reactions[g.ID]) + engagement[g.ID]
 	return fresh + 0.03*eng
+}
+
+// ingestNamespace is the artifact owner key for an ingest's private source
+// image. It can never collide with a game ID (which has no colon) and no
+// delivery route resolves it.
+func ingestNamespace(ingestID string) string { return "ingest:" + ingestID }
+
+// withIngestBoxes restores analysed bounding boxes onto client-supplied
+// elements by ID; clients that do not round-trip boxes still get sprites
+// cut from the drawing. Client boxes are never trusted over the analysis.
+func withIngestBoxes(elements, analysed []model.Element) []model.Element {
+	boxes := map[string]*[4]float64{}
+	for _, e := range analysed {
+		if e.Box != nil {
+			box := *e.Box
+			boxes[e.ID] = &box
+		}
+	}
+	out := make([]model.Element, len(elements))
+	for i, e := range elements {
+		e.Box = boxes[e.ID]
+		out[i] = e
+	}
+	return out
 }

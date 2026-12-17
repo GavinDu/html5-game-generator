@@ -13,14 +13,20 @@
 // agreement (an objective target and its winning rule, a failure mode and
 // its end_game value, a progress variable and its increments).
 //
-// Recipe v1 covers the falling-object family the shipped games and the
-// mechanic kits already use:
+// How a game plays and how it looks are separate layers (genres.go). The
+// recipe's optional genre picks the way to play; the roles it fills pick
+// the mechanic within that genre:
 //
-//	goodies only        -> catch   (archetype catcher, no-fail)
-//	goodies and hazards -> dodge   (archetype dodger, lives)
-//	hazards only        -> survive (archetype dodger, lives, win by time)
+//	falling (default)
+//	  goodies only        -> catch   (archetype catcher, no-fail)
+//	  goodies and hazards -> dodge   (archetype dodger, lives)
+//	  hazards only        -> survive (archetype dodger, lives, win by time)
+//	tap
+//	  goodies only        -> pop     (archetype tapper, no-fail)
+//	  goodies and hazards -> whack   (archetype tapper, lives)
 //
-// New mechanics are added as an optional field with a default, never by
+// The optional style picks the look from the styles the genre lists. New
+// genres and styles are added as catalog entries with defaults, never by
 // asking the model for more IR.
 package recipe
 
@@ -52,6 +58,8 @@ type Recipe struct {
 	Pace     string  `json:"pace,omitempty"`
 	Controls string  `json:"controls,omitempty"`
 	Sky      string  `json:"sky,omitempty"`
+	Genre    string  `json:"genre,omitempty"`
+	Style    string  `json:"style,omitempty"`
 	Hint     string  `json:"hint,omitempty"`
 	WinText  string  `json:"winText,omitempty"`
 	LoseText string  `json:"loseText,omitempty"`
@@ -84,22 +92,21 @@ const (
 	MinLives     = 1
 	MaxLives     = 5
 	MaxPoints    = 5
+	MaxScenery   = 2
 	maxTitle     = 60
 	maxPitch     = 200
 	maxName      = 40
 	maxLine      = 80
 )
 
-// Mechanic is derived from what the recipe contains; it is never written.
+// Mechanic is derived from the genre and the roles the recipe fills; it
+// is never written. An unknown genre reports "".
 func (r *Recipe) Mechanic() string {
-	switch {
-	case len(r.Goodies) > 0 && len(r.Hazards) > 0:
-		return "dodge"
-	case len(r.Hazards) > 0:
-		return "survive"
-	default:
-		return "catch"
+	g, ok := LookupGenre(r.Genre)
+	if !ok {
+		return ""
 	}
+	return g.mechanic(r)
 }
 
 // Decode strictly decodes one recipe: unknown fields and trailing values
@@ -160,8 +167,24 @@ func (r *Recipe) Check() []string {
 	if r.Pace != "" && !contains(Paces, r.Pace) {
 		add("pace must be one of %s", strings.Join(Paces, ", "))
 	}
+	genre, genreOK := LookupGenre(r.Genre)
+	if !genreOK {
+		add("genre must be one of %s", strings.Join(GenreIDs, ", "))
+	}
 	if r.Controls != "" && !contains(Controls, r.Controls) {
 		add("controls must be one of %s", strings.Join(Controls, ", "))
+	} else if r.Controls != "" && genreOK && !contains(genre.Controls, r.Controls) {
+		add("controls for the %s genre must be %s", genre.ID, strings.Join(genre.Controls, " or "))
+	}
+	if r.Style != "" {
+		if _, ok := LookupStyle(r.Style); !ok {
+			add("style must be one of %s", strings.Join(StyleIDs, ", "))
+		} else if genreOK && !genre.Suits(r.Style) {
+			add("style %q does not suit the %s genre; pick one of %s", r.Style, genre.ID, strings.Join(genre.Styles, ", "))
+		}
+	}
+	if genreOK && genre.needsGoodie && len(r.Goodies) == 0 {
+		add("the %s genre needs at least one goodie to play with", genre.ID)
 	}
 	if r.Sky != "" && !validColor(r.Sky) {
 		add("sky must be a hex color like #1e3a8a")
@@ -175,12 +198,21 @@ type Options struct {
 	// Drawn lists sprite asset IDs whose bytes were cut out of the
 	// creator's drawing; their assets are recorded as user_drawing.
 	Drawn map[string]bool
+	// Scenery is up to MaxScenery other drawn elements shown as still
+	// decorations along the bottom of the screen, so a creator sees every
+	// character they drew even when the recipe gives it no role. It is
+	// chosen by the pipeline, not written by the generator; each Sprite
+	// must be set. Scenery whose sprite already plays a role is skipped.
+	Scenery []Actor
 }
 
 // Sprite is one image the art stage must provide at sprites/<AssetID>.png.
 type Sprite struct {
 	AssetID string `json:"assetId"`
 	Name    string `json:"name"`
+	// Role is hero, goodie, hazard or scenery: the role that first
+	// registered this sprite. The art stage uses it to pick procedural art.
+	Role string `json:"role"`
 	// FromDrawing is true when the recipe named a sprite (an element of the
 	// creator's drawing) rather than asking for procedural art.
 	FromDrawing bool `json:"fromDrawing"`
@@ -190,6 +222,10 @@ type Sprite struct {
 type Result struct {
 	IR      *gameir.Document
 	Sprites []Sprite
+	// Genre and Style are the resolved catalog IDs. The art stage restyles
+	// every sprite with Style.
+	Genre string
+	Style string
 }
 
 // World and tuning constants. They reproduce the physics pattern of the
@@ -211,15 +247,11 @@ const (
 	hazardSize  = 56.0
 	heroY       = 720.0
 	respawnY    = -40.0
+	scenerySize = 52.0
+	sceneryY    = 808.0
 	progressVar = "caught"
 	themeAsset  = "theme"
 )
-
-var paceSpeeds = map[string][2]float64{ // goodie, hazard px/s
-	"calm":   {120, 140},
-	"normal": {150, 175},
-	"fast":   {185, 215},
-}
 
 // Compile lowers a recipe to Game IR 1.2. It is deterministic: the same
 // recipe and options always produce byte-identical IR.
@@ -230,6 +262,14 @@ func Compile(r *Recipe, opts Options) (*Result, error) {
 	if !validID(opts.GameID) {
 		return nil, fmt.Errorf("recipe: game id %q is invalid", opts.GameID)
 	}
+	if len(opts.Scenery) > MaxScenery {
+		return nil, fmt.Errorf("recipe: at most %d scenery sprites", MaxScenery)
+	}
+	for i, s := range opts.Scenery {
+		if !validID(s.Sprite) || strings.TrimSpace(s.Name) == "" {
+			return nil, fmt.Errorf("recipe: scenery[%d] needs a valid sprite and a name", i)
+		}
+	}
 	n := normalize(r)
 	c := &compiler{n: n, opts: opts, assets: map[string]bool{}}
 	return c.compile(), nil
@@ -239,6 +279,8 @@ func Compile(r *Recipe, opts Options) (*Result, error) {
 // clamped into range.
 type normalized struct {
 	Recipe
+	genre    Genre
+	style    Style
 	mechanic string
 	speeds   [2]float64
 }
@@ -256,14 +298,20 @@ func normalize(in *Recipe) normalized {
 	for i := range r.Hazards {
 		r.Hazards[i] = cleanActor(r.Hazards[i], false)
 	}
-	n := normalized{Recipe: r, mechanic: r.Mechanic()}
+	genre, _ := LookupGenre(r.Genre)
+	r.Genre = genre.ID
+	if r.Style == "" {
+		r.Style = genre.Styles[0]
+	}
+	style, _ := LookupStyle(r.Style)
+	n := normalized{Recipe: r, genre: genre, style: style, mechanic: genre.mechanic(&r)}
 	if n.Pace == "" {
 		n.Pace = "normal"
 	}
 	if n.Controls == "" {
-		n.Controls = "drag"
+		n.Controls = genre.Controls[0]
 	}
-	n.speeds = paceSpeeds[n.Pace]
+	n.speeds = genre.speeds[n.Pace]
 	switch n.mechanic {
 	case "survive":
 		if n.Goal == 0 {
@@ -315,10 +363,11 @@ type compiler struct {
 	sprites  []Sprite
 	entities []gameir.Entity
 	rules    []gameir.Rule
+	exp      *gameir.Experience
 }
 
 // sprite registers an actor's art once and returns its asset ID.
-func (c *compiler) sprite(a Actor, fallback string) string {
+func (c *compiler) sprite(a Actor, fallback, role string) string {
 	id := a.Sprite
 	if id == "" {
 		id = fallback
@@ -334,7 +383,7 @@ func (c *compiler) sprite(a Actor, fallback string) string {
 	c.assetIDs = append(c.assetIDs, gameir.Asset{
 		ID: id, Kind: "image", URI: "sprites/" + id + ".png", MIMEType: "image/png", Source: source, AltText: a.Name,
 	})
-	c.sprites = append(c.sprites, Sprite{AssetID: id, Name: a.Name, FromDrawing: a.Sprite != ""})
+	c.sprites = append(c.sprites, Sprite{AssetID: id, Name: a.Name, Role: role, FromDrawing: a.Sprite != ""})
 	return id
 }
 
@@ -357,94 +406,47 @@ func laneX(i, n int, size float64) float64 {
 
 func (c *compiler) compile() *Result {
 	n := c.n
-	hero := c.sprite(n.Hero, "hero-art")
-	heroFilter := []int{}
-	if len(n.Goodies) > 0 {
-		heroFilter = append(heroFilter, groupGoodie)
-	}
-	if len(n.Hazards) > 0 {
-		heroFilter = append(heroFilter, groupHazard)
-	}
-	c.entities = append(c.entities, gameir.Entity{
-		ID: "hero", Kind: "player", AssetID: hero, Position: []float64{worldW / 2, heroY}, Size: []float64{heroSize, heroSize},
-		Components: []string{"movement", "collider", "score", "physics_body"},
-		Physics: &gameir.Physics{
-			Body: "kinematic_position", Shape: "ball", ActiveEvents: boolp(true),
-			CollisionGroups: &gameir.CollisionGroups{Memberships: []int{groupHero}, Filter: heroFilter},
-		},
-	})
 	c.rules = append(c.rules, gameir.Rule{
 		ID: "start-theme", When: gameir.Condition{Event: "game_start"},
 		Actions: []gameir.Action{{Type: "play_sound", AssetID: themeAsset}},
 	})
+	play := n.genre.compile(c)
 
-	goodieArt := make([]string, len(n.Goodies))
-	for k, g := range n.Goodies {
-		goodieArt[k] = c.sprite(g, fmt.Sprintf("goodie%d-art", k+1))
-	}
-	// A fixed pool staggered up the screen: the first goodie reaches the
-	// hero within a few seconds and density never grows.
-	if len(n.Goodies) > 0 {
-		v := n.speeds[0]
-		for i := 0; i < goodiePool; i++ {
-			k := i % len(n.Goodies)
-			id := fmt.Sprintf("goodie-%d", i+1)
-			x := laneX(i, goodiePool, goodieSize)
-			c.entities = append(c.entities, gameir.Entity{
-				ID: id, Kind: "pickup", AssetID: goodieArt[k], Position: []float64{x, 260 - float64(i)*190},
-				Size: []float64{goodieSize, goodieSize}, Components: []string{"collider", "collectible", "physics_body"},
-				Physics: sensorBody(v, groupGoodie), Properties: map[string]any{"recycle": true},
-			})
-			actions := []gameir.Action{
-				{Type: "add_score", Target: "hero", Value: n.Goodies[k].Points},
-			}
-			if n.mechanic != "survive" {
-				actions = append(actions, gameir.Action{Type: "add_variable", Variable: progressVar, Value: 1})
-			}
-			actions = append(actions,
-				gameir.Action{Type: "teleport_entity", Target: id, Value: []any{x, respawnY}},
-				gameir.Action{Type: "set_velocity", Target: id, Value: []any{0, v}},
-			)
-			c.rules = append(c.rules, gameir.Rule{
-				ID: "catch-" + id, When: gameir.Condition{Event: "collected", Source: "hero", Target: id}, Actions: actions,
-			})
+	// Scenery: still decorations, no physics and no rules, so they can
+	// never change play or balance.
+	for i, s := range c.opts.Scenery {
+		if c.assets[s.Sprite] {
+			continue
 		}
+		art := c.sprite(cleanActor(s, false), s.Sprite, "scenery")
+		c.entities = append(c.entities, gameir.Entity{
+			ID: fmt.Sprintf("scenery-%d", i+1), Kind: "decoration", AssetID: art,
+			Position: []float64{float64(40 + i*310), sceneryY}, Size: []float64{scenerySize, scenerySize},
+		})
 	}
 
-	if len(n.Hazards) > 0 {
-		v := n.speeds[1]
-		hazardArt := make([]string, len(n.Hazards))
-		for k, h := range n.Hazards {
-			hazardArt[k] = c.sprite(h, fmt.Sprintf("hazard%d-art", k+1))
-		}
-		starts := [][2]float64{{300, -120}, {90, -420}, {200, -700}}
-		for i := 0; i < hazardPool; i++ {
-			k := i % len(n.Hazards)
-			id := fmt.Sprintf("hazard-%d", i+1)
-			pos := starts[i]
-			c.entities = append(c.entities, gameir.Entity{
-				ID: id, Kind: "obstacle", AssetID: hazardArt[k], Position: []float64{pos[0], pos[1]},
-				Size: []float64{hazardSize, hazardSize}, Components: []string{"collider", "physics_body"},
-				Physics: sensorBody(v, groupHazard), Properties: map[string]any{"recycle": true},
-			})
-			c.rules = append(c.rules, gameir.Rule{
-				ID: "hit-" + id, When: gameir.Condition{Event: "collision", Source: "hero", Target: id},
-				Actions: []gameir.Action{
-					{Type: "change_health", Value: -1},
-					{Type: "teleport_entity", Target: id, Value: []any{pos[0], -80}},
-					{Type: "set_velocity", Target: id, Value: []any{0, v}},
-				},
-			})
-		}
+	exp := c.exp
+	visual := play.hero
+	if len(play.goodieArt) > 0 {
+		visual = play.goodieArt[0]
 	}
+	exp.MilestoneVisuals = map[string]string{"0.25": visual, "0.5": visual, "0.75": visual, "1": play.hero}
+	// The style decides how lively feedback is; it never changes play.
+	exp.Feedback.Juice = n.style.Juice
 
-	exp := c.experience(hero, goodieArt)
 	c.assetIDs = append(c.assetIDs, gameir.Asset{
 		ID: themeAsset, Kind: "audio", URI: "audio/theme.wav", MIMEType: "audio/wav", Source: "generated", AltText: "background music",
 	})
 	scene := gameir.Scene{ID: "main", WorldSize: []float64{worldW, worldH}, Entities: c.entities}
-	if n.Sky != "" {
+	switch {
+	case n.Sky != "":
 		scene.BackgroundColor = strings.ToLower(n.Sky)
+	case n.style.Sky != "":
+		scene.BackgroundColor = n.style.Sky
+	}
+	bindings := make([]gameir.InputBinding, len(play.bindings))
+	for i, b := range play.bindings {
+		bindings[i] = gameir.InputBinding{Action: b.action, Input: b.input}
 	}
 	doc := &gameir.Document{
 		IRVersion:    gameir.Version12,
@@ -455,36 +457,35 @@ func (c *compiler) compile() *Result {
 		},
 		Assets:        c.assetIDs,
 		Scenes:        []gameir.Scene{scene},
-		InputBindings: []gameir.InputBinding{{Action: "move", Input: "drag"}, {Action: "move", Input: "tap"}},
+		InputBindings: bindings,
 		Rules:         c.rules,
 		Experience:    exp,
-		Metadata:      gameir.Metadata{Tags: []string{"generated", "recipe:v" + Version, "mechanic:" + n.mechanic}},
+		Metadata: gameir.Metadata{Tags: []string{
+			"generated", "recipe:v" + Version, "genre:" + n.genre.ID, "style:" + n.style.ID, "mechanic:" + n.mechanic,
+		}},
 	}
-	return &Result{IR: doc, Sprites: c.sprites}
+	return &Result{IR: doc, Sprites: c.sprites, Genre: n.genre.ID, Style: n.style.ID}
 }
 
 // session is the length the platform balance model predicts for a catch
 // goal: a pool of goodies each crosses the world in worldH/v seconds and
-// half of them are caught. Declaring exactly this keeps the experience
-// balance check at ratio ~1 by construction.
-func catchSession(goal int, v float64) int {
+// rate of them are caught (or tapped). Declaring exactly this keeps the
+// experience balance check at ratio ~1 by construction.
+func catchSession(goal int, v, rate float64, pool int) int {
 	fall := worldH / v
-	expected := float64(goal) * fall / (catchRate * goodiePool)
+	expected := float64(goal) * fall / (rate * float64(pool))
 	return clampInt(int(math.Round(expected)), 10, 1200)
 }
 
-func (c *compiler) experience(hero string, goodieArt []string) *gameir.Experience {
-	n := c.n
-	scheme := "drag_x"
-	verb := "Drag"
-	if n.Controls == "tap" {
-		scheme, verb = "tap", "Tap"
-	}
-	exp := &gameir.Experience{
+// baseExperience is the part of the experience block every genre shares:
+// the shell's start card, milestones, result text, leaderboard and ramp.
+func (c *compiler) baseExperience(archetype, scheme string, catchRate float64) *gameir.Experience {
+	return &gameir.Experience{
+		Archetype:   archetype,
 		Controls:    gameir.ExpControls{Scheme: scheme},
 		Start:       gameir.ExpStart{Mode: "tap_to_start"},
 		Milestones:  []float64{0.25, 0.5, 0.75, 1},
-		Result:      gameir.ExpResult{Win: gameir.ExpResultSide{Title: n.WinText}},
+		Result:      gameir.ExpResult{Win: gameir.ExpResultSide{Title: c.n.WinText}},
 		Leaderboard: gameir.ExpLeaderboard{Metric: "score", Order: "desc"},
 		Feedback:    gameir.ExpFeedback{Juice: "standard"},
 		Pacing: gameir.ExpPacing{
@@ -492,69 +493,46 @@ func (c *compiler) experience(hero string, goodieArt []string) *gameir.Experienc
 			Ramp: []gameir.ExpRampStep{{At: 0, SpeedMul: 1}, {At: 0.6, SpeedMul: 1.15}, {At: 0.85, SpeedMul: 1.3}},
 		},
 	}
-	visual := hero
-	if len(goodieArt) > 0 {
-		visual = goodieArt[0]
-	}
-	exp.MilestoneVisuals = map[string]string{"0.25": visual, "0.5": visual, "0.75": visual, "1": hero}
+}
 
-	switch n.mechanic {
-	case "survive":
-		exp.Archetype = "dodger"
-		exp.Objective = gameir.ExpObjective{Kind: "survive", Target: n.Goal, Label: clip(fmt.Sprintf("Survive %d seconds", n.Goal), maxTitle)}
-		exp.HUD = gameir.ExpHUD{Left: "timer", Right: "health"}
-		exp.Pacing.TargetSessionSec = n.Goal
-		exp.Pacing.FirstRewardWithinSec = 0
-		exp.Pacing.ExpectedCatchRate = 0
-		goal := float64(n.Goal)
-		c.rules = append(c.rules, gameir.Rule{
-			ID: "win", When: gameir.Condition{Event: "timer_elapsed", Value: &goal},
-			Actions: []gameir.Action{{Type: "show_text", Value: n.WinText}, {Type: "end_game", Value: true}},
-		})
-	default:
-		names := plural(n.Goodies[0].Name)
-		if len(n.Goodies) > 1 {
-			names = "treats"
-		}
-		exp.Objective = gameir.ExpObjective{
-			Kind: "collect", Target: n.Goal, ProgressVariable: progressVar,
-			Label: clip(fmt.Sprintf("Catch %d %s", n.Goal, names), maxTitle),
-		}
-		exp.Pacing.TargetSessionSec = catchSession(n.Goal, n.speeds[0])
-		c.rules = append(c.rules, gameir.Rule{
-			ID: "win", When: gameir.Condition{Event: "variable_changed"},
-			Conditions: []gameir.Predicate{{Variable: progressVar, Operator: "gte", Value: n.Goal}},
-			Actions:    []gameir.Action{{Type: "show_text", Value: n.WinText}, {Type: "end_game", Value: true}},
-		})
-		if n.mechanic == "catch" {
-			exp.Archetype = "catcher"
-			exp.HUD = gameir.ExpHUD{Left: "objective_progress", Right: "score"}
-		} else {
-			exp.Archetype = "dodger"
-			exp.HUD = gameir.ExpHUD{Left: "objective_progress", Right: "health"}
-		}
+// collectGoal declares a collect objective on the progress variable and
+// the rule that wins the game when it reaches the goal.
+func (c *compiler) collectGoal(exp *gameir.Experience, label string) {
+	n := c.n
+	exp.Objective = gameir.ExpObjective{
+		Kind: "collect", Target: n.Goal, ProgressVariable: progressVar, Label: clip(label, maxTitle),
 	}
+	c.rules = append(c.rules, gameir.Rule{
+		ID: "win", When: gameir.Condition{Event: "variable_changed"},
+		Conditions: []gameir.Predicate{{Variable: progressVar, Operator: "gte", Value: n.Goal}},
+		Actions:    []gameir.Action{{Type: "show_text", Value: n.WinText}, {Type: "end_game", Value: true}},
+	})
+}
 
-	if n.Lives > 0 {
-		exp.Failure = gameir.ExpFailure{Mode: "health", Health: n.Lives, InvulnerableMs: 1200}
-		exp.Result.Lose = gameir.ExpResultSide{Title: n.LoseText}
+// failure declares lives when the recipe has hazards and gentle play
+// otherwise.
+func (c *compiler) failure(exp *gameir.Experience) {
+	if c.n.Lives > 0 {
+		exp.Failure = gameir.ExpFailure{Mode: "health", Health: c.n.Lives, InvulnerableMs: 1200}
+		exp.Result.Lose = gameir.ExpResultSide{Title: c.n.LoseText}
 	} else {
 		exp.Failure = gameir.ExpFailure{Mode: "gentle"}
 	}
+}
 
-	hint := n.Hint
+func (c *compiler) hint(exp *gameir.Experience, fallback string) {
+	hint := c.n.Hint
 	if hint == "" {
-		switch n.mechanic {
-		case "catch":
-			hint = fmt.Sprintf("%s to move the %s and catch %s", verb, n.Hero.Name, plural(n.Goodies[0].Name))
-		case "dodge":
-			hint = fmt.Sprintf("%s to catch %s and dodge %s", verb, plural(n.Goodies[0].Name), plural(n.Hazards[0].Name))
-		default:
-			hint = fmt.Sprintf("%s to dodge %s", verb, plural(n.Hazards[0].Name))
-		}
+		hint = fallback
 	}
 	exp.Controls.Hint = clip(hint, maxLine)
-	return exp
+}
+
+func goodieNames(goodies []Actor) string {
+	if len(goodies) > 1 {
+		return "treats"
+	}
+	return plural(goodies[0].Name)
 }
 
 // plural is a deliberately simple English plural for generated labels;
@@ -598,6 +576,9 @@ func clip(s string, n int) string {
 }
 
 func utf8Start(b byte) bool { return b&0xC0 != 0x80 }
+
+// ValidSpriteID reports whether s can name a sprite (and so an asset).
+func ValidSpriteID(s string) bool { return validID(s) }
 
 func validID(s string) bool {
 	if len(s) == 0 || len(s) > 64 {

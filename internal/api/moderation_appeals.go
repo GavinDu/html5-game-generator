@@ -22,7 +22,7 @@ func screenPublication(game *model.Game) []string {
 	if game == nil {
 		return nil
 	}
-	parts := []string{game.Title, game.Intent, game.Caption}
+	parts := []string{game.Title, game.Intent, game.Caption, game.Idea}
 	parts = append(parts, game.Topics...)
 	for _, element := range game.Elements {
 		parts = append(parts, element.Label, element.Description)

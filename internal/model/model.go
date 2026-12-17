@@ -7,6 +7,7 @@ import (
 
 	"doodlequest/internal/expression"
 	"doodlequest/internal/gameir"
+	"doodlequest/internal/recipe"
 )
 
 // Visibility controls who can see/play a game. The author owns it.
@@ -50,6 +51,10 @@ type IngestResult struct {
 	GuessedIntent string    `json:"guessed_intent"`
 	Keywords      []string  `json:"keywords"`
 	CreatedAt     time.Time `json:"created_at"`
+	// HasSource is true when the uploaded image was kept (downscaled) so
+	// ART can cut sprites out of it; Usage is the analysis model call.
+	HasSource bool      `json:"has_source,omitempty"`
+	Usage     *LLMUsage `json:"usage,omitempty"`
 }
 
 // DesignDoc is the structured game design the user confirms before codegen.
@@ -62,6 +67,24 @@ type DesignDoc struct {
 	LoseCondition string    `json:"lose_condition"`
 	Elements      []Element `json:"elements"`
 	MusicMood     string    `json:"music_mood"`
+
+	// Recipe is the generation contract (Real Generation v1): the small
+	// game recipe SPEC writes, compiled deterministically to Game IR by
+	// internal/recipe. Its sprite fields name Elements by ID ("" asks for
+	// procedural art). It is authoritative: the display fields above are
+	// derived from it. A nil Recipe is a legacy template design (remixes
+	// and designs confirmed before recipes).
+	Recipe *recipe.Recipe `json:"recipe,omitempty"`
+}
+
+// LLMUsage records one model call's provider, tokens, cost and latency.
+type LLMUsage struct {
+	Provider  string  `json:"provider"`
+	Model     string  `json:"model,omitempty"`
+	TokensIn  int     `json:"tokens_in"`
+	TokensOut int     `json:"tokens_out"`
+	CostUSD   float64 `json:"cost_usd"`
+	LatencyMs int64   `json:"latency_ms"`
 }
 
 type StageName string
@@ -116,8 +139,10 @@ type Job struct {
 	Stages    []StageRecord `json:"stages"`
 	DesignDoc *DesignDoc    `json:"design_doc,omitempty"`
 	Error     string        `json:"error,omitempty"`
-	CreatedAt time.Time     `json:"created_at"`
-	UpdatedAt time.Time     `json:"updated_at"`
+	// AutoConfirmed is true when the design went to ART without a Confirm.
+	AutoConfirmed bool      `json:"auto_confirmed,omitempty"`
+	CreatedAt     time.Time `json:"created_at"`
+	UpdatedAt     time.Time `json:"updated_at"`
 }
 
 type GameStatus string
@@ -184,9 +209,14 @@ type Game struct {
 	// visibility or data (detect-and-fix flow, Phase 2): set automatically
 	// when runtime-error telemetry crosses the incident threshold, or
 	// manually via the quarantine endpoint; cleared by unquarantine.
-	Quarantined        bool                 `json:"quarantined,omitempty"`
-	QuarantineReason   string               `json:"quarantine_reason,omitempty"`
-	Caption            string               `json:"caption,omitempty"`
+	Quarantined      bool   `json:"quarantined,omitempty"`
+	QuarantineReason string `json:"quarantine_reason,omitempty"`
+	Caption          string `json:"caption,omitempty"`
+	// Idea is the one line the creator typed to make the game, shown on
+	// its feed card. It is set only at publish, and only when the creator
+	// keeps it in the publish form, so the public line is always one they
+	// chose to share (Intent stays the private generation input).
+	Idea               string               `json:"idea,omitempty"`
 	Topics             []string             `json:"topics,omitempty"`
 	PublishedAt        *time.Time           `json:"published_at,omitempty"`
 	PublishedVersion   int                  `json:"published_version,omitempty"`
@@ -227,6 +257,16 @@ type CreateGameRequest struct {
 	Elements           []Element            `json:"elements"`
 	Intent             string               `json:"intent"`
 	Keywords           []string             `json:"keywords"`
+	// AutoConfirm skips the design confirmation pause: the job goes from
+	// SPEC straight to ART when the design passes, so one request yields a
+	// playable game. Clients that omit it keep the confirm round trip.
+	AutoConfirm bool `json:"auto_confirm,omitempty"`
+	// Genre and Style, when set, are the creator's own picks from the
+	// recipe catalogs (GET /v1/genres): the game is built in that genre
+	// and look whatever the model would have chosen. Empty lets the
+	// generator choose.
+	Genre string `json:"genre,omitempty"`
+	Style string `json:"style,omitempty"`
 }
 
 type ConfirmRequest struct {
