@@ -419,15 +419,23 @@ async function playGame(drv, game) {
     if (pressed) state = pressed.state;
     else obs.startFailure = 'the Start button did not start the game by touch, WebDriver click or DOM click';
   }
-  // Census arrives after frame 30; wait for it before judging the stage.
+  // Census arrives after frame 30. Wait for it, but only until the game
+  // reports its hero: the game is running by then, and every second spent
+  // waiting is a second the hero stands still while hazards fall. A census
+  // that lands later is read inside the play loop.
   const censusDeadline = Date.now() + 10000;
-  while (obs.booted && Date.now() < censusDeadline && !state?.probe?.census) {
+  while (obs.booted && Date.now() < censusDeadline && !state?.probe?.census && !state?.snap?.player) {
     await sleep(400);
     state = await drv.exec(readState).catch(() => state);
   }
-  const census = state?.probe?.census || '';
-  obs.sampledEntities = Math.max(0, (census.match(/@\(/g) || []).length - 1);
-  obs.anyVisible = /vis=true/.test(census);
+  const readCensus = (st) => {
+    const census = st?.probe?.census || '';
+    if (!census && obs.censusRead) return;
+    obs.censusRead = !!census;
+    obs.sampledEntities = Math.max(0, (census.match(/@\(/g) || []).length - 1);
+    obs.anyVisible = /vis=true/.test(census);
+  };
+  readCensus(state);
   obs.inputReadyMs = /drag|tap|arrow|move|swipe/i.test(state?.status || '') || obs.isShell ? Date.now() - navStart : null;
   await shot('02-start');
 
@@ -451,6 +459,7 @@ async function playGame(drv, game) {
     }
     state = await drv.exec(readState).catch(() => null);
     if (!state) { await sleep(300); continue; }
+    if (!obs.censusRead) readCensus(state);
     const sig = `${state.hud}|${state.status}|${state.liveErrors}|${state.probe?.census || ''}|${state.snap?.score}`;
     if (lastSig && sig !== lastSig) obs.stateChanged = true;
     lastSig = sig;
