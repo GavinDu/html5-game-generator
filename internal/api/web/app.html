@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hephaestus">
+<link rel="manifest" href="/app/manifest.webmanifest">
+<title>Hephaestus</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b0f22;
+    --surface: #151d37;
+    --raised: #1f2a4c;
+    --line: rgba(159, 178, 255, .22);
+    --text: #ffffff;
+    --muted: #c3d0f0;
+    --accent: #ffd94d;
+    --on-accent: #201a00;
+    --danger: #ff8f8f;
+    --tabbar: calc(60px + env(safe-area-inset-bottom));
+    --top: env(safe-area-inset-top);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+  body { overflow: hidden; height: 100vh; height: 100dvh; }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  /* Views fill the space above the tab bar. */
+  .view { position: absolute; inset: 0 0 var(--tabbar) 0; overflow-y: auto;
+    -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; }
+  .page { padding: calc(var(--top) + 14px) 18px 28px; max-width: 560px; margin: 0 auto; }
+  h1 { font-size: 26px; margin: 4px 0 4px; letter-spacing: -.02em; }
+  .lead { color: var(--muted); margin: 0 0 18px; font-size: 15px; line-height: 1.4; }
+
+  /* Tab bar */
+  nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; height: var(--tabbar); z-index: 20;
+    display: flex; padding-bottom: env(safe-area-inset-bottom);
+    background: rgba(11, 15, 34, .96); border-top: 1px solid var(--line);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  nav.tabs a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; text-decoration: none; color: var(--muted); font-size: 12px; font-weight: 650; min-height: 44px; }
+  nav.tabs a .icon { font-size: 21px; line-height: 1; }
+  nav.tabs a[aria-current="page"] { color: var(--accent); }
+  nav.tabs a.make .icon { display: grid; place-items: center; width: 44px; height: 30px; border-radius: 10px;
+    background: var(--accent); color: var(--on-accent); font-size: 22px; font-weight: 800; }
+
+  /* Feed: one post per screen, swipe up for the next. */
+  #view-feed { scroll-snap-type: y mandatory; }
+  .scope { position: fixed; z-index: 15; top: calc(var(--top) + 10px); left: 50%; transform: translateX(-50%);
+    display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(8, 12, 30, .62);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .scope button { border: 0; background: transparent; color: var(--muted); padding: 8px 14px; border-radius: 999px;
+    font-size: 14px; font-weight: 700; min-height: 36px; }
+  .scope button[aria-pressed="true"] { background: rgba(255, 255, 255, .16); color: var(--text); }
+  .post { position: relative; height: calc(100vh - var(--tabbar)); height: calc(100dvh - var(--tabbar)); scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: flex-end; isolation: isolate;
+    background: linear-gradient(160deg, #403877, #214355 60%, #101729); }
+  .post:nth-child(3n+2) { background: linear-gradient(160deg, #834252, #35406b 60%, #101729); }
+  .post:nth-child(3n) { background: linear-gradient(160deg, #22634f, #2c3e6b 60%, #101729); }
+  .post .poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+  .post .poster-blank { position: absolute; inset: 18% 10% 38%; z-index: -1; display: grid; place-items: center;
+    font-size: 72px; opacity: .85; text-shadow: 0 8px 30px rgba(0,0,0,.3); }
+  .post .tap-play { position: absolute; inset: 0 84px 40% 0; z-index: 1; }
+  .post .info { position: relative; z-index: 2; padding: 90px 92px 22px 18px;
+    background: linear-gradient(transparent, rgba(5, 9, 20, .92) 45%); }
+  .post .creator { font-size: 14px; color: var(--muted); font-weight: 650; }
+  .post .title { font-size: 24px; font-weight: 800; line-height: 1.15; margin: 6px 0; overflow-wrap: anywhere; }
+  .post .idea { font-size: 15px; line-height: 1.35; color: #f2f4ff; margin: 6px 0 12px;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .post .idea::before { content: "\201C"; } .post .idea::after { content: "\201D"; }
+  .post .caption { font-size: 14px; color: var(--muted); margin: 0 0 12px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .play-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 22px;
+    border-radius: 14px; background: var(--accent); color: var(--on-accent); font-weight: 800; font-size: 17px;
+    text-decoration: none; border: 0; }
+  .rail { position: absolute; z-index: 3; right: 10px; bottom: 26px; display: flex; flex-direction: column; gap: 14px; }
+  .rail button { width: 64px; min-height: 56px; border-radius: 16px; border: 1px solid rgba(224,231,250,.4);
+    background: rgba(15, 22, 42, .72); color: var(--text); font-size: 12px; font-weight: 700;
+    display: grid; place-items: center; padding: 6px 2px; gap: 2px; }
+  .rail button .icon { font-size: 22px; line-height: 1; }
+  .rail button[aria-pressed="true"] { background: #783b6d; border-color: #f4b5e1; }
+  .feed-state { height: calc(100vh - var(--tabbar)); height: calc(100dvh - var(--tabbar)); display: grid; place-items: center; text-align: center; padding: 40px 28px; color: var(--muted); }
+  .feed-state strong { display: block; color: var(--text); font-size: 18px; margin-bottom: 8px; }
+
+  /* Forms and cards */
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+  .label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+  .hint { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  textarea, input[type="text"], input[type="password"] { width: 100%; border-radius: 12px; border: 1px solid var(--line);
+    background: #0b1128; padding: 12px; font-size: 17px; }
+  textarea { min-height: 96px; resize: vertical; line-height: 1.35; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 1px solid var(--line); background: var(--raised); border-radius: 999px; padding: 9px 14px;
+    font-size: 15px; font-weight: 650; min-height: 40px; }
+  .chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .chip-note { color: var(--muted); font-size: 13px; margin-top: 8px; min-height: 18px; }
+  .photo-row { display: flex; align-items: center; gap: 12px; }
+  .photo-row img { width: 72px; height: 72px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
+  .btn { min-height: 48px; border-radius: 14px; border: 1px solid var(--line); background: var(--raised);
+    padding: 0 18px; font-weight: 750; font-size: 16px; }
+  .btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); width: 100%; font-size: 18px; }
+  .btn.small { min-height: 40px; font-size: 14px; padding: 0 14px; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .error { color: var(--danger); font-size: 14px; margin-top: 10px; min-height: 0; }
+  .ok { color: #9be7b0; font-size: 14px; margin-top: 10px; }
+  .steps { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+  .steps li { display: flex; gap: 10px; align-items: center; color: var(--muted); }
+  .steps li[data-status="running"] { color: var(--text); font-weight: 700; }
+  .steps li[data-status="done"] { color: #9be7b0; }
+  .steps li[data-status="failed"] { color: var(--danger); }
+  .steps .dot { width: 22px; text-align: center; }
+  .toggle { display: flex; gap: 10px; align-items: center; font-size: 15px; margin: 12px 0; }
+  .toggle input { width: 22px; height: 22px; }
+
+  /* My games */
+  .mine-list { display: grid; gap: 12px; }
+  .mine-item { display: flex; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 16px; padding: 10px; }
+  .mine-item .thumb { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; flex: none;
+    background: linear-gradient(160deg, #403877, #214355); display: grid; place-items: center; font-size: 28px; }
+  .mine-item .meta { flex: 1; min-width: 0; }
+  .mine-item .name { font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mine-item .state { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .mine-item .actions { display: flex; gap: 6px; flex: none; }
+
+  .toast { position: fixed; z-index: 40; left: 50%; bottom: calc(var(--tabbar) + 14px); transform: translateX(-50%);
+    max-width: calc(100vw - 32px); background: #263148; border: 1px solid var(--line); padding: 12px 16px;
+    border-radius: 14px; font-size: 15px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+  @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<main>
+  <section id="view-feed" class="view" aria-label="Games feed">
+    <div class="scope" role="group" aria-label="Which games">
+      <button type="button" data-scope="for_you" aria-pressed="true">For You</button>
+      <button type="button" data-scope="newest" aria-pressed="false">Newest</button>
+      <button type="button" data-scope="following" aria-pressed="false">Following</button>
+    </div>
+    <div id="feed-list"></div>
+  </section>
+
+  <section id="view-create" class="view" aria-label="Make a game" hidden>
+    <div class="page">
+      <h1>Make a game</h1>
+      <p class="lead">Say what it's about, or add a photo of a drawing. Pick how it plays and how it looks.</p>
+
+      <div id="create-form">
+        <div class="card">
+          <label class="label" for="idea">Your idea</label>
+          <textarea id="idea" maxlength="280" placeholder="A cat catching falling fish while dodging rain clouds"></textarea>
+          <div class="hint"><span id="idea-count">0</span>/280</div>
+          <div class="photo-row" style="margin-top:12px">
+            <label class="btn small" for="photo" role="button">📷 Add a photo</label>
+            <input id="photo" type="file" accept="image/*" hidden>
+            <img id="photo-preview" alt="Chosen photo" hidden>
+            <button id="photo-clear" class="btn small" type="button" hidden>Remove</button>
+          </div>
+        </div>
+        <div class="card">
+          <span class="label" id="genre-label">How it plays</span>
+          <div class="chips" id="genres" role="group" aria-labelledby="genre-label"></div>
+          <div class="chip-note" id="genre-note"></div>
+        </div>
+        <div class="card">
+          <span class="label" id="style-label">How it looks</span>
+          <div class="chips" id="styles" role="group" aria-labelledby="style-label"></div>
+          <div class="chip-note" id="style-note"></div>
+        </div>
+        <button id="make" class="btn primary" type="button">Make it</button>
+        <button id="remix-cancel" class="btn small" type="button" style="margin-top:10px" hidden>Make my own game instead</button>
+        <div id="create-error" class="error" role="alert"></div>
+      </div>
+
+      <div id="create-progress" class="card" hidden>
+        <strong id="progress-title">Making your game…</strong>
+        <ol class="steps" id="steps"></ol>
+        <div id="progress-error" class="error" role="alert"></div>
+        <div class="row" style="margin-top:14px">
+          <button id="progress-back" class="btn small" type="button" hidden>Try again</button>
+        </div>
+      </div>
+
+      <div id="create-done" class="card" hidden>
+        <strong id="done-title">Your game is ready</strong>
+        <div class="row" style="margin-top:12px">
+          <a id="done-play" class="play-btn" href="#">▶ Play it</a>
+          <button id="done-new" class="btn small" type="button">Make another</button>
+        </div>
+        <div id="publish-box" style="margin-top:18px">
+          <label class="label" for="publish-idea">Post it to the feed</label>
+          <input id="publish-idea" type="text" maxlength="280" placeholder="The idea, in one line">
+          <label class="toggle"><input id="publish-remix" type="checkbox" checked> Let others remix it</label>
+          <button id="publish" class="btn primary" type="button">Post</button>
+          <div id="publish-msg" role="status"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-mine" class="view" aria-label="My games" hidden>
+    <div class="page">
+      <h1>My games</h1>
+      <div id="account-card" class="card">
+        <div id="signed-out">
+          <label class="label" for="access-code">Sign in on this phone</label>
+          <p class="hint" style="margin:0 0 10px">Enter the access code for this server to make and post games. You can play without it.</p>
+          <div class="row">
+            <input id="access-code" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0">
+            <button id="sign-in" class="btn" type="button">Sign in</button>
+          </div>
+          <div id="sign-in-error" class="error" role="alert"></div>
+        </div>
+        <div id="signed-in" hidden>
+          <div class="row" style="justify-content:space-between">
+            <span>Signed in on this phone</span>
+            <button id="sign-out" class="btn small" type="button">Sign out</button>
+          </div>
+        </div>
+        <div id="sign-in-off" class="hint" hidden>Making games from the web is not switched on for this server yet. You can still play everything in the feed.</div>
+      </div>
+      <div id="mine-list" class="mine-list"></div>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="Sections">
+  <a href="#feed" data-tab="feed"><span class="icon" aria-hidden="true">▶</span>Play</a>
+  <a href="#create" data-tab="create" class="make"><span class="icon" aria-hidden="true">+</span>Make</a>
+  <a href="#mine" data-tab="mine"><span class="icon" aria-hidden="true">★</span>Mine</a>
+</nav>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script type="module" src="/web/app.js"></script>
+</body>
+</html>
