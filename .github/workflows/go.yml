@@ -186,6 +186,29 @@ jobs:
           cat /tmp/inventory-game-ids.txt
       - name: Verify social feed actions and source privacy in the browser
         run: node tools/playtest/feed-actions-test.mjs --base http://localhost:18099 --browser ${{ matrix.browser }}
+      - name: Verify the phone web app end to end (feed, play, sign in, make, post)
+        run: |
+          # A second server with web sign-in switched on and its own throwaway
+          # state, so this flow never touches the shared playtest server.
+          mkdir -p /tmp/web-app-state
+          PORT=18100 INVENTORY_DIR=inventory \
+            DQ_STORE_FILE=/tmp/web-app-state/store.json \
+            DQ_SOCIAL_STATE_FILE=/tmp/web-app-state/social.json \
+            DQ_AUTH_HMAC_SECRET=ci-only-web-app-secret \
+            DQ_WEB_ACCESS_CODE=ci-web-code \
+            /tmp/dq-server > /tmp/dq-web-app-server.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:18100/healthz && break || sleep 1
+          done
+          node tools/playtest/web-app-test.mjs --base http://localhost:18100 --browser ${{ matrix.browser }} --code ci-web-code --shots /tmp/web-app-${{ matrix.browser }}
+      - name: Upload phone web app screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-app-${{ matrix.browser }}
+          path: |
+            /tmp/web-app-${{ matrix.browser }}/
+            /tmp/dq-web-app-server.log
       - name: Verify authored orientation and pause/resume policy
         run: node tools/playtest/orientation-policy-test.mjs --base http://localhost:18099 --browser ${{ matrix.browser }} --shots /tmp/orientation-policy-${{ matrix.browser }}
       - name: Upload orientation policy screenshots

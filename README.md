@@ -78,7 +78,32 @@ Shipped games live in `inventory/<6-char-id>/` — one folder per game with
 its `manifest.json`, canonical `game-ir.json`, and `assets/` (see
 `inventory/README.md`). They load automatically at server start. The browser
 player at `GET /player` lists public games from `/v1/feed` and runs their
-Game IR on the PixiJS + Rapier runtime (`GET /` redirects to `/player`).
+Game IR on the PixiJS + Rapier runtime.
+
+### Phone web app
+
+`GET /app` (and `GET /`, which redirects there) is the browser version of the
+Hephaestus app, built for iPhone Safari and Chrome: a swipe feed that plays
+each game in place, a one-screen **Make** tab (typed idea and/or photo, genre,
+style; one `auto_confirm` request) with **Post**, and a **Mine** tab with your
+own games. It can be added to the Home Screen.
+
+Browsing and playing need no account. Making, posting, likes and remixes need
+a session; Sign in with Apple is native-only, so the web app signs in with an
+access code instead:
+
+- Set `DQ_WEB_ACCESS_CODE` (6+ characters) together with
+  `DQ_AUTH_HMAC_SECRET`. Anyone with the code can make games on this server,
+  which spends its model budget for photo games, so share it as you would a
+  password. Unset, `POST /v1/auth/web` answers 404 and the app is read-only.
+- `POST /v1/auth/web` `{access_code, device_key}` returns the same 30-day
+  session as Apple sign-in. Each browser keeps a random device key; the
+  subject is `web:` plus an HMAC of it, so a phone keeps its games across
+  sessions and the public owner id does not reveal the key. Twenty wrong codes
+  in ten minutes pause web sign-in for the rest of that window. Rotating the
+  code stops new sign-ins; rotating `DQ_AUTH_HMAC_SECRET` ends every session.
+- `tools/playtest/web-app-test.mjs` walks the whole loop at an iPhone-sized
+  viewport in Chromium and WebKit; CI runs it in the playtest job.
 
 - **Bobo's Rainbow** (`sample-rainbow-bear`, `inventory/13ui1k/`) — a kid's
   drawing (bear with a crown, floating hearts, a rainbow, a kitten sketch)
