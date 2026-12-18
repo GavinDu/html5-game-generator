@@ -184,7 +184,8 @@ func TestFullPipeline(t *testing.T) {
 			creatorSprites++
 		}
 	}
-	if manifest.Shim != "gameir/v1.2" || manifest.Entry != "game-ir.json" || manifest.Version != 1 || creatorSprites != 3 {
+	// Both keywords play a part: the dragon is the hero, castles are caught.
+	if manifest.Shim != "gameir/v1.2" || manifest.Entry != "game-ir.json" || manifest.Version != 1 || creatorSprites != 2 {
 		t.Fatalf("bad manifest: %+v", manifest)
 	}
 	// Recipe games play sound effects; each is a stored, servable asset.

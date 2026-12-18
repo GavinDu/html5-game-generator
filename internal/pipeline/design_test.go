@@ -159,18 +159,18 @@ func TestValidateDesignReportsFixableProblems(t *testing.T) {
 	}
 }
 
-func TestStubAndHeuristicWriteRecipes(t *testing.T) {
+func TestHeuristicWritesRecipes(t *testing.T) {
 	els := designElements()
-	for name, spec := range map[string]creative.Specifier{"stub": creative.Stub{}, "heuristic": creative.Heuristic{}} {
-		doc, _, err := spec.Specify(t.Context(), creative.SpecRequest{Elements: els})
+	for _, intent := range []string{"", "an escape from the syringes", "pop the bubbles", "a hard fast storm", "a calm bedtime catch"} {
+		doc, _, err := creative.Heuristic{}.Specify(t.Context(), creative.SpecRequest{Elements: els, Intent: intent})
 		if err != nil {
 			t.Fatal(err)
 		}
 		if doc.Recipe == nil || doc.Title == "" || doc.WinCondition == "" {
-			t.Fatalf("%s: %+v", name, doc)
+			t.Fatalf("%q: %+v", intent, doc)
 		}
 		if p := DesignProblems(doc, "g1"); len(p) > 0 {
-			t.Fatalf("%s design problems: %v", name, p)
+			t.Fatalf("%q design problems: %v", intent, p)
 		}
 	}
 }

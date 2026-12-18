@@ -1,8 +1,9 @@
 // Package creative is the provider-neutral contract for the creative
 // stages of generation: ANALYZE (image → elements) and SPEC (elements →
-// a design built around a game recipe). The pipeline depends only on these interfaces;
-// model providers live in their own packages. The Stub implementation
-// keeps the pipeline runnable with no provider configured.
+// a design built around a game recipe). The pipeline depends only on these
+// interfaces; model providers live in their own packages. The model-free
+// Heuristic is the default, so the pipeline runs with no provider
+// configured.
 package creative
 
 import (
@@ -45,42 +46,9 @@ type Specifier interface {
 	Specify(ctx context.Context, req SpecRequest) (*model.DesignDoc, *model.LLMUsage, error)
 }
 
-// Stub is the no-provider implementation: keywords become elements and
-// the design is a catch recipe built from the first element.
-type Stub struct{}
-
-func (Stub) Analyze(_ context.Context, _ []byte, keywords []string) (*Analysis, *model.LLMUsage, error) {
-	els, intent := StubElements(keywords)
-	return &Analysis{Elements: els, Intent: intent}, &model.LLMUsage{Provider: "stub"}, nil
-}
-
-// Specify returns the template story as a catch recipe: the first element
-// is the hero (procedural art when there is none) and a procedural star is
-// the goodie, so even the no-provider path produces a game whose pickups
-// actually collide.
-func (Stub) Specify(_ context.Context, req SpecRequest) (*model.DesignDoc, *model.LLMUsage, error) {
-	doc := StubDesignDoc(req.Elements, req.Keywords)
-	hero := recipe.Actor{Name: "dragon"}
-	if len(req.Elements) > 0 {
-		hero = recipe.Actor{Name: req.Elements[0].Label, Sprite: req.Elements[0].ID}
-		if !recipe.ValidSpriteID(hero.Sprite) {
-			hero.Sprite = ""
-		}
-	}
-	doc.Recipe = &recipe.Recipe{
-		Recipe: recipe.Version, Title: doc.Title, Pitch: clipText(doc.Plot, 200),
-		Hero:    hero,
-		Goodies: []recipe.Actor{{Name: "star", Points: 1}},
-		Goal:    10,
-		Genre:   req.Genre,
-		Style:   req.Style,
-	}
-	Describe(doc)
-	return doc, &model.LLMUsage{Provider: "stub"}, nil
-}
-
-// StubElements: keywords become elements, and an intent is guessed.
-func StubElements(keywords []string) ([]model.Element, string) {
+// KeywordElements turns keywords into elements in role order (the hero
+// first) when there is no picture to analyse, and guesses an intent.
+func KeywordElements(keywords []string) ([]model.Element, string) {
 	kinds := []string{"character", "prop", "prop", "background"}
 	labels := keywords
 	if len(labels) == 0 {
@@ -96,19 +64,19 @@ func StubElements(keywords []string) ([]model.Element, string) {
 			ID:          fmt.Sprintf("el_%d", i+1),
 			Label:       l,
 			Kind:        kinds[i%len(kinds)],
-			Description: fmt.Sprintf("a kid's drawing of a %s (vision stub)", l),
+			Description: fmt.Sprintf("the %s the creator named", l),
 		})
 	}
 	labelsOut := make([]string, len(elements))
 	for i, e := range elements {
 		labelsOut[i] = e.Label
 	}
-	return elements, fmt.Sprintf("A tap-to-collect game starring %s", strings.Join(labelsOut, ", "))
+	return elements, fmt.Sprintf("A game starring %s", strings.Join(labelsOut, ", "))
 }
 
-// StubDesignDoc is the template story the Stub turns into a recipe; a
-// remix also starts from it before its parent's fields are applied.
-func StubDesignDoc(elements []model.Element, keywords []string) *model.DesignDoc {
+// RemixDesignDoc is the starting design for a remix, before its parent's
+// title, story and rules are applied (see pipeline.applyRemixDesignDoc).
+func RemixDesignDoc(elements []model.Element, keywords []string) *model.DesignDoc {
 	star := "dragon"
 	if len(elements) > 0 {
 		star = elements[0].Label
