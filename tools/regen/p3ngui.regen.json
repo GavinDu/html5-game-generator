@@ -13,7 +13,7 @@
       "sprite": "penguin_classic"
     }
   ],
-  "why": "Collect-and-restore for ages 4-8 with a gentle risk: falling genre with goodies and one hazard (dodge), three lives. Falling icicles give the player something to steer around between hearts. The icicle is procedural art because the source had nothing to avoid. Sticker style to exercise restyling.",
+  "why": "Collect-and-restore for ages 4-8 with a gentle risk: falling genre with goodies and one hazard (dodge), three lives. Falling icicles give the player something to steer around between hearts. The icicle is procedural art because the source had nothing to avoid. Sticker style to exercise restyling. Risk is low: icicles are a side risk for ages 4-8, so there are two, a fifth slower, coming later, with a pause after each hit.",
   "recipe": {
     "recipe": "1",
     "title": "Penguin's Heartlight Rescue",
@@ -49,7 +49,8 @@
       }
     ],
     "lives": 3,
-    "loseText": "Brr, too many icicles! The aurora stays dark."
+    "loseText": "Brr, too many icicles! The aurora stays dark.",
+    "risk": "low"
   },
   "art": {
     "icicle": "icicle"
