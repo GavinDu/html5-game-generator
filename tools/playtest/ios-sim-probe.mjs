@@ -103,7 +103,7 @@ function readState() {
     snap: snap && {
       player: snap.player, world: snap.world, won: snap.won, ended: snap.ended, failed: snap.failed,
       score: snap.score, health: snap.health, objectiveProgress: snap.objectiveProgress, started: snap.started,
-      entities: (snap.entities || []).map((e) => ({ id: e.id, kind: e.kind, x: e.x, y: e.y, visible: e.visible })),
+      entities: (snap.entities || []).map((e) => ({ id: e.id, kind: e.kind, x: e.x, y: e.y, w: e.w, h: e.h, visible: e.visible })),
     },
     rect: r && { left: r.left, top: r.top, width: r.width, height: r.height },
     viewport: { w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio },
@@ -129,7 +129,7 @@ function readPlay() {
     snap: snap && {
       player: snap.player, world: snap.world, won: snap.won, ended: snap.ended, failed: snap.failed,
       score: snap.score, health: snap.health, objectiveProgress: snap.objectiveProgress, started: snap.started,
-      entities: (snap.entities || []).filter((e) => e.visible !== false).map((e) => ({ id: e.id, kind: e.kind, x: e.x, y: e.y })),
+      entities: (snap.entities || []).filter((e) => e.visible !== false).map((e) => ({ id: e.id, kind: e.kind, x: e.x, y: e.y, w: e.w, h: e.h })),
     },
     rect: r && { left: r.left, top: r.top, width: r.width, height: r.height },
     hud: document.getElementById('score')?.textContent || '',

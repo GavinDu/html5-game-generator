@@ -29,8 +29,14 @@ export function playStyle(shell) {
 
 // hazardThreat reports whether a hazard is falling toward column x close
 // enough to hit the hero soon.
+// A hazard threatens column x when it would overlap the hero there: half the
+// hero's width plus half the hazard's, and a small margin (the snapshot gives
+// both sizes; without them the old fixed reach applies).
 function hazardThreat(hazards, x, player, reach) {
-  return hazards.some((h) => Math.abs(h.x - x) < reach && h.y < player.y + 10 && h.y > player.y - 340);
+  return hazards.some((h) => {
+    const r = Number.isFinite(player?.w) && Number.isFinite(h.w) ? Math.max(reach, (player.w + h.w) / 2 + 14) : reach;
+    return Math.abs(h.x - x) < r && h.y < player.y + 10 && h.y > player.y - 340;
+  });
 }
 
 // nextMove decides one gesture from a live state read:

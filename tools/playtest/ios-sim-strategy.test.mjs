@@ -95,3 +95,14 @@ test('steering touches are short, like a quick thumb', () => {
   assert.ok(nextMove('catcher', { snap, rect }, 0, { drag: true }).holdMs <= 80);
   assert.ok(nextMove('tapper', { snap, rect }, 0).holdMs <= 60);
 });
+
+test('a dodger counts the hero and hazard widths when judging a threat', () => {
+  // 70 px apart: outside the old fixed 60 px reach, but a 90 px hero and a
+  // 38 px icicle overlap there.
+  const snap = { world, player: { x: 195, y: 720, w: 90, h: 90 }, entities: [
+    { id: 'ice', kind: 'hazard', x: 265, y: 560, w: 38, h: 70 },
+  ] };
+  const m = nextMove('dodger', { snap, rect }, 0);
+  assert.notEqual(m.kind, 'wait');
+  assert.match(m.why, /dodge/);
+});
