@@ -117,6 +117,26 @@ function readState() {
     mark: window.__iosRestartMark || '',
   };
 }
+// readPlay is the lean read taken after every move: only what steering and
+// end detection need, so the loop can react several times a second.
+function readPlay() {
+  let snap = null;
+  try { snap = window.__dqTest?.snapshot?.() || null; } catch { snap = null; }
+  const canvas = document.querySelector('#stage canvas');
+  const r = canvas ? canvas.getBoundingClientRect() : null;
+  const endEl = document.getElementById('end');
+  return {
+    snap: snap && {
+      player: snap.player, world: snap.world, won: snap.won, ended: snap.ended, failed: snap.failed,
+      score: snap.score, health: snap.health, objectiveProgress: snap.objectiveProgress, started: snap.started,
+      entities: (snap.entities || []).filter((e) => e.visible !== false).map((e) => ({ id: e.id, kind: e.kind, x: e.x, y: e.y })),
+    },
+    rect: r && { left: r.left, top: r.top, width: r.width, height: r.height },
+    hud: document.getElementById('score')?.textContent || '',
+    resultShown: !!document.querySelector('#shell-result.on'),
+    endVisible: !!endEl && endEl.style.display !== 'none' && getComputedStyle(endEl).display !== 'none',
+  };
+}
 function setMark() { window.__iosRestartMark = 'alive'; return true; }
 function clickSelector(sel) { const el = document.querySelector(sel); if (!el) return false; el.click(); return true; }
 // Synthetic touch for the injected driver: pointer events on whatever is
@@ -156,7 +176,7 @@ async function webDriver() {
     input: 'Safari WebDriver touch actions (pointerType touch) on the iOS Simulator',
     navigate: (url) => wd('POST', `${s}/url`, { url }),
     exec: (fn, ...args) => wd('POST', `${s}/execute/sync`, { script: `return (${fn.toString()}).apply(null, arguments);`, args }),
-    async tap(x, y, holdMs = 120) {
+    async tap(x, y, holdMs = 120, release = true) {
       await wd('POST', `${s}/actions`, {
         actions: [{
           type: 'pointer', id: 'finger1', parameters: { pointerType: 'touch' },
@@ -168,11 +188,11 @@ async function webDriver() {
           ],
         }],
       });
-      await wd('DELETE', `${s}/actions`).catch(() => {});
+      if (release) await wd('DELETE', `${s}/actions`).catch(() => {});
     },
     // drag slides one finger from (x0, y0) to (x, y) over moveMs, the way a
     // player steers a drag_x hero.
-    async drag(x0, y0, x, y, moveMs = 140) {
+    async drag(x0, y0, x, y, moveMs = 140, release = true) {
       await wd('POST', `${s}/actions`, {
         actions: [{
           type: 'pointer', id: 'finger1', parameters: { pointerType: 'touch' },
@@ -180,12 +200,12 @@ async function webDriver() {
             { type: 'pointerMove', duration: 0, origin: 'viewport', x: Math.round(x0), y: Math.round(y0) },
             { type: 'pointerDown', button: 0 },
             { type: 'pointerMove', duration: moveMs, origin: 'viewport', x: Math.round(x), y: Math.round(y) },
-            { type: 'pause', duration: 40 },
+            { type: 'pause', duration: 16 },
             { type: 'pointerUp', button: 0 },
           ],
         }],
       });
-      await wd('DELETE', `${s}/actions`).catch(() => {});
+      if (release) await wd('DELETE', `${s}/actions`).catch(() => {});
     },
     async tapButton(sel, rect) { if (rect) await this.tap(rect.x, rect.y, 80); else await this.exec(clickSelector, sel); },
     // WebDriver element click: Safari's own activation of the element, used
@@ -446,19 +466,38 @@ async function playGame(drv, game) {
   let midShot = false;
   let rewardShot = false;
   const deadline = playStart + playSeconds * 1000;
+  // The loop reacts as fast as the simulator lets it: one touch, then a lean
+  // read (readPlay); the full read (readState) only every second or so.
+  const loop = { ticks: 0, moves: 0, touchMs: [], readMs: [], tickMs: [] };
+  let lastFull = Date.now();
   while (obs.booted && !obs.startFailure && Date.now() < deadline) {
+    const t0 = Date.now();
+    loop.ticks++;
     const move = nextMove(style, state, tick++, { drag: dragSteer });
+    if (move.kind !== 'wait') loop.moves++;
     if (move.kind === 'drag' && drv.drag) {
-      await drv.drag(move.fromX, move.fromY, move.x, move.y, move.holdMs).catch((e) => log('drag failed', e.message));
+      await drv.drag(move.fromX, move.fromY, move.x, move.y, move.holdMs, false).catch((e) => log('drag failed', e.message));
       if (inputs.length < 600) inputs.push({ atMs: Date.now() - playStart, type: 'drag', fromX: Math.round(move.fromX), x: Math.round(move.x), y: Math.round(move.y), why: move.why });
     } else if (move.kind === 'tap' || move.kind === 'drag') {
-      await drv.tap(move.x, move.y, move.holdMs).catch((e) => log('tap failed', e.message));
+      await drv.tap(move.x, move.y, move.holdMs, false).catch((e) => log('tap failed', e.message));
       if (inputs.length < 600) inputs.push({ atMs: Date.now() - playStart, type: 'touch', x: Math.round(move.x), y: Math.round(move.y), why: move.why });
     } else {
-      await sleep(120);
+      await sleep(30);
     }
-    state = await drv.exec(readState).catch(() => null);
-    if (!state) { await sleep(300); continue; }
+    const t1 = Date.now();
+    if (move.kind !== 'wait' && loop.touchMs.length < 2000) loop.touchMs.push(t1 - t0);
+    if (drv.name === 'webdriver' && Date.now() - lastFull < 1000) {
+      const lean = await drv.exec(readPlay).catch(() => null);
+      if (!lean) { await sleep(300); continue; }
+      state = { ...state, snap: lean.snap, rect: lean.rect || state?.rect, hud: lean.hud, endVisible: lean.endVisible,
+        result: { ...(state?.result || {}), shown: lean.resultShown } };
+    } else {
+      state = await drv.exec(readState).catch(() => null);
+      if (!state) { await sleep(300); continue; }
+      lastFull = Date.now();
+    }
+    if (loop.readMs.length < 2000) loop.readMs.push(Date.now() - t1);
+    if (loop.tickMs.length < 2000) loop.tickMs.push(Date.now() - t0);
     if (!obs.censusRead) readCensus(state);
     const sig = `${state.hud}|${state.status}|${state.liveErrors}|${state.probe?.census || ''}|${state.snap?.score}`;
     if (lastSig && sig !== lastSig) obs.stateChanged = true;
@@ -473,12 +512,20 @@ async function playGame(drv, game) {
     if (!rewardShot && Number.isFinite(obs.firstRewardMs)) { rewardShot = true; await shot('03-first-reward'); }
     if (!midShot && Date.now() - playStart > 12000) { midShot = true; await shot('04-mid-play'); }
     if (state.result.shown || state.endVisible || state.snap?.ended) {
+      const full = await drv.exec(readState).catch(() => null);
+      if (full) state = full;
       obs.endSeen = true;
       obs.endAtMs = Date.now() - playStart;
       obs.winSeen = observedVictory({ won: state.snap?.won ?? null, title: state.result.title || state.endTitle });
       break;
     }
   }
+  const med = (a) => (a.length ? [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)] : null);
+  const playedMs = Math.max(1, (obs.endAtMs ?? (Date.now() - playStart)));
+  obs.loop = { ticks: loop.ticks, moves: loop.moves, medianTouchMs: med(loop.touchMs), medianReadMs: med(loop.readMs),
+    medianTickMs: med(loop.tickMs), reactionsPerSec: +(loop.ticks / (playedMs / 1000)).toFixed(2),
+    movesPerSec: +(loop.moves / (playedMs / 1000)).toFixed(2) };
+  log('play loop', JSON.stringify(obs.loop));
   if (obs.endSeen) {
     // Let the result card settle (it animates in after end_game).
     const d = Date.now() + 4000;

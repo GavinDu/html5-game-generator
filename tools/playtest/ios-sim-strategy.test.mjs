@@ -88,3 +88,10 @@ test('judgeSpeed passes a quick simulator and names what a slow one missed', () 
   assert.equal(slow.reasons.length, 4);
   assert.equal(judgeSpeed({ fps: 0, error: 'x' }).fit, false);
 });
+
+test('steering touches are short, like a quick thumb', () => {
+  const snap = { world, player: { x: 195, y: 720 }, entities: [{ id: 'b', kind: 'pickup', x: 330, y: 600 }] };
+  assert.ok(nextMove('catcher', { snap, rect }, 0).holdMs <= 60);
+  assert.ok(nextMove('catcher', { snap, rect }, 0, { drag: true }).holdMs <= 80);
+  assert.ok(nextMove('tapper', { snap, rect }, 0).holdMs <= 60);
+});

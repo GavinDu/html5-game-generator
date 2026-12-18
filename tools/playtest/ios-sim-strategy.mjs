@@ -56,7 +56,7 @@ export function nextMove(style, state, tick = 0, opts = {}) {
     const p = pickups.filter((e) => e.y > 20 && e.y < world.h - 20).sort((a, b) => b.y - a.y)[0];
     if (!p) return { kind: 'wait', why: 'no pickup on the board' };
     const c = toClient(rect, world, p.x, p.y);
-    return { kind: 'tap', x: c.x, y: c.y, holdMs: 60, why: `tap pickup ${p.id}` };
+    return { kind: 'tap', x: c.x, y: c.y, holdMs: 40, why: `tap pickup ${p.id}` };
   }
 
   if (!player) {
@@ -100,9 +100,9 @@ export function nextMove(style, state, tick = 0, opts = {}) {
   const c = toClient(rect, world, targetX, player.y);
   if (opts.drag) {
     const from = toClient(rect, world, player.x, player.y);
-    return { kind: 'drag', fromX: from.x, fromY: from.y, x: c.x, y: c.y, holdMs: 140, why };
+    return { kind: 'drag', fromX: from.x, fromY: from.y, x: c.x, y: c.y, holdMs: 60, why };
   }
-  return { kind: 'tap', x: c.x, y: c.y, holdMs: 180, why };
+  return { kind: 'tap', x: c.x, y: c.y, holdMs: 40, why };
 }
 
 // summarizeChecks turns observations into the playtest check vocabulary
