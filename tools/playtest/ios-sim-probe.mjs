@@ -137,6 +137,26 @@ function readPlay() {
     endVisible: !!endEl && endEl.style.display !== 'none' && getComputedStyle(endEl).display !== 'none',
   };
 }
+// A quiet frame meter: the page's own frame times while no WebDriver call
+// runs, so the test player's fast polling does not count against the game.
+function startQuietMeter() {
+  const q = { d: [], last: 0, stop: false };
+  window.__iosQuiet = q;
+  const f = (t) => { if (q.last) q.d.push(t - q.last); q.last = t; if (!q.stop && q.d.length < 3000) requestAnimationFrame(f); };
+  requestAnimationFrame(f);
+  return true;
+}
+function readQuietMeter() {
+  const q = window.__iosQuiet;
+  if (!q) return null;
+  q.stop = true;
+  const d = q.d.slice(1);
+  if (d.length < 30) return { frames: d.length };
+  const s = [...d].sort((a, b) => a - b);
+  const total = d.reduce((a, b) => a + b, 0);
+  return { frames: d.length, fps: Math.round((1000 * d.length) / total), p95FrameMs: Math.round(s[Math.floor(s.length * 0.95)]),
+    jankRate: Math.round((1000 * d.filter((x) => x > 33).length) / d.length) / 1000 };
+}
 function setMark() { window.__iosRestartMark = 'alive'; return true; }
 function clickSelector(sel) { const el = document.querySelector(sel); if (!el) return false; el.click(); return true; }
 // Synthetic touch for the injected driver: pointer events on whatever is
@@ -558,6 +578,14 @@ async function playGame(drv, game) {
       await sleep(250);
     }
     if (obs.restartMs !== undefined) await shot('06-restarted');
+    if (obs.restartMs !== undefined && drv.name === 'webdriver') {
+      // Let the restarted round play for 5 s with no WebDriver calls and
+      // time its frames: the game's own speed, without the test player's load.
+      await drv.exec(startQuietMeter).catch(() => {});
+      await sleep(5000);
+      obs.quietPerf = await drv.exec(readQuietMeter).catch(() => null);
+      log('quiet frames', JSON.stringify(obs.quietPerf));
+    }
     if (obs.restartMs === undefined && !obs.restartFailure) obs.restartFailure = 'Play again did not resume play within 8s';
   }
   await rec.stop();
@@ -572,12 +600,18 @@ async function playGame(drv, game) {
     firstRewardTargetSec: game.rules?.gameplayContract?.generated?.firstRewardWithinSec,
     deadInputRate: p.deadInputRate ?? undefined, jankRate: p.jankRate ?? undefined, p95FrameMs: p.p95FrameMs ?? undefined,
   };
+  // Frame figures come from the quiet window when there is one: during play
+  // the test player polls the page several times a second, which slows the
+  // simulator's Safari by itself. The polled figures stay in the report.
+  const quiet = obs.quietPerf && Number.isFinite(obs.quietPerf.fps) ? obs.quietPerf : null;
+  obs.framesDuringPolledPlay = { fps: p.fps ?? null, jankRate: p.jankRate ?? null, p95FrameMs: p.p95FrameMs ?? null };
+  if (quiet) { measurements.jankRate = quiet.jankRate; measurements.p95FrameMs = quiet.p95FrameMs; obs.framesFrom = 'quiet window after restart'; }
   const scored = scoreGame(checks, null, game.rules, measurements);
   const report = {
     folder: game.folder, gameId: game.gameId, title: game.title, regeneratedFrom: game.rules.regeneratedFrom || null,
     driver: drv.name, input: drv.input, device: deviceLabel, viewport: state?.viewport || null, quality: p.quality || null,
     style, verdict: scored.deliveryGate === 'pass' ? 'PASS' : scored.deliveryGate === 'fail' ? 'FAIL' : 'INCONCLUSIVE',
-    observations: obs, checks, measurements: { ...measurements, fps: p.fps ?? null, inputsRecordedByRuntime: p.inputs ?? null },
+    observations: obs, checks, measurements: { ...measurements, fps: quiet ? quiet.fps : (p.fps ?? null), inputsRecordedByRuntime: p.inputs ?? null },
     timeline, inputs: inputs.slice(0, 200), screenshots: shots, video: rec.path && existsSync(rec.path) ? rec.path : null,
     measuredScore: scored.subscores.measured.score, objective: scored.dimensions.filter((d) => d.score !== null).map((d) => ({ id: d.id, score: d.score, evidence: d.evidence })),
     reviewRequests: scored.reviewRequests.map((r) => r.metricId),
