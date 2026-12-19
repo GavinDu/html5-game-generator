@@ -36,8 +36,9 @@ The check is off by default because it needs Node, `npm install` in
 | `DQ_PLAY_CHECK_BROWSER` | `chromium` (default) or `webkit` |
 | `DQ_PLAY_CHECK_WORKER` | worker command; default `node tools/playtest/probe.mjs --play-seconds 10 --win-seconds 10` (relative to the server's working directory) |
 
-The bot plays for 10 seconds by default, so a creator waits about that long
-more for their game.
+The bot plays for 10 seconds by default. With the browser start and the
+worker's other checks, each game took 30 to 45 seconds longer to publish in
+CI (December 2026), so turn it on knowing creators wait that much more.
 
 ## Tests
 
