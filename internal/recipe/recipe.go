@@ -838,3 +838,15 @@ func validColor(s string) bool {
 
 func f64(v float64) *float64 { return &v }
 func boolp(v bool) *bool     { return &v }
+
+// Clone returns a deep copy, so a published game's recipe and a remix
+// edited from it never share actor slices.
+func (r *Recipe) Clone() *Recipe {
+	if r == nil {
+		return nil
+	}
+	out := *r
+	out.Goodies = append([]Actor(nil), r.Goodies...)
+	out.Hazards = append([]Actor(nil), r.Hazards...)
+	return &out
+}

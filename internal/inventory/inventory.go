@@ -1,6 +1,8 @@
 // Package inventory loads the shipped game inventory: one folder per game
 // under inventory/<6-char-id>/, each holding a manifest.json, the canonical
-// game-ir.json, and an assets/ directory. Sprites are stored as base64 text (binary-safe for
+// game-ir.json, an optional recipe.json (the game recipe the IR was
+// compiled from, which lets a remix change how the game plays), and an
+// assets/ directory. Sprites are stored as base64 text (binary-safe for
 // git); they are decoded at server start, never committed as raw images.
 //
 // Loading is idempotent by stable game ID: shipped content is refreshed in
@@ -23,6 +25,7 @@ import (
 	"doodlequest/internal/gameir"
 	"doodlequest/internal/media"
 	"doodlequest/internal/model"
+	"doodlequest/internal/recipe"
 	"doodlequest/internal/store"
 )
 
@@ -31,6 +34,9 @@ var dirName = regexp.MustCompile(`^[a-z0-9]{6}$`)
 
 // canonicalEntry is the only supported manifest entry: the Game IR document.
 const canonicalEntry = "game-ir.json"
+
+// RecipeFile is the optional game recipe beside the Game IR.
+const RecipeFile = "recipe.json"
 
 type spriteSpec struct {
 	ID         string `json:"id"`
@@ -188,6 +194,9 @@ func seedGame(st store.Store, gdir string, m *manifest) error {
 		return fmt.Errorf("inventory: %s: %s game id %q != manifest game_id %q", gdir, canonicalEntry, doc.Game.ID, m.GameID)
 	}
 	game.GameIR = doc
+	if game.Recipe, err = readRecipe(gdir); err != nil {
+		return fmt.Errorf("inventory: %s: %w", gdir, err)
+	}
 	if err := seedPoster(st, game, prev, gdir, m.Version); err != nil {
 		return fmt.Errorf("inventory: %s: preview: %w", gdir, err)
 	}
@@ -225,6 +234,27 @@ func seedGame(st store.Store, gdir string, m *manifest) error {
 		st.PutArtifact(m.GameID, s.Src, dec, mime)
 	}
 	return nil
+}
+
+// readRecipe reads a game folder's optional recipe.json. A recipe that is
+// there must decode strictly and pass Check: a remix compiles it, so a bad
+// one fails the load instead of every remix of the game.
+func readRecipe(gdir string) (*recipe.Recipe, error) {
+	raw, err := os.ReadFile(filepath.Join(gdir, RecipeFile))
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("cannot read %s: %w", RecipeFile, err)
+	}
+	r, err := recipe.Decode(raw)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", RecipeFile, err)
+	}
+	if problems := r.Check(); len(problems) > 0 {
+		return nil, fmt.Errorf("%s: %s", RecipeFile, strings.Join(problems, "; "))
+	}
+	return r, nil
 }
 
 func spriteBytes(gdir string, s spriteSpec) ([]byte, error) {

@@ -4,3 +4,9 @@
 {"id":"e04c390e34323cc412","action":"report_created","game_id":"alice-game","report_id":"4739e458259538a6b2","actor_id":"viewer","reason":"unsafe gameplay","created_at":"2026-11-06T10:36:53.637173077Z"}
 {"id":"004ca456bb45bfb7e5","action":"report_resolved","game_id":"alice-game","report_id":"4739e458259538a6b2","actor_id":"moderator","status":"resolved","reason":"reviewed and actioned","created_at":"2026-11-06T10:36:53.642435123Z"}
 {"id":"6874f6cf2771ccdc7d","action":"report_resolve_attempted","game_id":"alice-game","report_id":"4739e458259538a6b2","actor_id":"other-moderator","status":"resolved","reason":"rewritten","created_at":"2026-11-06T10:36:53.646737253Z"}
+{"id":"56789005a4245c3953","action":"game_moderation_changed","game_id":"invalidate-moderation","actor_id":"moderator","status":"rejected","reason":"policy review","created_at":"2026-12-19T13:09:11.019891061Z"}
+{"id":"f4b52ae2e91ded2053","action":"game_quarantined","game_id":"g-op","actor_id":"demo-parent","status":"quarantined","reason":"manual quarantine","created_at":"2026-12-19T13:09:11.034197369Z"}
+{"id":"ca9eeb30e591fb9693","action":"game_moderation_changed","game_id":"post-1","actor_id":"moderator","status":"approved","created_at":"2026-12-19T13:09:21.864842287Z"}
+{"id":"9bab9a3b584542b42e","action":"report_created","game_id":"alice-game","report_id":"9a03160fb8ecb32ff5","actor_id":"viewer","reason":"unsafe gameplay","created_at":"2026-12-19T13:09:21.872096593Z"}
+{"id":"cf9868a9d1053870b1","action":"report_resolved","game_id":"alice-game","report_id":"9a03160fb8ecb32ff5","actor_id":"moderator","status":"resolved","reason":"reviewed and actioned","created_at":"2026-12-19T13:09:21.87395357Z"}
+{"id":"a7d55f289a7c82f97b","action":"report_resolve_attempted","game_id":"alice-game","report_id":"9a03160fb8ecb32ff5","actor_id":"other-moderator","status":"resolved","reason":"rewritten","created_at":"2026-12-19T13:09:21.874723574Z"}
