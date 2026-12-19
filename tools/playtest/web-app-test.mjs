@@ -105,6 +105,10 @@ try {
   await page.locator('#stage canvas').waitFor({ state: 'visible', timeout: 30000 });
   assert.equal(await page.getByText('not found', { exact: false }).count(), 0, 'own game must load');
   await page.screenshot({ path: `${shots}/4-play-own-${engineName}.png` });
+  // Let the player's boot telemetry finish before leaving: WebKit reports
+  // a fetch that navigation cancels as a page error, which is the test's
+  // timing, not a fault in the app.
+  await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
   await page.goBack();
   check('play-own-game');
 

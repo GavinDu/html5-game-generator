@@ -631,12 +631,29 @@ func (s *Server) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 		}
+		if parent.Recipe == nil && !req.RecipeChanges.Empty() {
+			writeErrorCode(w, http.StatusConflict, "remix_gameplay_unsupported",
+				"this game was made before games kept their recipe, so a remix can change only how it looks")
+			return
+		}
+		if parent.Recipe != nil {
+			// Check the remix's gameplay now, so a change that cannot make
+			// a playable game is refused before a child or job exists.
+			edited := pipeline.RemixRecipe(parent.Recipe, parent.Title, req.Genre, req.Style, req.RecipeChanges)
+			if problems := pipeline.RemixRecipeProblems(edited, parent.Elements, "remix-check"); len(problems) > 0 {
+				writeErrorCode(w, http.StatusBadRequest, "invalid_recipe_changes", strings.Join(problems, "; "))
+				return
+			}
+		}
 		if len(elements) == 0 {
 			elements = append([]model.Element(nil), parent.Elements...)
 		}
 		if intent == "" {
 			intent = parent.Intent
 		}
+	} else if !req.RecipeChanges.Empty() {
+		writeErrorCode(w, http.StatusBadRequest, "invalid_recipe_changes", "recipe_changes is only for remixes (set parent_game_id)")
+		return
 	}
 	var sourceIngest string
 	if req.IngestID != "" {
@@ -692,7 +709,7 @@ func (s *Server) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 			s.store.PutArtifact(game.ID, pipeline.SourceArtifact, data, ct)
 		}
 	}
-	job := s.runner.CreateAndStartWith(game, elements, intent, req.Keywords, pipeline.StartOptions{AutoConfirm: req.AutoConfirm, Genre: req.Genre, Style: req.Style})
+	job := s.runner.CreateAndStartWith(game, elements, intent, req.Keywords, pipeline.StartOptions{AutoConfirm: req.AutoConfirm, Genre: req.Genre, Style: req.Style, RecipeChanges: req.RecipeChanges})
 	game.JobID = job.ID
 	s.store.UpdateGame(game)
 	writeJSON(w, http.StatusAccepted, map[string]any{"game": game, "job": job})

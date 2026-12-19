@@ -224,6 +224,9 @@ type StartOptions struct {
 	// empty lets the specifier choose.
 	Genre string
 	Style string
+	// RecipeChanges edits the parent's recipe when the game is a remix of
+	// a game that kept its recipe.
+	RecipeChanges *model.RecipeChanges
 }
 
 // CreateAndStart creates the job and runs the SPEC stage, then pauses for
@@ -293,12 +296,22 @@ func (r *Runner) runSpec(jobID string, elements []model.Element, intent string, 
 	job.Status = model.JobRunning
 	r.runStageUsage(job, model.StageSpec, func(record func(*model.LLMUsage)) error {
 		if game, ok := r.store.GetGame(job.GameID); ok && game.ParentGameID != "" {
-			// A remix keeps its parent's canonical gameplay; no model call.
-			job.DesignDoc = creative.RemixDesignDoc(elements, keywords)
 			parent, found := r.store.GetGame(game.ParentGameID)
 			if !found || parent.Manifest == nil {
 				return fmt.Errorf("remix parent %q is unavailable", game.ParentGameID)
 			}
+			if parent.Recipe != nil {
+				// A parent that kept its recipe is remixed through it, so
+				// the remix may change how the game plays; no model call.
+				job.DesignDoc = remixRecipeDesign(parent, opts)
+				if problems := DesignProblems(job.DesignDoc, job.GameID); len(problems) > 0 {
+					return fmt.Errorf("remix changes do not make a playable game: %s", strings.Join(problems, "; "))
+				}
+				return nil
+			}
+			// Without a recipe a remix keeps its parent's canonical
+			// gameplay; no model call.
+			job.DesignDoc = creative.RemixDesignDoc(elements, keywords)
 			applyRemixDesignDoc(job.DesignDoc, parent)
 			return nil
 		}
@@ -388,12 +401,14 @@ func (r *Runner) runRemaining(jobID string) {
 		}
 		parent = p
 	}
-	// Every new game is compiled from a game recipe; only a remix (which
-	// copies its parent's IR) has none. Designs are re-checked after
-	// confirmation: a creator's edits must not reach CODEGEN as an
-	// uncompilable design.
+	// Every new game is compiled from a game recipe, and so is a remix of
+	// a parent that kept its recipe; only a remix of an older parent
+	// copies its parent's IR. Designs are re-checked after confirmation: a
+	// creator's edits must not reach CODEGEN as an uncompilable design.
+	recipeRemix := isRecipeRemix(parent, doc)
+	compiled := parent == nil || recipeRemix
 	var problems []string
-	if parent == nil {
+	if compiled {
 		problems = DesignProblems(doc, job.GameID)
 	}
 	if len(problems) > 0 {
@@ -410,6 +425,10 @@ func (r *Runner) runRemaining(jobID string) {
 	// remix copies every asset its parent's IR declares, so the child
 	// package cannot reference a file that was not copied.
 	r.runStage(job, model.StageArt, func() error {
+		if recipeRemix {
+			r.renderRemixArt(job.GameID, parent, doc, cut)
+			return nil
+		}
 		if parent == nil {
 			r.renderPlannedArt(job.GameID, doc, cut)
 			r.store.PutArtifact(job.GameID, "audio/theme.wav", media.MusicWAV(doc.MusicMood), "audio/wav")
@@ -438,7 +457,7 @@ func (r *Runner) runRemaining(jobID string) {
 	// generated gameplay artifact; GameShim JavaScript was removed.
 	var canonicalIR *gameir.Document
 	r.runStage(job, model.StageCodegen, func() error {
-		if parent != nil {
+		if !compiled {
 			child, _ := r.store.GetGame(job.GameID)
 			var err error
 			canonicalIR, err = buildRemixIR(doc, child, parent)
@@ -451,6 +470,9 @@ func (r *Runner) runRemaining(jobID string) {
 				return err
 			}
 			canonicalIR = res.IR
+			if recipeRemix {
+				markRemixLineage(canonicalIR, parent)
+			}
 		}
 		data, err := json.MarshalIndent(canonicalIR, "", "  ")
 		if err != nil {
@@ -470,7 +492,7 @@ func (r *Runner) runRemaining(jobID string) {
 		}
 		// Recipe games must also pass every static experience check
 		// (slots, balance, failure model, ramp, milestones).
-		if parent == nil {
+		if compiled {
 			if problems := validator.ExperienceProblems(canonicalIR); len(problems) > 0 {
 				return fmt.Errorf("generated game failed experience checks: %s", strings.Join(problems, "; "))
 			}
@@ -527,7 +549,7 @@ func (r *Runner) runRemaining(jobID string) {
 			Entry:    "game-ir.json",
 			Controls: doc.Controls,
 		}
-		if parent != nil {
+		if !compiled {
 			m.Assets = parent.Manifest.Assets
 			m.Controls = append([]string(nil), parent.Manifest.Controls...)
 		} else {
@@ -549,6 +571,11 @@ func (r *Runner) runRemaining(jobID string) {
 		m.SharedGroupIDs = game.GroupIDs
 		game.Manifest = m
 		game.GameIR = canonicalIR
+		if compiled {
+			// Keep the recipe so a remix of this game can change how it
+			// plays.
+			game.Recipe = doc.Recipe.Clone()
+		}
 		game.Title = doc.Title
 		game.Status = model.GameReady
 		game.UpdatedAt = time.Now()
@@ -635,6 +662,14 @@ func (r *Runner) runStageUsage(job *model.Job, name model.StageName, fn func(rec
 	if err != nil {
 		st.Status = model.StageFailed
 		st.Error = err.Error()
+		// Mark the game failed before the job is saved as failed, as
+		// finishFailed does: a client (or test) that sees the failed job
+		// must never still see the game generating.
+		if game, ok := r.store.GetGame(job.GameID); ok && game.Status == model.GameGenerating {
+			game.Status = model.GameFailed
+			game.UpdatedAt = end
+			r.store.UpdateGame(game)
+		}
 		job.Status = model.JobFailed
 		job.Error = fmt.Sprintf("stage %s: %s", name, err)
 	} else {
@@ -702,17 +737,19 @@ func buildGenericRemixIR(doc *model.DesignDoc, child, parent *model.Game) (*game
 	if doc != nil && strings.TrimSpace(doc.Plot) != "" {
 		remix.Game.Description = strings.TrimSpace(doc.Plot)
 	}
+	markRemixLineage(&remix, parent)
+	return &remix, nil
+}
+
+// markRemixLineage records a remix's immediate parent and version in its
+// Game IR and tags it once as a remix.
+func markRemixLineage(remix *gameir.Document, parent *model.Game) {
 	remix.Metadata.ParentGameID = parent.ID
 	remix.Metadata.ParentVersion = parent.Manifest.Version
-	foundRemixTag := false
 	for _, tag := range remix.Metadata.Tags {
 		if tag == "remix" {
-			foundRemixTag = true
-			break
+			return
 		}
 	}
-	if !foundRemixTag {
-		remix.Metadata.Tags = append(remix.Metadata.Tags, "remix")
-	}
-	return &remix, nil
+	remix.Metadata.Tags = append(remix.Metadata.Tags, "remix")
 }

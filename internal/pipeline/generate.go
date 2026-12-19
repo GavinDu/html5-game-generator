@@ -129,25 +129,30 @@ func (r *Runner) renderPlannedArt(gameID string, doc *model.DesignDoc, cut map[s
 				continue
 			}
 		}
-		// Progress bands are platform art, not the creator's characters:
-		// they keep their colors in every style.
-		switch ref.Procedure {
-		case "band":
-			r.store.PutArtifact(gameID, ref.URI, media.RainbowBandPNG(ref.Band), "image/png")
-			continue
-		case "arch":
-			r.store.PutArtifact(gameID, ref.URI, media.RainbowArchPNG(), "image/png")
-			continue
-		case "path":
-			r.store.PutArtifact(gameID, ref.URI, media.PathPNG(), "image/png")
-			continue
-		}
-		data := media.SpritePNG(ref.Alt)
-		if ref.Procedure == "star" {
-			data = media.StarPNG()
-		}
-		r.store.PutArtifact(gameID, ref.URI, r.restyleSprite(data, style, ref.Alt, gameID), "image/png")
+		r.renderProceduralSprite(gameID, ref, style)
 	}
+}
+
+// renderProceduralSprite draws one planned sprite with no source art.
+func (r *Runner) renderProceduralSprite(gameID string, ref spriteRef, style string) {
+	// Progress bands are platform art, not the creator's characters: they
+	// keep their colors in every style.
+	switch ref.Procedure {
+	case "band":
+		r.store.PutArtifact(gameID, ref.URI, media.RainbowBandPNG(ref.Band), "image/png")
+		return
+	case "arch":
+		r.store.PutArtifact(gameID, ref.URI, media.RainbowArchPNG(), "image/png")
+		return
+	case "path":
+		r.store.PutArtifact(gameID, ref.URI, media.PathPNG(), "image/png")
+		return
+	}
+	data := media.SpritePNG(ref.Alt)
+	if ref.Procedure == "star" {
+		data = media.StarPNG()
+	}
+	r.store.PutArtifact(gameID, ref.URI, r.restyleSprite(data, style, ref.Alt, gameID), "image/png")
 }
 
 // restyleSprite draws one sprite PNG in a style. "drawn" (every genre's

@@ -1,0 +1,169 @@
+package pipeline
+
+// Recipe remixes. A published game keeps the recipe its Game IR was
+// compiled from (model.Game.Recipe). A remix of such a game starts from
+// that recipe, applies the creator's changes (genre, style, pace, goal,
+// lives, risk, controls) and runs the same recipe path a new game runs:
+// the oracle, a compile, the experience checks. So a remix can change how
+// the game plays, not only how it looks, and can never publish a game a
+// new recipe could not.
+//
+// Art is reused from the parent's published package, never from its
+// private source drawing: a sprite the parent published is copied (and
+// restyled when the remix picks another style); only a sprite the parent
+// never had (a new progress picture, say) is drawn procedurally.
+
+import (
+	"fmt"
+	"strings"
+	"unicode/utf8"
+
+	"doodlequest/internal/creative"
+	"doodlequest/internal/media"
+	"doodlequest/internal/model"
+	"doodlequest/internal/recipe"
+)
+
+// remixTitleRunes is the recipe title limit.
+const remixTitleRunes = 60
+
+// RemixRecipe returns the parent's recipe with a remix's changes applied.
+// genre and style are the creator's picks (empty keeps the parent's).
+// The parent recipe is not changed. The result may not pass Check; call
+// RemixRecipeProblems to find out.
+func RemixRecipe(parent *recipe.Recipe, parentTitle, genre, style string, ch *model.RecipeChanges) *recipe.Recipe {
+	r := parent.Clone()
+	if r == nil {
+		return nil
+	}
+	title := strings.TrimSpace(parentTitle)
+	if title == "" {
+		title = r.Title
+	}
+	if !strings.HasPrefix(title, "Remix: ") {
+		title = "Remix: " + title
+	}
+	r.Title = clipRunes(title, remixTitleRunes)
+	genreChanged := genre != "" && genre != recipeGenre(parent)
+	doc := &model.DesignDoc{Recipe: r}
+	pinGenreAndStyle(doc, genre, style)
+	if ch != nil {
+		if ch.Pace != "" {
+			r.Pace = ch.Pace
+		}
+		if ch.Goal != 0 {
+			r.Goal = ch.Goal
+		}
+		if ch.Lives != 0 {
+			r.Lives = ch.Lives
+		}
+		if ch.Risk != "" {
+			r.Risk = ch.Risk
+		}
+		if ch.Controls != "" {
+			r.Controls = ch.Controls
+		}
+	}
+	if genreChanged {
+		// The parent's words describe its old way to play; the genre's
+		// defaults describe the new one.
+		r.Hint = ""
+		r.Pitch = ""
+		if r.Genre == "tap" {
+			// The tap genre has no progress picture.
+			r.Progress = ""
+		}
+	}
+	return r
+}
+
+// RemixRecipeProblems reports why a remix recipe cannot become a game,
+// worded for the creator. Empty means it compiles to a valid, balanced
+// game.
+func RemixRecipeProblems(r *recipe.Recipe, elements []model.Element, gameID string) []string {
+	if r == nil {
+		return []string{"the parent game has no recipe"}
+	}
+	return DesignProblems(&model.DesignDoc{Recipe: r, Elements: elements}, gameID)
+}
+
+// remixRecipeDesign is the SPEC result of a recipe remix: no model call.
+func remixRecipeDesign(parent *model.Game, opts StartOptions) *model.DesignDoc {
+	r := RemixRecipe(parent.Recipe, parent.Title, opts.Genre, opts.Style, opts.RecipeChanges)
+	mood := "adventurous"
+	if parent.Manifest != nil && parent.Manifest.Assets.Music.Mood != "" {
+		mood = parent.Manifest.Assets.Music.Mood
+	}
+	doc := &model.DesignDoc{
+		Elements:  append([]model.Element(nil), parent.Elements...),
+		MusicMood: mood,
+		Recipe:    r,
+	}
+	describeRemix(doc, parent)
+	return doc
+}
+
+// describeRemix restates the design's display fields from its recipe; a
+// recipe with no pitch gets one that names the parent.
+func describeRemix(doc *model.DesignDoc, parent *model.Game) {
+	if doc.Recipe != nil && strings.TrimSpace(doc.Recipe.Pitch) == "" {
+		doc.Recipe.Pitch = clipRunes(fmt.Sprintf("A remix of %s.", strings.TrimSpace(parent.Title)), 200)
+	}
+	creative.Describe(doc)
+}
+
+// isRecipeRemix reports whether a remix runs the recipe path: the parent
+// kept its recipe and the design still carries one.
+func isRecipeRemix(parent *model.Game, doc *model.DesignDoc) bool {
+	return parent != nil && parent.Recipe != nil && doc != nil && doc.Recipe != nil
+}
+
+// renderRemixArt writes every sprite a recipe remix's plan needs. A sprite
+// the parent published is copied, and restyled when the remix's style is
+// not the parent's; anything else is drawn procedurally. cut receives the
+// sprites the parent took from its creator's drawing, so the remix's
+// manifest keeps crediting them as user art.
+func (r *Runner) renderRemixArt(gameID string, parent *model.Game, doc *model.DesignDoc, cut map[string]bool) {
+	style := recipe.StyleOf(doc.Recipe)
+	parentStyle := recipe.StyleOf(parent.Recipe)
+	drawn := map[string]bool{}
+	if parent.Manifest != nil {
+		for _, s := range parent.Manifest.Assets.Sprites {
+			if s.Source == "user_drawing" {
+				drawn[s.ID] = true
+			}
+		}
+	}
+	for _, ref := range planArt(doc, gameID) {
+		if data, ct, ok := r.store.GetArtifact(parent.ID, ref.URI); ok {
+			character := ref.Procedure != "band" && ref.Procedure != "arch" && ref.Procedure != "path"
+			if character && style != parentStyle {
+				data = r.restyleSprite(data, style, ref.Alt, gameID)
+			}
+			r.store.PutArtifact(gameID, ref.URI, data, ct)
+			if drawn[ref.AssetID] {
+				cut[ref.AssetID] = true
+			}
+			continue
+		}
+		r.renderProceduralSprite(gameID, ref, style)
+	}
+	r.store.PutArtifact(gameID, "audio/theme.wav", media.MusicWAV(doc.MusicMood), "audio/wav")
+	for _, id := range plannedSounds(doc, gameID) {
+		r.store.PutArtifact(gameID, recipe.SoundURI(id), media.SFXWAV(id), "audio/wav")
+	}
+}
+
+func recipeGenre(r *recipe.Recipe) string {
+	if r == nil || r.Genre == "" {
+		return "falling"
+	}
+	return r.Genre
+}
+
+func clipRunes(s string, n int) string {
+	if utf8.RuneCountInString(s) <= n {
+		return s
+	}
+	return strings.TrimSpace(string([]rune(s)[:n]))
+}
