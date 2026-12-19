@@ -101,9 +101,49 @@ go run ./cmd/recipe-compile -schema
    Chromium and WebKit (`recipe-playtest`).
 3. More genres, one compiler function and tests each: ✅ tap; next lane
    runner and physics toy.
-4. Record the recipe and compiler version in package provenance, so a game
-   can be regenerated or remixed by editing its recipe.
+4. ✅ Remixes edit the recipe: a published game keeps its recipe
+   (`Game.Recipe`, and `recipe.json` in an inventory folder), and a remix
+   of it changes how it plays. See "Remixing a recipe game" below.
 5. IR 1.3, behind a capability and only with runtime, Go reducer and
    replay agreement: an action target for "the other entity of this
    event", kind references in `when`, and optional `components`. This
    would turn the recipe profile's per-copy rules into one rule each.
+
+## Remixing a recipe game
+
+Every game published from a recipe keeps that recipe on the game
+(`recipe` in `GET /v1/games/{id}`). An inventory folder may ship it as
+`recipe.json` beside `game-ir.json`; `genbench -export` writes one. A
+`recipe.json` that is there must decode strictly and pass `Check`, or the
+inventory load fails.
+
+A remix (`POST /v1/games` with `parent_game_id`) of a game that kept its
+recipe starts from that recipe and may change how the game plays:
+
+```json
+{
+  "parent_game_id": "gen-abc123",
+  "genre": "tap",
+  "style": "neon",
+  "recipe_changes": {"pace": "fast", "goal": 20, "lives": 5, "risk": "low", "controls": "tap"}
+}
+```
+
+Every field is optional; an empty one keeps the parent's value. The
+edited recipe runs the same path a new game runs (the design oracle, a
+compile, the experience checks), so a remix can never publish a game a new
+recipe could not. Changes that cannot make a playable game (a tap remix of
+a game with nothing to tap, an unknown pace) are refused with 400
+`invalid_recipe_changes` before any game or job is created. The remix is
+titled "Remix: <parent title>", records its parent and version in the Game
+IR metadata, and keeps its own recipe, so it can be remixed again.
+
+Art comes from the parent's published package, never its private source
+drawing: each sprite the parent published is copied (and restyled when the
+remix picks another style), sprites the parent took from its creator's
+drawing stay credited as `user_drawing`, and only a sprite the parent never
+had is drawn procedurally.
+
+A parent published before games kept their recipe still remixes by copying
+its Game IR (only its look and story change); `recipe_changes` on such a
+parent is refused with 409 `remix_gameplay_unsupported`.

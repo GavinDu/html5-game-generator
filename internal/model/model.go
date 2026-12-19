@@ -216,17 +216,22 @@ type Game struct {
 	// its feed card. It is set only at publish, and only when the creator
 	// keeps it in the publish form, so the public line is always one they
 	// chose to share (Intent stays the private generation input).
-	Idea               string               `json:"idea,omitempty"`
-	Topics             []string             `json:"topics,omitempty"`
-	PublishedAt        *time.Time           `json:"published_at,omitempty"`
-	PublishedVersion   int                  `json:"published_version,omitempty"`
-	RemixParentID      string               `json:"remix_parent_id,omitempty"`
-	RemixAllowed       bool                 `json:"remix_allowed,omitempty"`
-	ModerationStatus   string               `json:"moderation_status,omitempty"`
-	JobID              string               `json:"job_id"`
-	Manifest           *BundleManifest      `json:"manifest,omitempty"`
-	Preview            *PreviewMetadata     `json:"preview,omitempty"`
-	GameIR             *gameir.Document     `json:"game_ir,omitempty"`
+	Idea             string           `json:"idea,omitempty"`
+	Topics           []string         `json:"topics,omitempty"`
+	PublishedAt      *time.Time       `json:"published_at,omitempty"`
+	PublishedVersion int              `json:"published_version,omitempty"`
+	RemixParentID    string           `json:"remix_parent_id,omitempty"`
+	RemixAllowed     bool             `json:"remix_allowed,omitempty"`
+	ModerationStatus string           `json:"moderation_status,omitempty"`
+	JobID            string           `json:"job_id"`
+	Manifest         *BundleManifest  `json:"manifest,omitempty"`
+	Preview          *PreviewMetadata `json:"preview,omitempty"`
+	GameIR           *gameir.Document `json:"game_ir,omitempty"`
+	// Recipe is the game recipe the published Game IR was compiled from
+	// (nil for games made before recipes were kept and for remixes of
+	// such games). A remix starts from it, so a remix can change how the
+	// game plays, not only how it looks.
+	Recipe             *recipe.Recipe       `json:"recipe,omitempty"`
 	PlayableExpression *expression.Document `json:"playable_expression,omitempty"`
 	CreatedAt          time.Time            `json:"created_at"`
 	UpdatedAt          time.Time            `json:"updated_at"`
@@ -267,6 +272,30 @@ type CreateGameRequest struct {
 	// generator choose.
 	Genre string `json:"genre,omitempty"`
 	Style string `json:"style,omitempty"`
+	// RecipeChanges edits the parent's recipe for a remix, so the remix
+	// plays differently. Genre and Style above apply to a remix too. Only
+	// a parent that kept its recipe can take gameplay changes.
+	RecipeChanges *RecipeChanges `json:"recipe_changes,omitempty"`
+}
+
+// RecipeChanges are the gameplay fields a remix may change on its
+// parent's recipe. Empty fields keep the parent's value.
+type RecipeChanges struct {
+	// Pace is calm, normal or fast.
+	Pace string `json:"pace,omitempty"`
+	// Goal is how many goodies win (or seconds to survive).
+	Goal int `json:"goal,omitempty"`
+	// Lives is how many hits end the run, for games with hazards.
+	Lives int `json:"lives,omitempty"`
+	// Risk is low or normal.
+	Risk string `json:"risk,omitempty"`
+	// Controls is drag or tap, where the genre accepts it.
+	Controls string `json:"controls,omitempty"`
+}
+
+// Empty reports whether the changes change nothing.
+func (c *RecipeChanges) Empty() bool {
+	return c == nil || *c == RecipeChanges{}
 }
 
 type ConfirmRequest struct {

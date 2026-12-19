@@ -37,6 +37,7 @@ import (
 	"time"
 
 	"doodlequest/internal/creative"
+	"doodlequest/internal/inventory"
 	"doodlequest/internal/llm"
 	"doodlequest/internal/media"
 	"doodlequest/internal/model"
@@ -464,6 +465,12 @@ func exportGame(st store.Store, gameID, root string) (string, error) {
 	}
 	if err := os.WriteFile(filepath.Join(dir, "manifest.json"), manJSON, 0o644); err != nil {
 		return "", err
+	}
+	if g.Recipe != nil {
+		recipeJSON, _ := json.MarshalIndent(g.Recipe, "", "  ")
+		if err := os.WriteFile(filepath.Join(dir, inventory.RecipeFile), recipeJSON, 0o644); err != nil {
+			return "", err
+		}
 	}
 	if src, _, ok := st.GetArtifact(gameID, pipeline.SourceArtifact); ok {
 		_ = os.WriteFile(filepath.Join(dir, "source.jpg"), src, 0o644)
