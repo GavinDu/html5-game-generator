@@ -14,6 +14,7 @@ import (
 	"doodlequest/internal/inventory"
 	"doodlequest/internal/llm"
 	"doodlequest/internal/pipeline"
+	"doodlequest/internal/playteststage"
 	"doodlequest/internal/restyle"
 	"doodlequest/internal/store"
 )
@@ -80,6 +81,15 @@ func Run() {
 	}
 	runner.ConfigureRestyle(editor, restyle.DefaultEditTimeout)
 	log.Printf("restyle provider: %s", restyleName)
+	// Publish-time play check: DQ_PLAY_CHECK=on plays every generated
+	// game in a real browser (playteststage, tools/playtest/probe.mjs)
+	// before it can publish. Off by default: it needs Node and Playwright.
+	if cfg, on := playteststage.ConfigFromEnv(os.Getenv); on {
+		runner.ConfigurePlayCheck(playteststage.Checker(st, cfg))
+		log.Printf("play check: on (%s)", cfg.Browser)
+	} else {
+		log.Printf("play check: off")
+	}
 	srv := api.New(st, runner)
 	// Posters are drawn at publish. DQ_POSTER_BACKFILL=true also draws one
 	// for each game published before that, once at startup (no cost: no

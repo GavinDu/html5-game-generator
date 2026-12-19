@@ -545,6 +545,11 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Install browser dependencies
         run: npx --prefix tools/playtest playwright install --with-deps ${{ matrix.browser }}
+      - name: Publish-time play check plays each new game before it publishes (${{ matrix.browser }})
+        env:
+          DQ_PLAY_CHECK_E2E: "1"
+          DQ_PLAY_CHECK_BROWSER: ${{ matrix.browser }}
+        run: go test ./internal/playteststage -run TestPublishPlayCheckEndToEnd -count=1 -v
       - name: Generate recipe games
         run: go run ./cmd/genbench -synthetic -ideas -provider heuristic -export /tmp/recipe-inventory
       - name: Start the server on the generated games
