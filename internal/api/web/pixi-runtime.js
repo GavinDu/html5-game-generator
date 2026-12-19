@@ -297,9 +297,12 @@ function sendSocialDiagnostic(kind, suffix, fields) {
     // a failed request (and breaking the playability kit's load gate) even
     // though the event already landed server-side. Draining also frees the
     // keep-alive connection for reuse.
+    // keepalive lets the event finish when the player navigates away
+    // mid-request (Back right after a game starts): without it WebKit
+    // cancels the fetch and reports a page error for the cancelled load.
     apiFetch('/v1/telemetry/social-event', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: payload,
+      body: payload, keepalive: true,
     }).then((res) => res.arrayBuffer().catch(() => {}), () => {}).catch(() => {});
   } catch { /* telemetry must never break the game */ }
 }
