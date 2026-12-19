@@ -76,3 +76,20 @@ func TestPlayCheckThatCannotRunStopsPublish(t *testing.T) {
 		t.Fatal("published without a play check")
 	}
 }
+
+// Recipe remixes are played before they publish too.
+func TestPlayCheckRunsOnRemixes(t *testing.T) {
+	var checked []string
+	st, r, _ := playCheckRunner(t, func(_ context.Context, gameID string, _ *gameir.Document) (*model.PlayCheck, error) {
+		checked = append(checked, gameID)
+		return &model.PlayCheck{Status: model.PlayCheckPassed, Browser: "chromium"}, nil
+	})
+	parent := publishRecipeParent(t, st, r)
+	waitPipelineStatus(t, st, startRemix(st, r, parent, "pcremix1", StartOptions{Genre: "tap"}).ID, model.JobDone)
+	if len(checked) != 2 || checked[1] != "pcremix1" {
+		t.Fatalf("play-checked games = %v", checked)
+	}
+	if g, _ := st.GetGame("pcremix1"); g.PlayCheck == nil || g.PlayCheck.Status != model.PlayCheckPassed {
+		t.Fatalf("remix play check = %+v", g.PlayCheck)
+	}
+}
