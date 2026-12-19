@@ -39,13 +39,21 @@ import (
 
 // Spec is one tools/regen/<id>.regen.json file.
 type Spec struct {
-	Source  string          `json:"source"`
-	Folder  string          `json:"folder"`
-	GameID  string          `json:"gameId"`
-	Drawn   []string        `json:"drawn"`
-	Scenery []recipe.Actor  `json:"scenery"`
-	Why     string          `json:"why"`
-	Recipe  json.RawMessage `json:"recipe"`
+	Source string   `json:"source"`
+	Folder string   `json:"folder"`
+	GameID string   `json:"gameId"`
+	Drawn  []string `json:"drawn"`
+	// KeepArt lists sprites shown exactly as the source game drew them,
+	// never restyled: a shape the game depends on, such as a syringe that
+	// must still read as a syringe.
+	KeepArt []string `json:"keepArt,omitempty"`
+	// Art gives procedural art (a procedural() spec) for sprites the
+	// source game never drew, such as a hazard added to a game that had
+	// nothing to avoid.
+	Art     map[string]string `json:"art,omitempty"`
+	Scenery []recipe.Actor    `json:"scenery"`
+	Why     string            `json:"why"`
+	Recipe  json.RawMessage   `json:"recipe"`
 }
 
 type spriteSpec struct {
@@ -184,7 +192,16 @@ func regen(specPath, srcRoot, outRoot string) (Report, error) {
 	for _, s := range man.Sprites {
 		bySrc[s.ID] = s
 	}
+	for id, proc := range spec.Art {
+		if _, ok := bySrc[id]; !ok {
+			bySrc[id] = spriteSpec{ID: id, Source: "generated", Procedural: proc}
+		}
+	}
 	used := map[string]bool{}
+	keep := map[string]bool{}
+	for _, id := range spec.KeepArt {
+		keep[id] = true
+	}
 	rep := Report{
 		Source: spec.Source, GameID: spec.GameID, Folder: spec.Folder, Genre: res.Genre, Style: res.Style,
 		Mechanic: r.Mechanic(), Why: spec.Why, RecipeBytes: len(compact(spec.Recipe)),
@@ -198,7 +215,11 @@ func regen(specPath, srcRoot, outRoot string) (Report, error) {
 			return Report{}, err
 		}
 		used[s.AssetID] = true
-		styled, sr := restyleSprite(data, res.Style, label)
+		style := res.Style
+		if keep[s.AssetID] || strings.HasPrefix(s.Role, "progress") {
+			style = "" // kept as drawn: never restyled
+		}
+		styled, sr := restyleSprite(data, style, label)
 		sr.AssetID, sr.Role, sr.From, sr.Provenance = s.AssetID, s.Role, from, provenance
 		rep.Sprites = append(rep.Sprites, sr)
 		file := "assets/" + s.AssetID + ".png.b64"
@@ -233,6 +254,17 @@ func regen(specPath, srcRoot, outRoot string) (Report, error) {
 		"music":    map[string]string{"src": "audio/theme.wav", "mood": orDefault(man.Music.Mood, "playful"), "source": "synthesized"},
 		"sprites":  sprites,
 	}
+	var sfx []map[string]string
+	for _, id := range res.Sounds {
+		file := "assets/" + id + ".wav.b64"
+		if err := os.WriteFile(filepath.Join(dir, file), []byte(base64.StdEncoding.EncodeToString(media.SFXWAV(id))), 0o644); err != nil {
+			return Report{}, err
+		}
+		sfx = append(sfx, map[string]string{"id": "sfx-" + id, "src": recipe.SoundURI(id), "mime": "audio/wav", "file": file})
+	}
+	if len(sfx) > 0 {
+		manifest["sfx"] = sfx
+	}
 	writeJSON(filepath.Join(dir, "manifest.json"), manifest)
 	if err := os.WriteFile(filepath.Join(dir, "game-ir.json"), append(irJSON, '\n'), 0o644); err != nil {
 		return Report{}, err
@@ -251,6 +283,14 @@ func regen(specPath, srcRoot, outRoot string) (Report, error) {
 // own sprite of the same ID, or procedural art when the recipe asked for
 // none (an actor without a sprite).
 func spriteSource(srcDir string, bySrc map[string]spriteSpec, s recipe.Sprite) (data []byte, label, provenance, from string, err error) {
+	switch s.Role {
+	case "progress":
+		return media.RainbowBandPNG(s.Band), s.Name, "generated", fmt.Sprintf("procedural band:%d", s.Band), nil
+	case "progress-arch":
+		return media.RainbowArchPNG(), s.Name, "generated", "procedural arch", nil
+	case "progress-path":
+		return media.PathPNG(), s.Name, "generated", "procedural path", nil
+	}
 	src, ok := bySrc[s.AssetID]
 	if !ok {
 		if s.FromDrawing {
@@ -327,6 +367,10 @@ func procedural(spec string) ([]byte, error) {
 			return nil, fmt.Errorf("bad band %q", spec)
 		}
 		return media.RainbowBandPNG(n), nil
+	case spec == "storm-cloud":
+		return media.StormCloudPNG(), nil
+	case spec == "icicle":
+		return media.IciclePNG(), nil
 	}
 	return nil, fmt.Errorf("unknown procedural sprite %q", spec)
 }

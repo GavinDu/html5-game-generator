@@ -41,12 +41,100 @@
       "altText": "shrimp"
     },
     {
+      "id": "sfx-pop",
+      "kind": "audio",
+      "uri": "audio/pop.wav",
+      "mimeType": "audio/wav",
+      "source": "generated",
+      "altText": "pop sound"
+    },
+    {
       "id": "el_3",
       "kind": "image",
       "uri": "sprites/el_3.png",
       "mimeType": "image/png",
       "source": "generated",
       "altText": "jellyfish"
+    },
+    {
+      "id": "sfx-bonk",
+      "kind": "audio",
+      "uri": "audio/bonk.wav",
+      "mimeType": "audio/wav",
+      "source": "generated",
+      "altText": "bonk sound"
+    },
+    {
+      "id": "sfx-chime",
+      "kind": "audio",
+      "uri": "audio/chime.wav",
+      "mimeType": "audio/wav",
+      "source": "generated",
+      "altText": "chime sound"
+    },
+    {
+      "id": "progress-arch",
+      "kind": "image",
+      "uri": "sprites/progress-arch.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "faint rainbow"
+    },
+    {
+      "id": "progress-band-1",
+      "kind": "image",
+      "uri": "sprites/progress-band-1.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "rainbow band 1"
+    },
+    {
+      "id": "progress-band-2",
+      "kind": "image",
+      "uri": "sprites/progress-band-2.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "rainbow band 2"
+    },
+    {
+      "id": "progress-band-3",
+      "kind": "image",
+      "uri": "sprites/progress-band-3.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "rainbow band 3"
+    },
+    {
+      "id": "progress-band-4",
+      "kind": "image",
+      "uri": "sprites/progress-band-4.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "rainbow band 4"
+    },
+    {
+      "id": "progress-band-5",
+      "kind": "image",
+      "uri": "sprites/progress-band-5.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "rainbow band 5"
+    },
+    {
+      "id": "progress-band-6",
+      "kind": "image",
+      "uri": "sprites/progress-band-6.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "rainbow band 6"
+    },
+    {
+      "id": "sfx-jingle",
+      "kind": "audio",
+      "uri": "audio/jingle.wav",
+      "mimeType": "audio/wav",
+      "source": "generated",
+      "altText": "jingle sound"
     },
     {
       "id": "theme",
@@ -334,6 +422,132 @@
             "activeEvents": true,
             "canSleep": false
           }
+        },
+        {
+          "id": "progress-arch",
+          "kind": "decoration",
+          "assetId": "progress-arch",
+          "position": [
+            195,
+            232
+          ],
+          "size": [
+            380,
+            230
+          ],
+          "zIndex": -2,
+          "components": [],
+          "render": {
+            "alpha": 0.18
+          }
+        },
+        {
+          "id": "progress-band-1",
+          "kind": "decoration",
+          "assetId": "progress-band-1",
+          "position": [
+            195,
+            232
+          ],
+          "size": [
+            380,
+            230
+          ],
+          "zIndex": -1,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "progress-band-2",
+          "kind": "decoration",
+          "assetId": "progress-band-2",
+          "position": [
+            195,
+            232
+          ],
+          "size": [
+            380,
+            230
+          ],
+          "zIndex": -1,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "progress-band-3",
+          "kind": "decoration",
+          "assetId": "progress-band-3",
+          "position": [
+            195,
+            232
+          ],
+          "size": [
+            380,
+            230
+          ],
+          "zIndex": -1,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "progress-band-4",
+          "kind": "decoration",
+          "assetId": "progress-band-4",
+          "position": [
+            195,
+            232
+          ],
+          "size": [
+            380,
+            230
+          ],
+          "zIndex": -1,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "progress-band-5",
+          "kind": "decoration",
+          "assetId": "progress-band-5",
+          "position": [
+            195,
+            232
+          ],
+          "size": [
+            380,
+            230
+          ],
+          "zIndex": -1,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "progress-band-6",
+          "kind": "decoration",
+          "assetId": "progress-band-6",
+          "position": [
+            195,
+            232
+          ],
+          "size": [
+            380,
+            230
+          ],
+          "zIndex": -1,
+          "components": [],
+          "render": {
+            "visible": false
+          }
         }
       ]
     }
@@ -367,6 +581,15 @@
       },
       "actions": [
         {
+          "type": "emit_particles",
+          "target": "goodie-1",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
           "type": "add_score",
           "target": "hero",
           "value": 1
@@ -381,7 +604,7 @@
           "target": "goodie-1",
           "value": [
             50,
-            -40
+            -260
           ]
         },
         {
@@ -404,6 +627,15 @@
       },
       "actions": [
         {
+          "type": "emit_particles",
+          "target": "goodie-2",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
           "type": "add_score",
           "target": "hero",
           "value": 2
@@ -418,7 +650,7 @@
           "target": "goodie-2",
           "value": [
             147,
-            -40
+            -260
           ]
         },
         {
@@ -441,6 +673,15 @@
       },
       "actions": [
         {
+          "type": "emit_particles",
+          "target": "goodie-3",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
           "type": "add_score",
           "target": "hero",
           "value": 1
@@ -455,7 +696,7 @@
           "target": "goodie-3",
           "value": [
             243,
-            -40
+            -260
           ]
         },
         {
@@ -478,6 +719,15 @@
       },
       "actions": [
         {
+          "type": "emit_particles",
+          "target": "goodie-4",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
           "type": "add_score",
           "target": "hero",
           "value": 2
@@ -492,7 +742,7 @@
           "target": "goodie-4",
           "value": [
             340,
-            -40
+            -260
           ]
         },
         {
@@ -514,6 +764,19 @@
         "inputAction": "tap"
       },
       "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "camera_shake",
+          "value": 6
+        },
+        {
+          "type": "emit_particles",
+          "target": "hazard-1",
+          "value": 8
+        },
         {
           "type": "change_health",
           "value": -1
@@ -546,6 +809,19 @@
       },
       "actions": [
         {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "camera_shake",
+          "value": 6
+        },
+        {
+          "type": "emit_particles",
+          "target": "hazard-2",
+          "value": 8
+        },
+        {
           "type": "change_health",
           "value": -1
         },
@@ -568,6 +844,204 @@
       ]
     },
     {
+      "id": "progress-band-1-light",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 3
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_visible",
+          "target": "progress-band-1",
+          "value": true
+        },
+        {
+          "type": "emit_particles",
+          "target": "progress-band-1",
+          "value": 12
+        },
+        {
+          "type": "camera_shake",
+          "value": 2
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-chime"
+        }
+      ]
+    },
+    {
+      "id": "progress-band-2-light",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 5
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_visible",
+          "target": "progress-band-2",
+          "value": true
+        },
+        {
+          "type": "emit_particles",
+          "target": "progress-band-2",
+          "value": 12
+        },
+        {
+          "type": "camera_shake",
+          "value": 2
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-chime"
+        }
+      ]
+    },
+    {
+      "id": "progress-band-3-light",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 8
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_visible",
+          "target": "progress-band-3",
+          "value": true
+        },
+        {
+          "type": "emit_particles",
+          "target": "progress-band-3",
+          "value": 12
+        },
+        {
+          "type": "camera_shake",
+          "value": 2
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-chime"
+        }
+      ]
+    },
+    {
+      "id": "progress-band-4-light",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 10
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_visible",
+          "target": "progress-band-4",
+          "value": true
+        },
+        {
+          "type": "emit_particles",
+          "target": "progress-band-4",
+          "value": 12
+        },
+        {
+          "type": "camera_shake",
+          "value": 2
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-chime"
+        }
+      ]
+    },
+    {
+      "id": "progress-band-5-light",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 13
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_visible",
+          "target": "progress-band-5",
+          "value": true
+        },
+        {
+          "type": "emit_particles",
+          "target": "progress-band-5",
+          "value": 12
+        },
+        {
+          "type": "camera_shake",
+          "value": 2
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-chime"
+        }
+      ]
+    },
+    {
+      "id": "progress-band-6-light",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 15
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_visible",
+          "target": "progress-band-6",
+          "value": true
+        },
+        {
+          "type": "emit_particles",
+          "target": "progress-band-6",
+          "value": 12
+        },
+        {
+          "type": "camera_shake",
+          "value": 2
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-chime"
+        }
+      ]
+    },
+    {
       "id": "win",
       "when": {
         "event": "variable_changed"
@@ -580,6 +1054,10 @@
         }
       ],
       "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-jingle"
+        },
         {
           "type": "show_text",
           "value": "You did it!"
@@ -595,12 +1073,12 @@
     "archetype": "tapper",
     "controls": {
       "scheme": "tap_target",
-      "hint": "Tap the fishs, never the jellyfishs"
+      "hint": "Tap the fish, never the jellyfish"
     },
     "objective": {
       "kind": "collect",
       "target": 15,
-      "label": "Tap 15 treats",
+      "label": "Tap 15 fish and shrimps",
       "progressVariable": "caught"
     },
     "hud": {

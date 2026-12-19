@@ -29,15 +29,23 @@ export function playStyle(shell) {
 
 // hazardThreat reports whether a hazard is falling toward column x close
 // enough to hit the hero soon.
+// A hazard threatens column x when it would overlap the hero there: half the
+// hero's width plus half the hazard's, and a small margin (the snapshot gives
+// both sizes; without them the old fixed reach applies).
 function hazardThreat(hazards, x, player, reach) {
-  return hazards.some((h) => Math.abs(h.x - x) < reach && h.y < player.y + 10 && h.y > player.y - 340);
+  return hazards.some((h) => {
+    const r = Number.isFinite(player?.w) && Number.isFinite(h.w) ? Math.max(reach, (player.w + h.w) / 2 + 14) : reach;
+    return Math.abs(h.x - x) < r && h.y < player.y + 10 && h.y > player.y - 340;
+  });
 }
 
 // nextMove decides one gesture from a live state read:
 //   {snap: {player, entities, world}, rect}
 // It returns {kind: 'tap', x, y, holdMs, why} in client coordinates or
 // {kind: 'wait', why}. `tick` alternates sweeps when nothing is on screen.
-export function nextMove(style, state, tick = 0) {
+// With opts.drag (a drag_x game) steering is a finger slide from the hero
+// to the target: {kind: 'drag', fromX, fromY, x, y, holdMs, why}.
+export function nextMove(style, state, tick = 0, opts = {}) {
   const snap = state?.snap;
   const rect = state?.rect;
   if (!snap || !rect || !snap.world?.w || !snap.world?.h || !rect.width) {
@@ -54,7 +62,7 @@ export function nextMove(style, state, tick = 0) {
     const p = pickups.filter((e) => e.y > 20 && e.y < world.h - 20).sort((a, b) => b.y - a.y)[0];
     if (!p) return { kind: 'wait', why: 'no pickup on the board' };
     const c = toClient(rect, world, p.x, p.y);
-    return { kind: 'tap', x: c.x, y: c.y, holdMs: 60, why: `tap pickup ${p.id}` };
+    return { kind: 'tap', x: c.x, y: c.y, holdMs: 40, why: `tap pickup ${p.id}` };
   }
 
   if (!player) {
@@ -96,7 +104,11 @@ export function nextMove(style, state, tick = 0) {
   }
   if (Math.abs(targetX - player.x) < 6) return { kind: 'wait', why: 'already under the target' };
   const c = toClient(rect, world, targetX, player.y);
-  return { kind: 'tap', x: c.x, y: c.y, holdMs: 180, why };
+  if (opts.drag) {
+    const from = toClient(rect, world, player.x, player.y);
+    return { kind: 'drag', fromX: from.x, fromY: from.y, x: c.x, y: c.y, holdMs: 60, why };
+  }
+  return { kind: 'tap', x: c.x, y: c.y, holdMs: 40, why };
 }
 
 // summarizeChecks turns observations into the playtest check vocabulary
@@ -167,4 +179,18 @@ export function summarizeChecks(obs) {
     }
   }
   return checks;
+}
+
+// SPEED_MARKS are what the hosted simulator must reach under the probe's
+// fixed canvas load before its game numbers count as the games' own.
+export const SPEED_MARKS = { minFps: 45, maxP95FrameMs: 34, maxExecMs: 400, maxTapMs: 1200 };
+
+// judgeSpeed turns one measurement into {fit, reasons}.
+export function judgeSpeed(m, marks = SPEED_MARKS) {
+  const reasons = [];
+  if (!(m.fps >= marks.minFps)) reasons.push(`canvas load ran at ${m.fps} fps (needs ${marks.minFps})`);
+  if (Number.isFinite(m.p95FrameMs) && m.p95FrameMs > marks.maxP95FrameMs) reasons.push(`p95 frame ${m.p95FrameMs} ms (needs ${marks.maxP95FrameMs} or less)`);
+  if (Number.isFinite(m.execMs) && m.execMs > marks.maxExecMs) reasons.push(`a WebDriver call took ${m.execMs} ms (needs ${marks.maxExecMs} or less)`);
+  if (Number.isFinite(m.tapMs) && m.tapMs > marks.maxTapMs) reasons.push(`a touch took ${m.tapMs} ms (needs ${marks.maxTapMs} or less)`);
+  return { fit: reasons.length === 0, reasons };
 }

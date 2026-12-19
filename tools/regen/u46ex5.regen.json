@@ -2,26 +2,46 @@
   "source": "u46ex5",
   "folder": "rgu46e",
   "gameId": "regen-u46ex5",
-  "drawn": ["hero"],
+  "drawn": [
+    "hero"
+  ],
   "scenery": [],
-  "why": "Tap a target and the hero flies to it: tap genre. Sky-holes, wind demons (bonk) and rainbow shards are all tap targets (pop, no lives).",
+  "why": "Tap a target and the hero flies to it: tap genre. Sky-holes and rainbow shards are the targets; wind demons are hazards that cost a life when tapped (whack), so a round is about choosing what to tap.",
   "recipe": {
     "recipe": "1",
     "title": "Ribbon Mends the Sky",
-    "pitch": "Tap the torn sky-holes so the ribbons stitch them shut, and bonk the wind demons.",
+    "pitch": "Tap the torn sky-holes and rainbow shards so the ribbons stitch the sky, but never touch the wind demons.",
     "genre": "tap",
     "style": "drawn",
-    "hero": {"name": "little girl on her cloud", "sprite": "hero"},
+    "hero": {
+      "name": "little girl on her cloud",
+      "sprite": "hero"
+    },
     "goodies": [
-      {"name": "sky-hole", "sprite": "hole", "points": 1},
-      {"name": "wind demon", "sprite": "demon", "points": 2},
-      {"name": "rainbow shard", "sprite": "shard", "points": 1}
+      {
+        "name": "sky-hole",
+        "sprite": "hole",
+        "points": 1
+      },
+      {
+        "name": "rainbow shard",
+        "sprite": "shard",
+        "points": 2
+      }
     ],
-    "goal": 6,
-    "pace": "calm",
+    "goal": 24,
+    "pace": "normal",
     "controls": "tap",
     "sky": "#3a2f6b",
-    "hint": "Tap a sky-hole to fly there and stitch it",
-    "winText": "The sky is mended!"
+    "hint": "Tap sky-holes and shards, never the wind demons",
+    "winText": "The sky is mended!",
+    "hazards": [
+      {
+        "name": "wind demon",
+        "sprite": "demon"
+      }
+    ],
+    "lives": 3,
+    "loseText": "The wind demons tore the sky again."
   }
 }

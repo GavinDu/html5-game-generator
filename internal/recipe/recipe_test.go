@@ -217,7 +217,9 @@ func TestSceneryIsStillAndNeverChangesPlay(t *testing.T) {
 			if e.Physics != nil || len(e.Components) != 0 {
 				t.Fatalf("decoration must be still: %+v", e)
 			}
-			decorations = append(decorations, e.AssetID)
+			if !strings.HasPrefix(e.ID, "progress-") {
+				decorations = append(decorations, e.AssetID)
+			}
 		}
 	}
 	if strings.Join(decorations, ",") != "el_7" {
@@ -309,4 +311,155 @@ func jsonFields(t reflect.Type) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// Every collect game shows its progress: a faint rainbow band per step of
+// the goal lights up as the goal fills, every catch sparkles and pops, a
+// hazard bonks, and the win plays a jingle. All the sounds are declared
+// assets, and the last band lights before the win ends the game.
+func TestCollectGamesShowProgressAndPlayFeedback(t *testing.T) {
+	for _, name := range []string{"rocket", "bubbles", "aurora"} {
+		data, _ := os.ReadFile("testdata/" + name + ".recipe.json")
+		r, _ := recipe.Decode(data)
+		_, res := compileChecked(t, r, recipe.Options{GameID: "g"})
+		doc := res.IR
+		if doc.Experience.Objective.Kind != "collect" {
+			continue
+		}
+		goal := doc.Experience.Objective.Target
+		audio := map[string]bool{}
+		for _, a := range doc.Assets {
+			if a.Kind == "audio" {
+				audio[a.ID] = true
+			}
+		}
+		var bands []int
+		winAt, lastBandAt := -1, -1
+		pops := 0
+		for i, rule := range doc.Rules {
+			for _, a := range rule.Actions {
+				if a.Type == "play_sound" && !audio[a.AssetID] {
+					t.Fatalf("%s: rule %s plays undeclared sound %q", name, rule.ID, a.AssetID)
+				}
+				if a.Type == "play_sound" && a.AssetID == "sfx-pop" {
+					pops++
+				}
+			}
+			if rule.ID == "win" {
+				winAt = i
+			}
+			if strings.HasPrefix(rule.ID, "progress-") {
+				bands = append(bands, int(rule.Conditions[0].Value.(int)))
+				lastBandAt = i
+			}
+		}
+		if len(bands) == 0 || bands[len(bands)-1] != goal || lastBandAt > winAt {
+			t.Fatalf("%s: band thresholds %v (goal %d), last band rule %d, win rule %d", name, bands, goal, lastBandAt, winAt)
+		}
+		for i := 1; i < len(bands); i++ {
+			if bands[i] < bands[i-1] {
+				t.Fatalf("%s: band thresholds decrease: %v", name, bands)
+			}
+		}
+		if pops == 0 {
+			t.Fatalf("%s: no catch plays a pop", name)
+		}
+		var progress int
+		for _, s := range res.Sprites {
+			if s.Role == "progress" || s.Role == "progress-arch" {
+				progress++
+			}
+		}
+		if progress != len(bands)+1 || len(res.Sounds) == 0 {
+			t.Fatalf("%s: %d progress sprites for %d bands, sounds %v", name, progress, len(bands), res.Sounds)
+		}
+	}
+}
+
+func TestLowRiskHazardsAreFewerSlowerAndLater(t *testing.T) {
+	data, _ := os.ReadFile("testdata/rocket.recipe.json")
+	base, _ := recipe.Decode(data)
+	low := *base
+	low.Risk = "low"
+	hazards := func(r *recipe.Recipe) []gameir.Entity {
+		_, res := compileChecked(t, r, recipe.Options{GameID: "g"})
+		var out []gameir.Entity
+		for _, e := range res.IR.Scenes[0].Entities {
+			if e.Kind == "obstacle" {
+				out = append(out, e)
+			}
+		}
+		return out
+	}
+	n, l := hazards(base), hazards(&low)
+	if len(l) >= len(n) {
+		t.Fatalf("low risk has %d hazards, normal %d", len(l), len(n))
+	}
+	if l[0].Physics.InitialVelocity[1] >= n[0].Physics.InitialVelocity[1] {
+		t.Errorf("low risk hazard speed %v is not below %v", l[0].Physics.InitialVelocity[1], n[0].Physics.InitialVelocity[1])
+	}
+	if l[0].Position[1] >= n[0].Position[1] {
+		t.Errorf("low risk first hazard starts at y %v, not above %v", l[0].Position[1], n[0].Position[1])
+	}
+	if problems := (&recipe.Recipe{Recipe: "1", Title: "t", Hero: recipe.Actor{Name: "h"}, Risk: "wild", Progress: "maze"}).Check(); len(problems) < 2 {
+		t.Errorf("bad risk and progress were not both rejected: %v", problems)
+	}
+}
+
+func TestPathProgressMovesTheRunnerToTheExit(t *testing.T) {
+	data, _ := os.ReadFile("testdata/rocket.recipe.json")
+	r, _ := recipe.Decode(data)
+	r.Progress = "path"
+	_, res := compileChecked(t, r, recipe.Options{GameID: "g"})
+	doc := res.IR
+	ents := map[string]gameir.Entity{}
+	for _, e := range doc.Scenes[0].Entities {
+		ents[e.ID] = e
+		if strings.HasPrefix(e.ID, "progress-band") || e.ID == "progress-arch" {
+			t.Errorf("path progress still draws the rainbow: %s", e.ID)
+		}
+	}
+	runner, ok := ents["progress-runner"]
+	if !ok || runner.AssetID != ents["hero"].AssetID {
+		t.Fatalf("runner missing or not drawn with the hero's art: %+v", runner)
+	}
+	if p, ok := ents["progress-pursuer"]; !ok || p.Position[0] >= runner.Position[0] {
+		t.Errorf("pursuer missing or not behind the runner: %+v", p)
+	}
+	if _, ok := ents["progress-path"]; !ok {
+		t.Error("track decoration missing")
+	}
+	steps, last, lastX, win := 0, 0, runner.Position[0], -1
+	for i, rule := range doc.Rules {
+		if rule.ID == "win" {
+			win = i
+		}
+		if !strings.HasPrefix(rule.ID, "progress-step-") {
+			continue
+		}
+		if win >= 0 {
+			t.Errorf("%s comes after the win rule", rule.ID)
+		}
+		steps++
+		at := int(rule.Conditions[0].Value.(int))
+		if at < last {
+			t.Errorf("step thresholds go down at %s", rule.ID)
+		}
+		last = at
+		x := rule.Actions[0].Value.([]any)[0].(float64)
+		if x <= lastX {
+			t.Errorf("%s does not move the runner forward", rule.ID)
+		}
+		lastX = x
+	}
+	if steps != 6 || last != doc.Experience.Objective.Target {
+		t.Errorf("got %d steps ending at %d, want 6 ending at the goal %d", steps, last, doc.Experience.Objective.Target)
+	}
+	roles := map[string]bool{}
+	for _, s := range res.Sprites {
+		roles[s.Role] = true
+	}
+	if !roles["progress-path"] || roles["progress"] || roles["progress-arch"] {
+		t.Errorf("sprite roles %v: want only the path progress art", roles)
+	}
 }

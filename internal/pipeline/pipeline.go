@@ -22,6 +22,7 @@ import (
 	"doodlequest/internal/gameir"
 	"doodlequest/internal/media"
 	"doodlequest/internal/model"
+	"doodlequest/internal/recipe"
 	"doodlequest/internal/restyle"
 	"doodlequest/internal/store"
 	"doodlequest/internal/validator"
@@ -91,8 +92,11 @@ func runBrowserGate(ctx context.Context, gate BrowserGate, gameID string, ir *ga
 	}
 }
 
+// NewRunner uses the model-free Heuristic for ANALYZE and SPEC until a
+// model provider is configured: it cuts shapes out of the drawing and
+// reads the creator's words for the kind of game.
 func NewRunner(st store.Store) *Runner {
-	return &Runner{store: st, analyzer: creative.Stub{}, specifier: creative.Stub{}, providerName: "stub"}
+	return &Runner{store: st, analyzer: creative.Heuristic{}, specifier: creative.Heuristic{}, providerName: "heuristic"}
 }
 
 // ConfigureRestyle installs the image model used to draw sprites in a
@@ -120,7 +124,7 @@ func (r *Runner) ConfigureCreative(name string, a creative.Analyzer, s creative.
 	}
 }
 
-// Provider names the configured creative provider ("stub" by default).
+// Provider names the configured creative provider ("heuristic" by default).
 func (r *Runner) Provider() string { return r.providerName }
 
 // MaxSpecRevisions bounds the generate -> validate -> revise loop.
@@ -133,7 +137,7 @@ const SourceArtifact = "source/drawing.jpg"
 // AnalyzeImage runs ANALYZE on an uploaded image: decode (bounded),
 // downscale, and ask the analyzer for elements. It returns the downscaled
 // JPEG so the caller can keep it for ART. With no image, keywords become
-// elements (stub behaviour) and no model is called.
+// elements and no model is called.
 func (r *Runner) AnalyzeImage(ctx context.Context, images []model.ImageInput, keywords []string) (*creative.Analysis, []byte, *model.LLMUsage, error) {
 	var dataURL string
 	for _, img := range images {
@@ -143,8 +147,8 @@ func (r *Runner) AnalyzeImage(ctx context.Context, images []model.ImageInput, ke
 		}
 	}
 	if dataURL == "" {
-		els, intent := creative.StubElements(keywords)
-		return &creative.Analysis{Elements: els, Intent: intent}, nil, &model.LLMUsage{Provider: "stub"}, nil
+		els, intent := creative.KeywordElements(keywords)
+		return &creative.Analysis{Elements: els, Intent: intent}, nil, &model.LLMUsage{Provider: "heuristic"}, nil
 	}
 	img, err := media.DecodeDataURL(dataURL)
 	if err != nil {
@@ -156,9 +160,8 @@ func (r *Runner) AnalyzeImage(ctx context.Context, images []model.ImageInput, ke
 		return nil, nil, usage, err
 	}
 	if len(a.Elements) == 0 {
-		// The stub reads keywords only; an image with no keywords still
-		// needs a hero.
-		a.Elements, a.Intent = creative.StubElements(nil)
+		// Nothing found in the image: the keywords still make a game.
+		a.Elements, a.Intent = creative.KeywordElements(keywords)
 	}
 	return a, jpeg, usage, nil
 }
@@ -221,11 +224,6 @@ type StartOptions struct {
 	// empty lets the specifier choose.
 	Genre string
 	Style string
-	// FromIdea marks a game made from typed words alone (one-screen
-	// Create, no picture). Its elements already carry roles in order, so
-	// when no model is configured the Heuristic plans it instead of the
-	// Stub's fixed template, and the creator's goodie and hazard play.
-	FromIdea bool
 }
 
 // CreateAndStart creates the job and runs the SPEC stage, then pauses for
@@ -296,7 +294,7 @@ func (r *Runner) runSpec(jobID string, elements []model.Element, intent string, 
 	r.runStageUsage(job, model.StageSpec, func(record func(*model.LLMUsage)) error {
 		if game, ok := r.store.GetGame(job.GameID); ok && game.ParentGameID != "" {
 			// A remix keeps its parent's canonical gameplay; no model call.
-			job.DesignDoc = creative.StubDesignDoc(elements, keywords)
+			job.DesignDoc = creative.RemixDesignDoc(elements, keywords)
 			parent, found := r.store.GetGame(game.ParentGameID)
 			if !found || parent.Manifest == nil {
 				return fmt.Errorf("remix parent %q is unavailable", game.ParentGameID)
@@ -304,11 +302,7 @@ func (r *Runner) runSpec(jobID string, elements []model.Element, intent string, 
 			applyRemixDesignDoc(job.DesignDoc, parent)
 			return nil
 		}
-		specifier := r.specifier
-		if opts.FromIdea && r.providerName == "stub" {
-			specifier = creative.Heuristic{}
-		}
-		doc, err := r.specifyWithRevisions(specifier, job.GameID, creative.SpecRequest{Elements: elements, Intent: intent, Keywords: keywords, Genre: opts.Genre, Style: opts.Style}, record)
+		doc, err := r.specifyWithRevisions(r.specifier, job.GameID, creative.SpecRequest{Elements: elements, Intent: intent, Keywords: keywords, Genre: opts.Genre, Style: opts.Style}, record)
 		job.DesignDoc = doc
 		return err
 	})
@@ -419,6 +413,9 @@ func (r *Runner) runRemaining(jobID string) {
 		if parent == nil {
 			r.renderPlannedArt(job.GameID, doc, cut)
 			r.store.PutArtifact(job.GameID, "audio/theme.wav", media.MusicWAV(doc.MusicMood), "audio/wav")
+			for _, id := range plannedSounds(doc, job.GameID) {
+				r.store.PutArtifact(job.GameID, recipe.SoundURI(id), media.SFXWAV(id), "audio/wav")
+			}
 			return nil
 		}
 		for _, asset := range parent.GameIR.Assets {
@@ -618,7 +615,11 @@ func (r *Runner) runStageUsage(job *model.Job, name model.StageName, fn func(rec
 		if u == nil {
 			return
 		}
-		if u.Provider != "" && u.Provider != "stub" {
+		switch {
+		case u.Provider == "" || u.Provider == "stub":
+		case u.Model == "":
+			st.Provider = u.Provider
+		default:
 			st.Provider = u.Provider + ":" + u.Model
 		}
 		st.TokensIn += u.TokensIn

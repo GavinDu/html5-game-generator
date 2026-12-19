@@ -182,7 +182,12 @@
     margin: 0;
     transform: translateX(-50%);
     padding: max(12px, env(safe-area-inset-top)) 16px 10px;
-    background: linear-gradient(rgba(8, 12, 30, .88), rgba(8, 12, 30, 0));
+    /* Light skies (pale blue, mint) washed out the old fade, so the
+       band stays solid behind both title lines before it fades, and
+       the text carries its own shadow. */
+    background: linear-gradient(rgba(8, 12, 30, .92) 0%, rgba(8, 12, 30, .78) 62%, rgba(8, 12, 30, 0) 100%);
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .85), 0 0 10px rgba(0, 0, 0, .55);
     border: 0;
     pointer-events: none;
   }

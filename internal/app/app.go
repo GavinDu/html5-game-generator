@@ -11,7 +11,6 @@ import (
 	"strings"
 
 	"doodlequest/internal/api"
-	"doodlequest/internal/creative"
 	"doodlequest/internal/inventory"
 	"doodlequest/internal/llm"
 	"doodlequest/internal/pipeline"
@@ -60,11 +59,10 @@ func Run() {
 	}
 	runner := pipeline.NewRunner(st)
 	// Creative provider for ANALYZE + SPEC: DQ_LLM_PROVIDER=anthropic
-	// (model: DQ_LLM_MODEL, default claude-opus-5-5), heuristic (no model,
-	// shapes cut from the drawing), or unset for the legacy stub.
-	if strings.EqualFold(strings.TrimSpace(os.Getenv("DQ_LLM_PROVIDER")), "heuristic") {
-		runner.ConfigureCreative("heuristic", creative.Heuristic{}, creative.Heuristic{})
-	} else {
+	// (model: DQ_LLM_MODEL, default claude-opus-5-5), or unset/heuristic for
+	// the model-free default (shapes cut from the drawing, the creator's
+	// words choose the game).
+	if p := strings.ToLower(strings.TrimSpace(os.Getenv("DQ_LLM_PROVIDER"))); p != "" && p != "heuristic" {
 		provider, err := llm.FromEnv()
 		if err != nil {
 			log.Fatalf("creative provider: %v", err)

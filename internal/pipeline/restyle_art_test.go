@@ -6,6 +6,7 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"strings"
 	"testing"
 	"time"
 
@@ -51,6 +52,13 @@ func TestStylePickRestylesEverySprite(t *testing.T) {
 	}
 	for uri, plain := range drawn {
 		styled := sticker[uri]
+		if strings.HasPrefix(uri, "sprites/progress-") {
+			// Progress bands are platform art and keep their colors.
+			if !bytes.Equal(plain, styled) {
+				t.Errorf("%s: progress band was restyled", uri)
+			}
+			continue
+		}
 		if bytes.Equal(plain, styled) {
 			t.Errorf("%s was not restyled", uri)
 			continue

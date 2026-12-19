@@ -175,6 +175,7 @@ func (s *Server) Routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.handleHealth)
 	mux.HandleFunc("GET /readyz", s.handleReadiness)
+	mux.HandleFunc("GET /.well-known/apple-app-site-association", s.handleAppSiteAssociation)
 	mux.HandleFunc("GET /v1/runtime/release", s.handleRuntimeRelease)
 	mux.HandleFunc("GET /", s.handleRoot)
 	mux.HandleFunc("GET /player", s.handlePlayer)
@@ -638,7 +639,6 @@ func (s *Server) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	var sourceIngest string
-	fromIdea := false
 	if req.IngestID != "" {
 		if ing, ok := s.store.GetIngest(req.IngestID); ok {
 			if len(elements) == 0 {
@@ -667,7 +667,6 @@ func (s *Server) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 		}
 		intent = strings.TrimSpace(intent)
 		elements = creative.IdeaElements(intent)
-		fromIdea = true
 	}
 	if len(elements) == 0 {
 		writeErr(w, http.StatusBadRequest, "need elements, an intent, or a valid ingest_id")
@@ -693,7 +692,7 @@ func (s *Server) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 			s.store.PutArtifact(game.ID, pipeline.SourceArtifact, data, ct)
 		}
 	}
-	job := s.runner.CreateAndStartWith(game, elements, intent, req.Keywords, pipeline.StartOptions{AutoConfirm: req.AutoConfirm, Genre: req.Genre, Style: req.Style, FromIdea: fromIdea})
+	job := s.runner.CreateAndStartWith(game, elements, intent, req.Keywords, pipeline.StartOptions{AutoConfirm: req.AutoConfirm, Genre: req.Genre, Style: req.Style})
 	game.JobID = job.ID
 	s.store.UpdateGame(game)
 	writeJSON(w, http.StatusAccepted, map[string]any{"game": game, "job": job})

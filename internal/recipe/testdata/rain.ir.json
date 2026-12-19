@@ -40,6 +40,22 @@
       "altText": "hailstone"
     },
     {
+      "id": "sfx-bonk",
+      "kind": "audio",
+      "uri": "audio/bonk.wav",
+      "mimeType": "audio/wav",
+      "source": "generated",
+      "altText": "bonk sound"
+    },
+    {
+      "id": "sfx-jingle",
+      "kind": "audio",
+      "uri": "audio/jingle.wav",
+      "mimeType": "audio/wav",
+      "source": "generated",
+      "altText": "jingle sound"
+    },
+    {
       "id": "theme",
       "kind": "audio",
       "uri": "audio/theme.wav",
@@ -94,7 +110,7 @@
           "assetId": "hazard1-art",
           "position": [
             300,
-            -120
+            -420
           ],
           "size": [
             56,
@@ -134,7 +150,7 @@
           "assetId": "hazard2-art",
           "position": [
             90,
-            -420
+            -720
           ],
           "size": [
             56,
@@ -174,7 +190,7 @@
           "assetId": "hazard1-art",
           "position": [
             200,
-            -700
+            -1020
           ],
           "size": [
             56,
@@ -243,6 +259,19 @@
       },
       "actions": [
         {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "camera_shake",
+          "value": 6
+        },
+        {
+          "type": "emit_particles",
+          "target": "hazard-1",
+          "value": 8
+        },
+        {
           "type": "change_health",
           "value": -1
         },
@@ -272,6 +301,19 @@
         "target": "hazard-2"
       },
       "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "camera_shake",
+          "value": 6
+        },
+        {
+          "type": "emit_particles",
+          "target": "hazard-2",
+          "value": 8
+        },
         {
           "type": "change_health",
           "value": -1
@@ -303,6 +345,19 @@
       },
       "actions": [
         {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "camera_shake",
+          "value": 6
+        },
+        {
+          "type": "emit_particles",
+          "target": "hazard-3",
+          "value": 8
+        },
+        {
           "type": "change_health",
           "value": -1
         },
@@ -331,6 +386,10 @@
         "value": 30
       },
       "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-jingle"
+        },
         {
           "type": "show_text",
           "value": "You did it!"

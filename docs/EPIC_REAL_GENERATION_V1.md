@@ -71,6 +71,7 @@ Key decision: **the LLM never writes raw Game IR in v1.** It writes a small game
 - [x] Kit behavior dropped: the "Ouch!" text on a hazard hit, the model-written objective label (the compiler writes "Catch 12 hearts" / "Survive 45 seconds"), and the hero's `sourceLabel` property.
 - [x] The no-provider stub and the heuristic provider write recipes, so the default path ships games that score and can be won. The legacy template path is removed: a design without a recipe is revised, then fails SPEC (or ART, for an old confirmed job), and a remix reuses its parent's IR and assets.
 - [x] Browser playtest of recipe games: CI job `recipe-playtest` generates the heuristic provider's games and plays each in Chromium and WebKit; every catch and dodge game must score during play (first run: 6/6 in both engines).
+- [x] 2026-12-18: the Heuristic is the no-model default and the Stub provider is gone (it ignored the picture and wrote one fixed catch template, and it was what a server with no `DQ_LLM_PROVIDER` ran). The creator's words now choose the game: tap words pick the tap genre, escapes and chases get the path progress picture, hazards default to low risk unless the idea asks for a challenge, and calm or fast words set the pace (`creative.FitToWords`). Shapes the Heuristic can only name by colour take their names from an idea typed with the picture.
 - [ ] More mechanics as optional recipe fields (tap targets, lane runner) by creator demand.
 
 ### Phase 4 — generate → validate → revise loop ✅ (static oracle)
@@ -88,7 +89,7 @@ Key decision: **the LLM never writes raw Game IR in v1.** It writes a small game
 go run ./cmd/genbench -synthetic -provider heuristic -export /tmp/geninv
 # Real model on real drawings
 DQ_LLM_MODEL=claude-opus-5-5 go run ./cmd/genbench -images ./drawings -provider anthropic -report report.json
-# Server: DQ_LLM_PROVIDER=anthropic|heuristic (unset = no-model stub recipe); DQ_LLM_MODEL overrides the model.
+# Server: DQ_LLM_PROVIDER=anthropic (unset or heuristic = the no-model Heuristic); DQ_LLM_MODEL overrides the model.
 ```
 
 ## Remaining to close

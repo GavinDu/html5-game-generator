@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nextMove, playStyle, scoreOf, summarizeChecks } from './ios-sim-strategy.mjs';
+import { judgeSpeed, nextMove, playStyle, scoreOf, summarizeChecks } from './ios-sim-strategy.mjs';
 
 const rect = { left: 0, top: 50, width: 390, height: 844 };
 const world = { w: 390, h: 844 };
@@ -68,4 +68,41 @@ test('summarizeChecks keeps the gate vocabulary honest', () => {
   assert.equal(f['simulation.no_softlock'], 'fail');
   assert.equal(f['simulation.win_reachable'], 'skip');
   assert.equal(f['budgets.cold_start'], 'skip');
+});
+
+test('a drag game is steered by sliding from the hero to the target', () => {
+  const snap = { world, player: { x: 195, y: 720 }, entities: [
+    { id: 'b', kind: 'pickup', x: 330, y: 600, visible: true },
+  ] };
+  const m = nextMove('catcher', { snap, rect }, 0, { drag: true });
+  assert.equal(m.kind, 'drag');
+  assert.equal(Math.round(m.fromX), 195);
+  assert.equal(Math.round(m.x), 330);
+  assert.equal(Math.round(m.y), 50 + 720);
+});
+
+test('judgeSpeed passes a quick simulator and names what a slow one missed', () => {
+  assert.deepEqual(judgeSpeed({ fps: 58, p95FrameMs: 20, execMs: 90, tapMs: 400 }), { fit: true, reasons: [] });
+  const slow = judgeSpeed({ fps: 22, p95FrameMs: 90, execMs: 900, tapMs: 3000 });
+  assert.equal(slow.fit, false);
+  assert.equal(slow.reasons.length, 4);
+  assert.equal(judgeSpeed({ fps: 0, error: 'x' }).fit, false);
+});
+
+test('steering touches are short, like a quick thumb', () => {
+  const snap = { world, player: { x: 195, y: 720 }, entities: [{ id: 'b', kind: 'pickup', x: 330, y: 600 }] };
+  assert.ok(nextMove('catcher', { snap, rect }, 0).holdMs <= 60);
+  assert.ok(nextMove('catcher', { snap, rect }, 0, { drag: true }).holdMs <= 80);
+  assert.ok(nextMove('tapper', { snap, rect }, 0).holdMs <= 60);
+});
+
+test('a dodger counts the hero and hazard widths when judging a threat', () => {
+  // 70 px apart: outside the old fixed 60 px reach, but a 90 px hero and a
+  // 38 px icicle overlap there.
+  const snap = { world, player: { x: 195, y: 720, w: 90, h: 90 }, entities: [
+    { id: 'ice', kind: 'hazard', x: 265, y: 560, w: 38, h: 70 },
+  ] };
+  const m = nextMove('dodger', { snap, rect }, 0);
+  assert.notEqual(m.kind, 'wait');
+  assert.match(m.why, /dodge/);
 });

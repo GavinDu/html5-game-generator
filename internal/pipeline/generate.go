@@ -129,6 +129,19 @@ func (r *Runner) renderPlannedArt(gameID string, doc *model.DesignDoc, cut map[s
 				continue
 			}
 		}
+		// Progress bands are platform art, not the creator's characters:
+		// they keep their colors in every style.
+		switch ref.Procedure {
+		case "band":
+			r.store.PutArtifact(gameID, ref.URI, media.RainbowBandPNG(ref.Band), "image/png")
+			continue
+		case "arch":
+			r.store.PutArtifact(gameID, ref.URI, media.RainbowArchPNG(), "image/png")
+			continue
+		case "path":
+			r.store.PutArtifact(gameID, ref.URI, media.PathPNG(), "image/png")
+			continue
+		}
 		data := media.SpritePNG(ref.Alt)
 		if ref.Procedure == "star" {
 			data = media.StarPNG()

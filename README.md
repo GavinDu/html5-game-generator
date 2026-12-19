@@ -25,12 +25,12 @@ The backend exposes `POST /v1/game-ir/validate`, `GET /v1/games/{id}/game-ir`, `
 
 ## Creative provider
 
-`DQ_LLM_PROVIDER` selects ANALYZE + SPEC: `anthropic` (Claude via the official Go SDK; `DQ_LLM_MODEL`, default `claude-opus-5-5`; credentials from `ANTHROPIC_API_KEY` or an `ant auth login` profile), `heuristic` (no model; drawn shapes found and cut out of the photo), or unset for the no-model stub (a fixed dragon-catches-stars recipe). `go run ./cmd/genbench` measures a provider end to end; see [`docs/EPIC_REAL_GENERATION_V1.md`](docs/EPIC_REAL_GENERATION_V1.md).
+`DQ_LLM_PROVIDER` selects ANALYZE + SPEC: `anthropic` (Claude via the official Go SDK; `DQ_LLM_MODEL`, default `claude-opus-5-5`; credentials from `ANTHROPIC_API_KEY` or an `ant auth login` profile), or unset/`heuristic` for the no-model default (drawn shapes found and cut out of the photo; the creator's words pick the genre, the progress picture, hazard risk and pace). `go run ./cmd/genbench` measures a provider end to end; see [`docs/EPIC_REAL_GENERATION_V1.md`](docs/EPIC_REAL_GENERATION_V1.md).
 
 ## Pipeline
 
 Every stage records latency, tokens, and cost (`StageRecord`) from day one —
-currently all `provider: "stub"` with zero cost. Swap order for production:
+with no model configured, ANALYZE and SPEC record `provider: "heuristic"` at zero cost. Swap order for production:
 
 | Stage | Stub today | Real implementation |
 |---|---|---|

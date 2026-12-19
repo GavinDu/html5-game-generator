@@ -57,6 +57,8 @@ type input struct {
 	// Idea, when set, makes the game from these words alone, as the app's
 	// Create screen does when no picture is picked.
 	Idea string
+	// Caption is an idea typed alongside a picture; it becomes the intent.
+	Caption string
 }
 
 // typedIdeas are ideas a creator might type with no picture, covering the
@@ -90,7 +92,7 @@ func main() {
 	imagesDir := flag.String("images", "", "directory of .jpg/.png drawings")
 	synthetic := flag.Bool("synthetic", false, "compose test drawings from the shipped inventory sprites")
 	inventoryDir := flag.String("inventory", "inventory", "inventory dir (sprite source for -synthetic)")
-	provider := flag.String("provider", "heuristic", "stub | heuristic | anthropic")
+	provider := flag.String("provider", "heuristic", "heuristic | anthropic")
 	export := flag.String("export", "", "write passing games as inventory folders here")
 	reportPath := flag.String("report", "", "write the JSON report here")
 	ideas := flag.Bool("ideas", false, "also make games from typed ideas alone (no picture)")
@@ -118,9 +120,7 @@ func main() {
 	st := store.NewMemoryStore()
 	runner := pipeline.NewRunner(st)
 	switch *provider {
-	case "stub":
-	case "heuristic":
-		runner.ConfigureCreative("heuristic", creative.Heuristic{}, creative.Heuristic{})
+	case "heuristic": // the default; no model
 	case "anthropic":
 		os.Setenv("DQ_LLM_PROVIDER", "anthropic")
 		c, err := llm.FromEnv()
@@ -181,12 +181,16 @@ func runOne(st store.Store, runner *pipeline.Runner, in input) (res result) {
 	sum := sha256.Sum256([]byte(in.Name))
 	id := "gen-" + hex.EncodeToString(sum[:])[:6]
 	res.GameID = id
+	intent := analysis.Intent
+	if in.Caption != "" {
+		intent = in.Caption
+	}
 	game := &model.Game{ID: id, OwnerID: "genbench", Title: "Untitled", Status: model.GameGenerating,
-		Elements: analysis.Elements, Intent: analysis.Intent, Visibility: model.VisibilityPublic}
+		Elements: analysis.Elements, Intent: intent, Visibility: model.VisibilityPublic}
 	st.CreateGame(game)
 	st.PutArtifact(id, pipeline.SourceArtifact, source, "image/jpeg")
 	// One request, as the app sends it: no confirmation pause.
-	job := runner.CreateAndStartWith(game, analysis.Elements, analysis.Intent, in.Keywords, pipeline.StartOptions{AutoConfirm: true, Genre: in.Genre, Style: in.Style})
+	job := runner.CreateAndStartWith(game, analysis.Elements, intent, in.Keywords, pipeline.StartOptions{AutoConfirm: true, Genre: in.Genre, Style: in.Style})
 	j := waitJob(st, job.ID, model.JobDone)
 	res.CostUSD += stageCost(j)
 	if j.DesignDoc != nil {
@@ -234,7 +238,7 @@ func runIdea(st store.Store, runner *pipeline.Runner, in input, res result) resu
 	game := &model.Game{ID: id, OwnerID: "genbench", Title: "Untitled", Status: model.GameGenerating,
 		Elements: elements, Intent: in.Idea, Visibility: model.VisibilityPublic}
 	st.CreateGame(game)
-	job := runner.CreateAndStartWith(game, elements, in.Idea, nil, pipeline.StartOptions{AutoConfirm: true, Genre: in.Genre, Style: in.Style, FromIdea: true})
+	job := runner.CreateAndStartWith(game, elements, in.Idea, nil, pipeline.StartOptions{AutoConfirm: true, Genre: in.Genre, Style: in.Style})
 	j := waitJob(st, job.ID, model.JobDone)
 	res.CostUSD += stageCost(j)
 	if j.DesignDoc != nil {
@@ -335,16 +339,20 @@ func syntheticDrawings(inv string) ([]input, error) {
 		name         string
 		sprites      []string
 		genre, style string
+		caption      string
 	}{
-		{"bear-and-kitten", []string{"13ui1k/assets/bear.png.b64", "13ui1k/assets/kitten.png.b64"}, "", ""},
-		{"penguin-alone", []string{"p3ngui/assets/penguin-rainbow.png.b64"}, "", ""},
-		{"fairy-shard-demon", []string{"u46ex5/assets/hero.png.b64", "u46ex5/assets/shard.png.b64", "u46ex5/assets/demon.png.b64"}, "", ""},
-		{"runner-star-syringe", []string{"2uowg9/assets/runner.png.b64", "2uowg9/assets/star.png.b64", "2uowg9/assets/syringe.png.b64"}, "", ""},
-		{"penguin-and-kitten", []string{"p3ngui/assets/penguin-holiday.png.b64", "13ui1k/assets/kitten.png.b64"}, "", ""},
-		{"bear-demon-star", []string{"13ui1k/assets/bear.png.b64", "2uowg9/assets/star.png.b64", "u46ex5/assets/demon.png.b64"}, "", ""},
-		{"penguin-taps-stars", []string{"p3ngui/assets/penguin-rainbow.png.b64"}, "tap", "sticker"},
-		{"fairy-taps-shards", []string{"u46ex5/assets/hero.png.b64", "u46ex5/assets/shard.png.b64", "u46ex5/assets/demon.png.b64"}, "tap", "neon"},
-		{"penguin-pixel-rain", []string{"p3ngui/assets/penguin-holiday.png.b64", "2uowg9/assets/star.png.b64"}, "falling", "pixel"},
+		{"bear-and-kitten", []string{"13ui1k/assets/bear.png.b64", "13ui1k/assets/kitten.png.b64"}, "", "", ""},
+		{"penguin-alone", []string{"p3ngui/assets/penguin-rainbow.png.b64"}, "", "", ""},
+		{"fairy-shard-demon", []string{"u46ex5/assets/hero.png.b64", "u46ex5/assets/shard.png.b64", "u46ex5/assets/demon.png.b64"}, "", "", ""},
+		{"runner-star-syringe", []string{"2uowg9/assets/runner.png.b64", "2uowg9/assets/star.png.b64", "2uowg9/assets/syringe.png.b64"}, "", "", ""},
+		{"penguin-and-kitten", []string{"p3ngui/assets/penguin-holiday.png.b64", "13ui1k/assets/kitten.png.b64"}, "", "", ""},
+		{"bear-demon-star", []string{"13ui1k/assets/bear.png.b64", "2uowg9/assets/star.png.b64", "u46ex5/assets/demon.png.b64"}, "", "", ""},
+		{"penguin-taps-stars", []string{"p3ngui/assets/penguin-rainbow.png.b64"}, "tap", "sticker", ""},
+		{"fairy-taps-shards", []string{"u46ex5/assets/hero.png.b64", "u46ex5/assets/shard.png.b64", "u46ex5/assets/demon.png.b64"}, "tap", "neon", ""},
+		{"penguin-pixel-rain", []string{"p3ngui/assets/penguin-holiday.png.b64", "2uowg9/assets/star.png.b64"}, "falling", "pixel", ""},
+		// A picture with an idea typed alongside it.
+		{"runner-escape-caption", []string{"2uowg9/assets/runner.png.b64", "2uowg9/assets/star.png.b64", "2uowg9/assets/syringe.png.b64"}, "", "", "a blob who grabs stars and escapes the syringes"},
+		{"fairy-pop-caption", []string{"u46ex5/assets/hero.png.b64", "u46ex5/assets/shard.png.b64"}, "", "", "a fairy pops the sky shards"},
 	}
 	var out []input
 	for i, sc := range scenes {
@@ -380,7 +388,7 @@ func syntheticDrawings(inv string) ([]input, error) {
 			y0 := (900-b.Dy())/2 + rng.Intn(80) - 40
 			draw.Draw(canvas, b.Add(image.Pt(x0, y0)), scaled, image.Point{}, draw.Over)
 		}
-		out = append(out, input{Name: sc.name, Genre: sc.genre, Style: sc.style,
+		out = append(out, input{Name: sc.name, Genre: sc.genre, Style: sc.style, Caption: sc.caption,
 			DataURL: "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(media.EncodeJPEG(canvas, 90))})
 	}
 	return out, nil
@@ -416,12 +424,38 @@ func exportGame(st store.Store, gameID, root string) (string, error) {
 		}
 		sprites = append(sprites, sprite{s.ID, s.Src, "image/png", s.Source, s.Label, file})
 	}
+	// Sound effects: every other IR asset but the music, which the loader
+	// synthesizes from its mood. Without them the package endpoint refuses
+	// the game ("published package asset is missing") and nothing plays.
+	exported := map[string]bool{"audio/theme.wav": true}
+	for _, s := range sprites {
+		exported[s.Src] = true
+	}
+	var sfx []map[string]string
+	for _, a := range g.GameIR.Assets {
+		if exported[a.URI] {
+			continue
+		}
+		exported[a.URI] = true
+		data, mime, ok := st.GetArtifact(gameID, a.URI)
+		if !ok {
+			return "", fmt.Errorf("missing asset %s", a.URI)
+		}
+		file := "assets/" + filepath.Base(a.URI) + ".b64"
+		if err := os.WriteFile(filepath.Join(dir, file), []byte(base64.StdEncoding.EncodeToString(data)), 0o644); err != nil {
+			return "", err
+		}
+		sfx = append(sfx, map[string]string{"id": a.ID, "src": a.URI, "mime": mime, "file": file})
+	}
 	manifest := map[string]any{
 		"game_id": gameID, "title": g.Manifest.Title, "owner": "genbench", "intent": g.Intent,
 		"visibility": "public", "version": 1, "shim": "gameir/v1.2", "entry": "game-ir.json",
 		"controls": g.Manifest.Controls, "elements": g.Elements,
 		"music":   map[string]string{"src": "audio/theme.wav", "mood": g.Manifest.Assets.Music.Mood, "source": "generated"},
 		"sprites": sprites,
+	}
+	if len(sfx) > 0 {
+		manifest["sfx"] = sfx
 	}
 	irJSON, _ := json.MarshalIndent(g.GameIR, "", "  ")
 	manJSON, _ := json.MarshalIndent(manifest, "", "  ")

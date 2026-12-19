@@ -3,24 +3,56 @@
   "folder": "rgp3ng",
   "gameId": "regen-p3ngui",
   "drawn": [],
-  "scenery": [{"name": "holiday penguin", "sprite": "penguin_holiday"}, {"name": "blue-scarf penguin", "sprite": "penguin_classic"}],
-  "why": "Gentle collect-and-restore for ages 4-8: falling genre, goodies only (catch), no way to lose. Sticker style to exercise restyling.",
+  "scenery": [
+    {
+      "name": "holiday penguin",
+      "sprite": "penguin_holiday"
+    },
+    {
+      "name": "blue-scarf penguin",
+      "sprite": "penguin_classic"
+    }
+  ],
+  "why": "Collect-and-restore for ages 4-8 with a gentle risk: falling genre with goodies and one hazard (dodge), three lives. Falling icicles give the player something to steer around between hearts. The icicle is procedural art because the source had nothing to avoid. Sticker style to exercise restyling. Risk is low: icicles are a side risk for ages 4-8, so there are two, a fifth slower, coming later, with a pause after each hit.",
   "recipe": {
     "recipe": "1",
     "title": "Penguin's Heartlight Rescue",
-    "pitch": "Guide the penguin to catch floating hearts and relight the winter aurora.",
+    "pitch": "Guide the penguin to catch floating hearts and relight the winter aurora, sliding clear of falling icicles.",
     "genre": "falling",
     "style": "sticker",
-    "hero": {"name": "rainbow-scarf penguin", "sprite": "penguin_rainbow"},
+    "hero": {
+      "name": "rainbow-scarf penguin",
+      "sprite": "penguin_rainbow"
+    },
     "goodies": [
-      {"name": "heart", "sprite": "heart", "points": 1},
-      {"name": "golden heart", "sprite": "heart_gold", "points": 3}
+      {
+        "name": "heart",
+        "sprite": "heart",
+        "points": 1
+      },
+      {
+        "name": "golden heart",
+        "sprite": "heart_gold",
+        "points": 3
+      }
     ],
     "goal": 12,
     "pace": "calm",
     "controls": "tap",
     "sky": "#0b1f3a",
-    "hint": "Tap to slide the penguin under the hearts",
-    "winText": "All six aurora colors are glowing again!"
+    "hint": "Tap to slide the penguin under hearts and away from icicles",
+    "winText": "All six aurora colors are glowing again!",
+    "hazards": [
+      {
+        "name": "icicle",
+        "sprite": "icicle"
+      }
+    ],
+    "lives": 3,
+    "loseText": "Brr, too many icicles! The aurora stays dark.",
+    "risk": "low"
+  },
+  "art": {
+    "icicle": "icicle"
   }
 }

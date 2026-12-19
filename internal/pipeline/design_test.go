@@ -76,6 +76,8 @@ func TestDodgeHasHazardsHealthCreatorArtAndScenery(t *testing.T) {
 		switch {
 		case e.Kind == "obstacle" && e.AssetID == "el_4":
 			hazards++
+		case e.Kind == "decoration" && strings.HasPrefix(e.ID, "progress-"):
+			// platform progress art, not scenery
 		case e.Kind == "decoration":
 			decorations++
 			if e.AssetID != "el_3" || e.Physics != nil {
@@ -84,8 +86,13 @@ func TestDodgeHasHazardsHealthCreatorArtAndScenery(t *testing.T) {
 		}
 	}
 	for _, r := range ir.Rules {
-		if r.When.Event == "collision" && r.Actions[0].Type == "change_health" {
-			hits++
+		if r.When.Event != "collision" {
+			continue
+		}
+		for _, a := range r.Actions {
+			if a.Type == "change_health" {
+				hits++
+			}
 		}
 	}
 	if hazards != 3 || hits != 3 || decorations != 1 {
@@ -152,18 +159,18 @@ func TestValidateDesignReportsFixableProblems(t *testing.T) {
 	}
 }
 
-func TestStubAndHeuristicWriteRecipes(t *testing.T) {
+func TestHeuristicWritesRecipes(t *testing.T) {
 	els := designElements()
-	for name, spec := range map[string]creative.Specifier{"stub": creative.Stub{}, "heuristic": creative.Heuristic{}} {
-		doc, _, err := spec.Specify(t.Context(), creative.SpecRequest{Elements: els})
+	for _, intent := range []string{"", "an escape from the syringes", "pop the bubbles", "a hard fast storm", "a calm bedtime catch"} {
+		doc, _, err := creative.Heuristic{}.Specify(t.Context(), creative.SpecRequest{Elements: els, Intent: intent})
 		if err != nil {
 			t.Fatal(err)
 		}
 		if doc.Recipe == nil || doc.Title == "" || doc.WinCondition == "" {
-			t.Fatalf("%s: %+v", name, doc)
+			t.Fatalf("%q: %+v", intent, doc)
 		}
 		if p := DesignProblems(doc, "g1"); len(p) > 0 {
-			t.Fatalf("%s design problems: %v", name, p)
+			t.Fatalf("%q design problems: %v", intent, p)
 		}
 	}
 }

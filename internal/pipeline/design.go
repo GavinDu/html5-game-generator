@@ -18,7 +18,8 @@ type spriteRef struct {
 	URI       string
 	Alt       string
 	ElementID string // source element to cut out ("" = procedural)
-	Procedure string // star | label (procedural renderer when not cut out)
+	Procedure string // star | label | band (procedural renderer when not cut out)
+	Band      int    // rainbow band index for Procedure band
 }
 
 // sceneryFor picks up to recipe.MaxScenery drawn elements that play no
@@ -71,12 +72,31 @@ func planArt(doc *model.DesignDoc, gameID string) []spriteRef {
 	out := make([]spriteRef, 0, len(res.Sprites))
 	for _, s := range res.Sprites {
 		ref := spriteRef{AssetID: s.AssetID, URI: "sprites/" + s.AssetID + ".png", Alt: s.Name, Procedure: "label"}
-		if s.FromDrawing {
+		switch {
+		case s.Role == "progress":
+			ref.Procedure, ref.Band = "band", s.Band
+		case s.Role == "progress-arch":
+			ref.Procedure = "arch"
+		case s.Role == "progress-path":
+			ref.Procedure = "path"
+		case s.FromDrawing:
 			ref.ElementID = s.AssetID
-		} else if s.Role == "goodie" {
+		case s.Role == "goodie":
 			ref.Procedure = "star"
 		}
 		out = append(out, ref)
 	}
 	return out
+}
+
+// plannedSounds lists the sound effects a design's compiled IR plays.
+func plannedSounds(doc *model.DesignDoc, gameID string) []string {
+	if doc == nil || doc.Recipe == nil {
+		return nil
+	}
+	res, err := compileDesign(doc, gameID, nil)
+	if err != nil {
+		return nil
+	}
+	return res.Sounds
 }
