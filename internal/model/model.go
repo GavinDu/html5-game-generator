@@ -233,9 +233,34 @@ type Game struct {
 	// game plays, not only how it looks.
 	Recipe             *recipe.Recipe       `json:"recipe,omitempty"`
 	PlayableExpression *expression.Document `json:"playable_expression,omitempty"`
-	CreatedAt          time.Time            `json:"created_at"`
-	UpdatedAt          time.Time            `json:"updated_at"`
+	// PlayCheck is the result of the browser play check run before the
+	// game was published (nil when no play check ran).
+	PlayCheck *PlayCheck `json:"play_check,omitempty"`
+	CreatedAt time.Time  `json:"created_at"`
+	UpdatedAt time.Time  `json:"updated_at"`
 }
+
+// PlayCheck is what the publish-time browser play check saw: a bot
+// booted the generated game in a real browser and played it before the
+// game could publish.
+type PlayCheck struct {
+	// Status is passed or failed.
+	Status string `json:"status"`
+	// Browser is the engine the game was played in (chromium or webkit).
+	Browser string `json:"browser"`
+	// FirstRewardMs is how long the bot played before the score first
+	// changed, when it did.
+	FirstRewardMs *int `json:"first_reward_ms,omitempty"`
+	// Problems says what failed, in words, when Status is failed.
+	Problems  []string  `json:"problems,omitempty"`
+	CheckedAt time.Time `json:"checked_at"`
+}
+
+// Play check statuses.
+const (
+	PlayCheckPassed = "passed"
+	PlayCheckFailed = "failed"
+)
 
 type Group struct {
 	ID         string    `json:"group_id"`

@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -165,5 +166,42 @@ func TestStageRejectsMissingOrCorruptInputsBeforeOpeningListener(t *testing.T) {
 	_, err = Open(st, doc.Game.ID, doc)
 	if err == nil || !strings.Contains(err.Error(), "must be generating") {
 		t.Fatalf("staging a public Ready game must fail: %v", err)
+	}
+}
+
+// The player imports the runtime's own modules; the stage must serve every
+// one, or a staged game boots blank (found by CI's real-browser play check).
+func TestStageServesEveryRuntimeModule(t *testing.T) {
+	original, doc := sourceFixture(t)
+	stage, err := Open(original, doc.Game.ID, doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stage.Close()
+	src, err := os.ReadFile("../api/web/pixi-runtime.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	modules := regexp.MustCompile(`from '\./([a-z0-9-]+\.m?js)'`).FindAllStringSubmatch(string(src), -1)
+	if len(modules) == 0 {
+		t.Fatal("found no runtime module imports")
+	}
+	for _, m := range append(modules, []string{"", "pixi-runtime.js"}, []string{"", "vendor/pixi.min.mjs"}, []string{"", "vendor/rapier.es.js"}) {
+		res, err := http.Get(stage.BaseURL + "/web/" + m[1])
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		if res.StatusCode != http.StatusOK {
+			t.Errorf("/web/%s -> %d", m[1], res.StatusCode)
+		}
+	}
+	res, err := http.Post(stage.BaseURL+"/v1/telemetry/social-event", "application/json", strings.NewReader(`{}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != http.StatusNoContent {
+		t.Fatalf("staged telemetry -> %d, want 204", res.StatusCode)
 	}
 }
