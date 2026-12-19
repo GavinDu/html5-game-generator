@@ -3,6 +3,7 @@ package playteststage
 import (
 	"context"
 	"fmt"
+	"log"
 	"strings"
 	"time"
 
@@ -66,7 +67,19 @@ func Checker(source store.Store, cfg CheckConfig) pipeline.PlayChecker {
 		if err != nil {
 			return nil, err
 		}
-		return Judge(report, gameID, ir, time.Now()), nil
+		res := Judge(report, gameID, ir, time.Now())
+		if res.Status != model.PlayCheckPassed {
+			// The creator sees worded problems; operators get the
+			// worker's evidence in the server log.
+			for _, g := range report.Games {
+				for _, c := range g.Checks {
+					if c.Status == validator.StatusFail || c.CheckID == "hook.first_reward" {
+						log.Printf("play check %s (%s): %s %s: %s", gameID, browser, c.CheckID, c.Status, c.Evidence)
+					}
+				}
+			}
+		}
+		return res, nil
 	}
 }
 

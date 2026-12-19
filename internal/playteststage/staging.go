@@ -119,15 +119,23 @@ func Open(source store.Store, gameID string, generated *gameir.Document) (*Serve
 	mux := http.NewServeMux()
 	for _, pattern := range []string{
 		"GET /player",
-		"GET /web/pixi-runtime.js",
-		"GET /web/vendor/pixi.min.mjs",
-		"GET /web/vendor/rapier.es.js",
+		// Every static runtime file: the runtime imports its own modules
+		// (runtime-work-budget.js, runtime-seeded-rng.mjs, ...) besides
+		// the vendored PixiJS and Rapier, and a missing one leaves the
+		// player blank.
+		"GET /web/",
 		"GET /v1/games/{id}",
 		"GET /v1/games/{id}/package",
 		"GET /v1/games/{id}/assets/{asset}",
 	} {
 		mux.Handle(pattern, routes)
 	}
+	// The player reports telemetry while it plays. A staged game is not
+	// published, so its events are accepted and dropped: they must not
+	// reach the server's telemetry logs or feed signals.
+	mux.HandleFunc("POST /v1/telemetry/", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})
 	guarded := http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		mux.ServeHTTP(noStoreWriter{ResponseWriter: w}, req)
 	})
