@@ -662,6 +662,14 @@ func (r *Runner) runStageUsage(job *model.Job, name model.StageName, fn func(rec
 	if err != nil {
 		st.Status = model.StageFailed
 		st.Error = err.Error()
+		// Mark the game failed before the job is saved as failed, as
+		// finishFailed does: a client (or test) that sees the failed job
+		// must never still see the game generating.
+		if game, ok := r.store.GetGame(job.GameID); ok && game.Status == model.GameGenerating {
+			game.Status = model.GameFailed
+			game.UpdatedAt = end
+			r.store.UpdateGame(game)
+		}
 		job.Status = model.JobFailed
 		job.Error = fmt.Sprintf("stage %s: %s", name, err)
 	} else {
