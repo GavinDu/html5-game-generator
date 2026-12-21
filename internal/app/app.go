@@ -91,11 +91,12 @@ func Run() {
 		log.Printf("play check: off")
 	}
 	srv := api.New(st, runner)
-	// Posters are drawn at publish. DQ_POSTER_BACKFILL=true also draws one
-	// for each game published before that, once at startup (no cost: no
-	// model or paid service is used).
-	if strings.EqualFold(strings.TrimSpace(os.Getenv("DQ_POSTER_BACKFILL")), "true") {
-		log.Printf("poster backfill: %d published game(s) got a poster", srv.BackfillPublishPosters(context.Background()))
+	// Posters are drawn at publish. At startup the server also draws one
+	// for every public game still without a poster for its current version
+	// (older posts, shipped samples whose gameplay changed). No model or
+	// paid service is used. DQ_POSTER_BACKFILL=false turns this off.
+	if !strings.EqualFold(strings.TrimSpace(os.Getenv("DQ_POSTER_BACKFILL")), "false") {
+		log.Printf("poster backfill: %d game(s) got a poster", srv.BackfillPublishPosters(context.Background()))
 	}
 
 	port := os.Getenv("PORT")

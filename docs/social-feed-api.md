@@ -94,7 +94,7 @@ Do not treat `X-User-ID` as authentication. Social relations and interactions ar
 
 ## Posters
 
-Publishing draws a poster for the game's feed card from its own Game IR (`internal/poster`): the entry scene about 1.6 seconds in, with the game's sprites, saved as `preview/v1/poster.jpg` and recorded as a poster-only preview (`status: "failed"`, `poster_url`, `aspect`, `dominant_color`). It uses no browser, video encoder or model, so it costs nothing. It goes through the same preview safety scan as an uploaded poster, is skipped when `DQ_PREVIEW_SCAN_REQUIRED=true` and no scanner is configured, and never fails a publish. A creator's own `poster.png` and clip uploads still replace it through the preview endpoints. Set `DQ_POSTER_BACKFILL=true` to draw posters once at startup for games published before this existed.
+Publishing draws a poster for the game's feed card from its own Game IR (`internal/poster`): the entry scene about 1.6 seconds in, with the game's sprites, saved as `preview/v1/poster.jpg` and recorded as a poster-only preview (`status: "failed"`, `poster_url`, `aspect`, `dominant_color`). It uses no browser, video encoder or model, so it costs nothing. It goes through the same preview safety scan as an uploaded poster, is skipped when `DQ_PREVIEW_SCAN_REQUIRED=true` and no scanner is configured, and never fails a publish. A creator's own `poster.png` and clip uploads still replace it through the preview endpoints. At startup the server also draws one for every public game that has no poster for its current version: games published before this existed, and shipped sample games whose reviewed poster no longer matches their gameplay. Set `DQ_POSTER_BACKFILL=false` to turn that off.
 
 ## Creating from an idea
 
