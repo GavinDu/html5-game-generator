@@ -252,8 +252,32 @@ type PlayCheck struct {
 	// changed, when it did.
 	FirstRewardMs *int `json:"first_reward_ms,omitempty"`
 	// Problems says what failed, in words, when Status is failed.
-	Problems  []string  `json:"problems,omitempty"`
-	CheckedAt time.Time `json:"checked_at"`
+	Problems []string `json:"problems,omitempty"`
+	// IRSHA256 is the full SHA-256 of the exact Game IR the bot played,
+	// so the result belongs to one game version and no other.
+	IRSHA256 string `json:"ir_sha256,omitempty"`
+	// Checks is every check the bot measured, with its status.
+	Checks []PlayCheckResult `json:"checks,omitempty"`
+	// InputTrace is what the bot actually did in the browser, in order.
+	// It is a record of bot actions, not a fixed-tick replay trace.
+	InputTrace []PlayCheckInput `json:"input_trace,omitempty"`
+	CheckedAt  time.Time        `json:"checked_at"`
+}
+
+// PlayCheckResult is one measured play check and its status
+// (pass, fail or skip).
+type PlayCheckResult struct {
+	ID     string `json:"id"`
+	Status string `json:"status"`
+}
+
+// PlayCheckInput is one browser action the play check bot dispatched.
+type PlayCheckInput struct {
+	AtMS int      `json:"at_ms"`
+	Type string   `json:"type"`
+	Key  string   `json:"key,omitempty"`
+	X    *float64 `json:"x,omitempty"`
+	Y    *float64 `json:"y,omitempty"`
 }
 
 // Play check statuses.

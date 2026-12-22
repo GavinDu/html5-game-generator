@@ -86,6 +86,33 @@ func TestCheckerRunsTheWorkerOnTheStagedGame(t *testing.T) {
 			if g, _ := st.GetGame(doc.Game.ID); g.Status != model.GameGenerating {
 				t.Fatalf("the play check changed the game's status to %s", g.Status)
 			}
+			want, _ := canonicalIRSHA256(doc)
+			if got.IRSHA256 != want || len(got.Checks) < 3 {
+				t.Fatalf("the result must name the played IR and its checks: %+v", got)
+			}
+			if mode == "pass" && (len(got.InputTrace) != 2 || got.InputTrace[1].Type != "synthetic_pointer_tap" || got.InputTrace[1].X == nil) {
+				t.Fatalf("the bot's input trace was not kept: %+v", got.InputTrace)
+			}
+		})
+	}
+}
+
+// A report for another version of the game, or a pass with no recorded
+// browser action, is not evidence for this version: the check cannot run
+// rather than pass.
+func TestCheckerRejectsStaleOrTracelessReports(t *testing.T) {
+	if _, err := exec.LookPath("node"); err != nil {
+		t.Skip("node is not installed")
+	}
+	worker, _ := filepath.Abs("testdata/fake-worker.mjs")
+	for mode, want := range map[string]string{"stale": "IR SHA256", "notrace": "without actual browser input trace"} {
+		t.Run(mode, func(t *testing.T) {
+			t.Setenv("FAKE_WORKER_MODE", mode)
+			st, doc := sourceFixture(t)
+			_, err := Checker(st, CheckConfig{WorkerCmd: []string{"node", worker}})(context.Background(), doc.Game.ID, withMechanic(doc, "catch"))
+			if err == nil || !strings.Contains(err.Error(), want) {
+				t.Fatalf("want error containing %q, got %v", want, err)
+			}
 		})
 	}
 }
