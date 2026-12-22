@@ -19,7 +19,7 @@ test('image responses are checked before decoding and texture creation', () => {
   assert.match(source, /imageBlob = await readBoundedImageBlob\(response\)/);
   assert.match(source, /const blob = await response\.blob\(\)/);
   assert.match(source, /URL\.createObjectURL\(imageBlob\)/);
-  assert.match(source, /const texture = PIXI\.Texture\.from\(img\)/);
+  assert.match(source, /const texture = PIXI\.Texture\.from\(source\)/);
   assert.match(source, /return texture/);
 });
 

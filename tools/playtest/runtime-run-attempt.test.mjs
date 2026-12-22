@@ -93,7 +93,7 @@ test('production boot checks every async ownership boundary and aborts image tra
   assert.match(source, /await awaitActive\(Promise\.all\(/);
   assert.match(source, /await awaitActive\(RAPIER\.init\(\)\)/);
   assert.match(source, /abort\.signal\.addEventListener\('abort', onSessionAbort, \{ once: true \}\)/);
-  assert.match(source, /attempt\.assertActive\(\);[\s\S]*?const texture = PIXI\.Texture\.from\(img\)/);
+  assert.match(source, /attempt\.assertActive\(\);[\s\S]*?const texture = PIXI\.Texture\.from\(source\)/);
   assert.match(source, /if \(err\?\.name === 'StaleGameRunError'\) return;/);
   assert.match(source, /activeSession\.disposeTextures\?\.\(\)/);
   assert.match(source, /activeSession\.disposeTextures = \(\) => disposeOwnedGameTextures\(textures\)/);
