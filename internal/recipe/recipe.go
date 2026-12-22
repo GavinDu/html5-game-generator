@@ -71,6 +71,12 @@ type Recipe struct {
 	// (an arch colored in band by band) or "path" (the hero runs along a
 	// track to an exit, leaving the first hazard behind).
 	Progress string `json:"progress,omitempty"`
+	// Story is the plot told while the game plays, one short line at a
+	// time: the first line when play starts, the rest spread evenly over
+	// the goal (catches, or seconds for survive), and winText closes it.
+	// A game made from a creator's own content keeps their story beats
+	// here word for word; generated lines connect them.
+	Story []string `json:"story,omitempty"`
 }
 
 // Actor is one character or object. Sprite names an image the art stage
@@ -103,6 +109,11 @@ const (
 	MaxLives     = 5
 	MaxPoints    = 5
 	MaxScenery   = 2
+	// MaxStory is the most story lines a recipe tells; a catch goal is
+	// raised to at least the number of lines so each line gets its own
+	// moment.
+	MaxStory     = 6
+	MaxStoryLine = 120
 	maxTitle     = 60
 	maxPitch     = 200
 	maxName      = 40
@@ -205,6 +216,14 @@ func (r *Recipe) Check() []string {
 	if r.Sky != "" && !validColor(r.Sky) {
 		add("sky must be a hex color like #1e3a8a")
 	}
+	if len(r.Story) > MaxStory {
+		add("at most %d story lines", MaxStory)
+	}
+	for i, line := range r.Story {
+		if strings.TrimSpace(line) == "" {
+			add("story[%d] is empty; remove it or write the line", i)
+		}
+	}
 	return out
 }
 
@@ -277,6 +296,7 @@ const (
 	scenerySize  = 52.0
 	sceneryY     = 808.0
 	progressVar  = "caught"
+	storyVar     = "chapter"
 	themeAsset   = "theme"
 	// Progress bands: a rainbow arch behind play that lights up one band
 	// at a time as the goal fills, so the world visibly changes with
@@ -373,6 +393,9 @@ func normalize(in *Recipe) normalized {
 			n.Goal = 10
 		}
 		n.Goal = clampInt(n.Goal, MinCatchGoal, MaxCatchGoal)
+		if n.Goal < len(n.Story) {
+			n.Goal = len(n.Story)
+		}
 	}
 	if len(n.Hazards) > 0 {
 		if n.Lives == 0 {
@@ -381,6 +404,10 @@ func normalize(in *Recipe) normalized {
 		n.Lives = clampInt(n.Lives, MinLives, MaxLives)
 	} else {
 		n.Lives = 0
+	}
+	n.Story = append([]string(nil), n.Story...)
+	for i := range n.Story {
+		n.Story[i] = clip(strings.TrimSpace(n.Story[i]), MaxStoryLine)
 	}
 	n.Hint = clip(strings.TrimSpace(n.Hint), maxLine)
 	n.WinText = clip(strings.TrimSpace(n.WinText), maxLine)
@@ -466,9 +493,13 @@ func laneX(i, n int, size float64) float64 {
 
 func (c *compiler) compile() *Result {
 	n := c.n
+	start := []gameir.Action{{Type: "play_sound", AssetID: themeAsset}}
+	if len(n.Story) > 0 {
+		start = append(start, gameir.Action{Type: "show_text", Value: n.Story[0]})
+	}
 	c.rules = append(c.rules, gameir.Rule{
 		ID: "start-theme", When: gameir.Condition{Event: "game_start"},
-		Actions: []gameir.Action{{Type: "play_sound", AssetID: themeAsset}},
+		Actions: start,
 	})
 	play := n.genre.compile(c)
 
@@ -568,11 +599,50 @@ func (c *compiler) collectGoal(exp *gameir.Experience, label string) {
 	} else {
 		c.progressBands()
 	}
+	c.storyByProgress()
 	c.rules = append(c.rules, gameir.Rule{
 		ID: "win", When: gameir.Condition{Event: "variable_changed"},
 		Conditions: []gameir.Predicate{{Variable: progressVar, Operator: "gte", Value: n.Goal}},
 		Actions:    c.winActions(),
 	})
+}
+
+// storyByProgress tells story lines after the first as the catch goal
+// fills: line k of n shows when the progress variable reaches
+// floor(goal*k/n). normalize keeps the goal at least n, so every line has
+// its own catch and the last one comes before the win.
+func (c *compiler) storyByProgress() {
+	lines := c.n.Story
+	for k := 1; k < len(lines); k++ {
+		at := c.n.Goal * k / len(lines)
+		c.rules = append(c.rules, gameir.Rule{
+			ID: fmt.Sprintf("story-%d", k+1), When: gameir.Condition{Event: "variable_changed"},
+			Conditions: []gameir.Predicate{{Variable: progressVar, Operator: "eq", Value: at}},
+			Actions:    []gameir.Action{{Type: "show_text", Value: lines[k]}},
+		})
+	}
+}
+
+// storyByTime tells story lines after the first in a survive game: a
+// chapter counter ticks every goal/n seconds and line k shows when it
+// reaches k, so the lines are spread over the time to survive.
+func (c *compiler) storyByTime() {
+	lines := c.n.Story
+	if len(lines) < 2 {
+		return
+	}
+	every := float64(c.n.Goal) / float64(len(lines))
+	c.rules = append(c.rules, gameir.Rule{
+		ID: "story-clock", When: gameir.Condition{Event: "timer_elapsed", Value: &every},
+		Actions: []gameir.Action{{Type: "add_variable", Variable: storyVar, Value: 1}},
+	})
+	for k := 1; k < len(lines); k++ {
+		c.rules = append(c.rules, gameir.Rule{
+			ID: fmt.Sprintf("story-%d", k+1), When: gameir.Condition{Event: "variable_changed"},
+			Conditions: []gameir.Predicate{{Variable: storyVar, Operator: "eq", Value: k}},
+			Actions:    []gameir.Action{{Type: "show_text", Value: lines[k]}},
+		})
+	}
 }
 
 // winActions shows the win text over a closing jingle and ends the game.
@@ -760,7 +830,10 @@ func goodieNames(goodies []Actor) string {
 
 // plural is a deliberately simple English plural for generated labels;
 // a recipe that needs exact wording sets hint itself.
-func plural(name string) string {
+func plural(name string) string { return Plural(name) }
+
+// Plural is the simple English plural generated labels use.
+func Plural(name string) string {
 	lower := strings.ToLower(name)
 	switch {
 	case name == "" || strings.HasSuffix(lower, "s"):

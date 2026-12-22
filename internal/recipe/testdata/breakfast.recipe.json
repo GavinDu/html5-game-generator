@@ -1,0 +1,18 @@
+{
+  "recipe": "1",
+  "title": "Mochi's Breakfast",
+  "pitch": "Mochi catches fish while dodging the vacuum cleaner.",
+  "hero": {"name": "Mochi", "sprite": "el_1"},
+  "goodies": [{"name": "fish bowl", "sprite": "el_2", "points": 1}],
+  "hazards": [{"name": "vacuum cleaner"}],
+  "goal": 12,
+  "lives": 3,
+  "risk": "low",
+  "winText": "Hooray for Mochi!",
+  "story": [
+    "Help Mochi catch the fish bowls, and watch out for the vacuum cleaners!",
+    "Mochi wakes up hungry.",
+    "The vacuum roars to life!",
+    "Breakfast at last."
+  ]
+}

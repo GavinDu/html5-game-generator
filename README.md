@@ -48,6 +48,7 @@ with no model configured, ANALYZE and SPEC record `provider: "heuristic"` at zer
 | `GET /healthz` | liveness |
 | `POST /v1/ingest` | `{images[], keywords[]}` → elements + guessed intent |
 | `POST /v1/games` | `{ingest_id\|elements[], intent, auto_confirm?}` → game + job (202); with `auto_confirm: true` the job runs straight to publish |
+| `POST /v1/games` with `content` | the creator's pictures, notes, story beats and title become the game; their gist is kept and AI fills the gaps ([docs](docs/CONTENT_TO_GAME.md)) |
 | `GET /v1/games/{id}` | game status |
 | `GET /v1/jobs/{id}` | job stages; `design_doc` appears at `awaiting_confirm` |
 | `POST /v1/games/{id}/confirm` | `{design_doc?}` → resumes art→codegen→validate→publish |

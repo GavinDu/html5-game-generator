@@ -33,6 +33,11 @@ type SpecRequest struct {
 	Style    string
 	Previous *model.DesignDoc
 	Problems []string
+	// Gist is set when the game is made from the creator's own content
+	// (a ContentKit): the specifier must keep it and fill only what it
+	// leaves open. Elements then hold the content's pictures and named
+	// subjects (see ContentElements).
+	Gist *model.Gist
 }
 
 // Analyzer reads an uploaded image. jpeg is a downscaled JPEG copy.
@@ -171,6 +176,7 @@ func Describe(doc *model.DesignDoc) {
 	}
 	r := doc.Recipe
 	doc.Title, doc.Plot = r.Title, r.Pitch
+	doc.Story = StoryLines(doc)
 	doc.Controls = []string{"drag", "tap"}
 	if r.Controls == "tap" || r.Genre == "tap" {
 		doc.Controls = []string{"tap"}

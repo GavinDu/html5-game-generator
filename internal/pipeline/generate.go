@@ -67,9 +67,14 @@ func (r *Runner) specifyWithRevisions(specifier creative.Specifier, gameID strin
 		// The display fields always restate the recipe.
 		next.Elements = req.Elements
 		pinGenreAndStyle(next, req.Genre, req.Style)
+		// The creator's gist is the server's, never the specifier's, and
+		// what it pins is applied whatever the specifier wrote.
+		next.Gist = req.Gist
+		creative.PinGist(next)
 		creative.Describe(next)
 		doc = next
-		if problems = DesignProblems(doc, gameID); len(problems) == 0 {
+		problems = append(DesignProblems(doc, gameID), creative.GistProblems(doc)...)
+		if len(problems) == 0 {
 			return doc, nil
 		}
 	}
@@ -111,18 +116,34 @@ func pinGenreAndStyle(doc *model.DesignDoc, genre, style string) {
 // outline and strokes; a sprite the style would lose stays as drawn.
 func (r *Runner) renderPlannedArt(gameID string, doc *model.DesignDoc, cut map[string]bool) {
 	style := recipe.StyleOf(doc.Recipe)
-	var src image.Image
-	if raw, _, ok := r.store.GetArtifact(gameID, SourceArtifact); ok {
-		if img, err := media.DecodeBounded(raw); err == nil {
-			src = img
+	sources := map[string]image.Image{}
+	source := func(path string) image.Image {
+		if img, ok := sources[path]; ok {
+			return img
 		}
+		var img image.Image
+		if raw, _, ok := r.store.GetArtifact(gameID, path); ok {
+			if decoded, err := media.DecodeBounded(raw); err == nil {
+				img = decoded
+			}
+		}
+		sources[path] = img
+		return img
 	}
 	boxes := map[string]*[4]float64{}
+	refs := map[string]string{}
 	for _, e := range doc.Elements {
 		boxes[e.ID] = e.Box
+		refs[e.ID] = e.SourceRef
 	}
 	for _, ref := range planArt(doc, gameID) {
-		if src != nil && ref.ElementID != "" && boxes[ref.ElementID] != nil {
+		var src image.Image
+		if ref.ElementID != "" && boxes[ref.ElementID] != nil {
+			// A kit picture's element is cut from its own picture; every
+			// other element from the one source drawing.
+			src = source(sourceArtifactFor(refs[ref.ElementID]))
+		}
+		if src != nil {
 			if data, err := media.Cutout(src, *boxes[ref.ElementID]); err == nil {
 				r.store.PutArtifact(gameID, ref.URI, r.restyleSprite(data, style, ref.Alt, gameID), "image/png")
 				cut[ref.AssetID] = true

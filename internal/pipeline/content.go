@@ -1,0 +1,112 @@
+package pipeline
+
+// Games made from a creator's own content (model.ContentKit). The API
+// stores each picture privately on the game before the job starts; SPEC
+// first reads every picture, then extracts the gist the game must keep,
+// then asks the specifier for a design that keeps it and fills the rest.
+
+import (
+	"context"
+	"fmt"
+	"regexp"
+	"strconv"
+	"strings"
+
+	"doodlequest/internal/creative"
+	"doodlequest/internal/model"
+)
+
+// ContentInput is a ContentKit after the API has stored its pictures.
+type ContentInput struct {
+	Assets []ContentPiece
+	Story  []string
+	Title  string
+	Mood   string
+}
+
+// ContentPiece is one asset of a kit. Source is the private artifact
+// holding a picture's downscaled JPEG ("" for a note).
+type ContentPiece struct {
+	Caption string
+	Text    string
+	Role    string
+	Source  string
+}
+
+var contentRefPattern = regexp.MustCompile(`^asset_[1-9][0-9]?$`)
+
+// ContentSourceRef is the element SourceRef of a kit's i-th asset (0-based).
+func ContentSourceRef(i int) string { return "asset_" + strconv.Itoa(i+1) }
+
+// ContentSourceArtifact is where the API keeps a kit picture. Like the
+// single source drawing, it is never declared in Game IR, so delivery
+// endpoints cannot serve it.
+func ContentSourceArtifact(ref string) string { return "source/" + ref + ".jpg" }
+
+// sourceArtifactFor is the picture an element is cut from: its kit
+// picture when its SourceRef names one, otherwise the source drawing.
+func sourceArtifactFor(ref string) string {
+	if contentRefPattern.MatchString(ref) {
+		return ContentSourceArtifact(ref)
+	}
+	return SourceArtifact
+}
+
+// analyzeContent reads every picture of a kit with the analyzer (the
+// caption is passed as a hint), then extracts the gist and lays out the
+// elements SPEC and ART use. A picture the analyzer finds nothing in
+// still counts: the whole picture becomes its subject.
+func (r *Runner) analyzeContent(gameID string, in *ContentInput, intent string, record func(*model.LLMUsage)) ([]model.Element, *model.Gist, error) {
+	assets := make([]creative.AnalysedAsset, len(in.Assets))
+	for i, p := range in.Assets {
+		a := creative.AnalysedAsset{Caption: p.Caption, Text: p.Text, Role: p.Role, Picture: p.Source != ""}
+		if a.Picture {
+			raw, _, ok := r.store.GetArtifact(gameID, p.Source)
+			if !ok {
+				return nil, nil, fmt.Errorf("picture %d is missing", i+1)
+			}
+			var hints []string
+			if c := strings.TrimSpace(p.Caption); c != "" {
+				hints = []string{c}
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), specTimeout)
+			an, usage, err := r.analyzer.Analyze(ctx, raw, hints)
+			cancel()
+			record(usage)
+			if err != nil {
+				return nil, nil, fmt.Errorf("could not read picture %d: %w", i+1, err)
+			}
+			ref := ContentSourceRef(i)
+			for _, e := range an.Elements {
+				e.SourceRef = ref
+				a.Elements = append(a.Elements, e)
+			}
+			if len(a.Elements) == 0 {
+				whole := [4]float64{0, 0, 1, 1}
+				label := strings.ToLower(strings.TrimSpace(p.Caption))
+				if label == "" {
+					label = fmt.Sprintf("picture %d", i+1)
+				}
+				a.Elements = []model.Element{{Label: clipRunes(label, 40), Kind: "character", Box: &whole, SourceRef: ref,
+					Description: "the whole picture the creator gave"}}
+			}
+		}
+		assets[i] = a
+	}
+	gist := creative.ExtractGist(assets, in.Story, in.Title, in.Mood, intent)
+	elements, subjectOf := creative.ContentElements(assets, creative.WordSubjects(gist))
+	creative.BindGist(gist, elements, subjectOf)
+	// A subject the creator named is labelled with their name, so every
+	// specifier sees what the creator calls it.
+	for _, s := range gist.Subjects {
+		if s.NameFrom != "creator" {
+			continue
+		}
+		for i := range elements {
+			if elements[i].ID == s.ElementID {
+				elements[i].Label = s.Name
+			}
+		}
+	}
+	return elements, gist, nil
+}
