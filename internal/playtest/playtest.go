@@ -124,7 +124,7 @@ func validateReport(report *Report) error {
 				}
 				lastAt = event.AtMS
 				switch event.Type {
-				case "key", "touch_tap", "mouse_click", "mouse_drag", "synthetic_pointer_hold":
+				case "key", "touch_tap", "mouse_click", "mouse_drag", "synthetic_pointer_tap", "synthetic_pointer_hold":
 				default:
 					return fmt.Errorf("game %q input trace event %d has invalid type %q", id, i, event.Type)
 				}
