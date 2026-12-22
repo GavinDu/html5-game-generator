@@ -54,8 +54,9 @@ func seedPoster(st store.Store, game *model.Game, previous *model.Game, dir stri
 	}
 	irHash := sha256.Sum256(ir)
 	if fixture.Version != version || fixture.IRSHA256 != hex.EncodeToString(irHash[:]) {
-		// A gameplay update invalidates old screenshots. Play still works;
-		// a new reviewed poster is required before it can appear in feeds.
+		// A gameplay update invalidates old screenshots. Play still works,
+		// and the server draws a poster from the new Game IR at startup
+		// (api.BackfillPublishPosters) until a new reviewed one ships.
 		return nil
 	}
 	encoded, err := os.ReadFile(filepath.Join(dir, "preview-poster.png.b64"))

@@ -16,14 +16,16 @@ const generatedPosterAsset = "poster.jpg"
 // its own Game IR (the scene a moment after it starts). It is free: no
 // browser, video encoder or model runs. The poster goes through the same
 // preview safety scan as an uploaded one, and a game that already has a
-// preview keeps it. Failures are logged and leave the post as it was, so
-// publishing never fails because of the poster.
+// preview for its current version keeps it. A preview left over from an
+// older version (which the feed no longer shows) is replaced. Failures are
+// logged and leave the post as it was, so publishing never fails because
+// of the poster.
 func (s *Server) attachPublishPoster(ctx context.Context, g *model.Game) {
-	if g == nil || g.GameIR == nil || g.Preview != nil {
+	if g == nil || g.GameIR == nil {
 		return
 	}
 	version := publishedGameVersion(g)
-	if version < 1 {
+	if version < 1 || hasCurrentPreview(g, version) {
 		return
 	}
 	if s.previewScanner == nil && s.previewScanRequired {
@@ -78,18 +80,39 @@ func (s *Server) attachPublishPoster(ctx context.Context, g *model.Game) {
 	s.store.UpdateGame(g)
 }
 
-// BackfillPublishPosters draws posters for public games published before
-// posters were made at publish. It is off unless DQ_POSTER_BACKFILL=true
-// (see internal/app), because it changes what existing feed cards show.
-// It returns how many games got a poster.
+// hasCurrentPreview reports whether g already has a preview record for
+// version. A record for another version is stale: the feed hides it.
+func hasCurrentPreview(g *model.Game, version int) bool {
+	return g.Preview != nil && g.Preview.Version == version
+}
+
+// needsPoster reports whether a game the feed can show has no poster for
+// its current version. That covers games published before posters were
+// drawn at publish, and shipped sample games whose reviewed poster no
+// longer matches their gameplay.
+func needsPoster(g *model.Game) bool {
+	if g == nil || g.GameIR == nil || g.Status != model.GameReady ||
+		g.Visibility != model.VisibilityPublic || g.Quarantined ||
+		g.ModerationStatus == "rejected" {
+		return false
+	}
+	version := publishedGameVersion(g)
+	return version >= 1 && !hasCurrentPreview(g, version)
+}
+
+// BackfillPublishPosters draws a poster for every public game that has none
+// for its current version, so no feed card is left without one. The server
+// runs it once at startup unless DQ_POSTER_BACKFILL=false (see
+// internal/app). It costs nothing: no model or paid service runs. It
+// returns how many games got a poster.
 func (s *Server) BackfillPublishPosters(ctx context.Context) int {
 	n := 0
 	for _, g := range s.store.ListGames() {
-		if g.PublishedAt == nil || g.Preview != nil || g.Status != model.GameReady || g.Quarantined {
+		if !needsPoster(g) {
 			continue
 		}
 		s.attachPublishPoster(ctx, g)
-		if g.Preview != nil {
+		if g.Preview != nil && hasCurrentPreview(g, publishedGameVersion(g)) {
 			n++
 		}
 	}
