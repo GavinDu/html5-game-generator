@@ -106,7 +106,17 @@ report `pixijs-rapier-capability-inventory`).
   uses (`render.animation`, `physics.joints`, `fx.tween`, …). The
   validator rejects unknown names. Runtimes fail closed — with a
   dev-log warning, never a fake execution — on anything they cannot
-  interpret.
+  interpret. `gameir.RequiredCapabilities` derives the list a document
+  actually uses from its content (assets, entity components, render,
+  physics, character and tween blocks, scene layers, joints and
+  emitters, input bindings, rule actions and the shell experience).
+  Every game the pipeline publishes, new or remixed, declares that full
+  list (the recipe compiler and CODEGEN add what is missing, and
+  VALIDATE refuses a generated game that still uses an undeclared
+  capability), so a host that lacks a capability can refuse the
+  package before its first frame. Hand-made samples and games published
+  before this rule may declare less; hosts should derive the list the
+  same way for those.
 - **Scenes** gain `gravity` (logical px/s²), `backgroundColor`,
   `worldSize`, `pixelsPerMeter` (default 100; Rapier works in meters
   internally), parallax `layers`, spawn `templates`, `joints`, and

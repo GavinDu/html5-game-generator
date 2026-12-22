@@ -474,6 +474,9 @@ func (r *Runner) runRemaining(jobID string) {
 				markRemixLineage(canonicalIR, parent)
 			}
 		}
+		// The package names every capability the game uses, derived
+		// from its content, so a host lacking one refuses it up front.
+		gameir.DeclareRequiredCapabilities(canonicalIR)
 		data, err := json.MarshalIndent(canonicalIR, "", "  ")
 		if err != nil {
 			return fmt.Errorf("encode Game IR: %w", err)
@@ -489,6 +492,9 @@ func (r *Runner) runRemaining(jobID string) {
 	r.runStage(job, model.StageValidate, func() error {
 		if err := gameir.Validate(canonicalIR); err != nil {
 			return fmt.Errorf("invalid generated Game IR: %w", err)
+		}
+		if missing := gameir.UndeclaredCapabilities(canonicalIR); len(missing) > 0 {
+			return fmt.Errorf("generated Game IR uses undeclared capabilities: %s", strings.Join(missing, ", "))
 		}
 		// Recipe games must also pass every static experience check
 		// (slots, balance, failure model, ramp, milestones).
