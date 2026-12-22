@@ -116,6 +116,9 @@ function recordError(kind, err) {
 }
 window.__dqErrors = errorBuffer;
 
+// Counts what the image loader did, for the ?probe=1 verdict.
+const imageLoadStats = { flattenedGIFs: 0 };
+
 function emitProbe() {
   const play = window.__dqPlay || null;
   const visibleSec = play ? play.visibleMs / 1000 : 0;
@@ -162,6 +165,7 @@ function emitProbe() {
     errors: errorBuffer,
     warnCount: logBuffer.filter((l) => l.includes(' WARN ')).length,
     census: lastCensus,
+    flattenedGIFs: imageLoadStats.flattenedGIFs,
     hud: $('score')?.textContent || '',
     status: $('status')?.textContent || '',
     logTail: logBuffer.slice(-20),
@@ -1004,6 +1008,14 @@ function retireFailedBootstrapAudioIfOwned(session, failedApp, resetAudio) {
   return true;
 }
 
+// isGIFBlob sniffs the GIF87a/GIF89a signature from the bytes, not the
+// declared content type.
+async function isGIFBlob(blob) {
+  const head = new Uint8Array(await blob.slice(0, 6).arrayBuffer());
+  return head.length === 6 && head[0] === 0x47 && head[1] === 0x49 && head[2] === 0x46 &&
+    head[3] === 0x38 && (head[4] === 0x37 || head[4] === 0x39) && head[5] === 0x61;
+}
+
 function disposeOwnedGameTextures(textures) {
   const owned = new Set(textures.values());
   textures.clear();
@@ -1587,7 +1599,25 @@ async function run(id) {
       }
       // A canceled decode must not upload an obsolete texture to the GPU.
       attempt.assertActive();
-      const texture = PIXI.Texture.from(img);
+      // An animated GIF keeps the browser's animation decoder and its
+      // frame buffers alive for as long as a texture holds the element,
+      // although Pixi only ever shows the frame it uploaded. Copy the
+      // default frame (canvas drawImage always uses it) into one canvas
+      // and let the element go, so a GIF holds one decoded frame, as a
+      // PNG does, whatever its frame count.
+      let source = img;
+      if (await isGIFBlob(imageBlob)) {
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error(`image could not be prepared: ${assetURL.pathname}`);
+        context.drawImage(img, 0, 0);
+        img.removeAttribute('src');
+        source = canvas;
+        imageLoadStats.flattenedGIFs++;
+      }
+      const texture = PIXI.Texture.from(source);
       decodedImagePixels += pixels;
       return texture;
     } finally {
