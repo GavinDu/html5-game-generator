@@ -4,7 +4,11 @@
     "shell.v1",
     "audio",
     "physics.bodies",
-    "physics.colliders"
+    "physics.colliders",
+    "fx.camera",
+    "fx.emitters",
+    "input.pointer",
+    "render.sprite"
   ],
   "game": {
     "id": "bubbles",
