@@ -42,6 +42,14 @@ func TestRunRequiresRealBrowserInputEvidenceWhenConfigured(t *testing.T) {
 	if err != nil || len(report.Games[0].InputTrace) != 2 {
 		t.Fatalf("actual browser trace must be accepted: %+v %v", report, err)
 	}
+	// Every action the worker can dispatch must be accepted, including
+	// the synthetic pointer fallbacks it uses when an engine drops a touch.
+	for _, action := range []string{"key", "touch_tap", "mouse_click", "mouse_drag", "synthetic_pointer_tap", "synthetic_pointer_hold"} {
+		body := strings.Replace(valid, `"type":"touch_tap"`, `"type":"`+action+`"`, 1)
+		if _, err := Run(context.Background(), Config{WorkerCmd: []string{writeFakeWorker(t, body, 0)}, BaseURL: "http://x", RequireInputTrace: true}, []string{"g1"}); err != nil {
+			t.Fatalf("worker action %q was rejected: %v", action, err)
+		}
+	}
 	cases := []struct {
 		name string
 		body string

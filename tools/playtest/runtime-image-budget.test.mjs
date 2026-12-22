@@ -26,6 +26,18 @@ test('decoded dimensions, per-image and session pixels are validated before Pixi
   assert.match(runtime, /pixels > MAX_IMAGE_PIXELS/);
   assert.match(runtime, /decodedImagePixels \+ pixels > MAX_TOTAL_IMAGE_PIXELS/);
   const check = runtime.indexOf('decodedImagePixels + pixels > MAX_TOTAL_IMAGE_PIXELS');
-  const upload = runtime.indexOf('const texture = PIXI.Texture.from(img)', check);
+  const upload = runtime.indexOf('const texture = PIXI.Texture.from(source)', check);
   assert.ok(check > 0 && upload > check, 'bounds must precede GPU allocation');
+});
+
+test('an animated GIF is copied to one canvas frame after the pixel checks and before GPU upload', () => {
+  const check = runtime.indexOf('decodedImagePixels + pixels > MAX_TOTAL_IMAGE_PIXELS');
+  const sniff = runtime.indexOf('if (await isGIFBlob(imageBlob))', check);
+  const copy = runtime.indexOf('context.drawImage(img, 0, 0)', sniff);
+  const release = runtime.indexOf("img.removeAttribute('src')", copy);
+  const upload = runtime.indexOf('const texture = PIXI.Texture.from(source)', release);
+  assert.ok(check > 0 && sniff > check && copy > sniff && release > copy && upload > release,
+    'GIFs must be checked, copied to one frame and released before the texture is made');
+  assert.match(runtime, /head\[0\] === 0x47 && head\[1\] === 0x49 && head\[2\] === 0x46/);
+  assert.match(runtime, /flattenedGIFs: imageLoadStats\.flattenedGIFs/);
 });

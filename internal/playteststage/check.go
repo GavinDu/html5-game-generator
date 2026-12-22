@@ -2,6 +2,9 @@ package playteststage
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"log"
 	"strings"
@@ -61,8 +64,17 @@ func Checker(source store.Store, cfg CheckConfig) pipeline.PlayChecker {
 		if timeout <= 0 {
 			timeout = 2 * time.Minute
 		}
+		irSHA256, err := canonicalIRSHA256(ir)
+		if err != nil {
+			return nil, err
+		}
+		// The report must name the exact IR that was staged, and a pass
+		// must carry the bot's real browser actions, so the stored result
+		// belongs to this game version only.
 		report, err := playtest.Run(ctx, playtest.Config{
 			WorkerCmd: workerCmd, BaseURL: stage.BaseURL, Browser: browser, Timeout: timeout,
+			ExpectedIRSHA256:  map[string]string{gameID: irSHA256},
+			RequireInputTrace: true,
 		}, []string{gameID})
 		if err != nil {
 			return nil, err
@@ -102,6 +114,13 @@ func Judge(report *playtest.Report, gameID string, ir *gameir.Document, now time
 	}
 	if ms, ok := firstRewardMs(played.Checks); ok {
 		res.FirstRewardMs = &ms
+	}
+	res.IRSHA256 = played.IRSHA256
+	for _, c := range played.Checks {
+		res.Checks = append(res.Checks, model.PlayCheckResult{ID: c.CheckID, Status: c.Status})
+	}
+	for _, in := range played.InputTrace {
+		res.InputTrace = append(res.InputTrace, model.PlayCheckInput{AtMS: in.AtMS, Type: in.Type, Key: in.Key, X: in.X, Y: in.Y})
 	}
 	if played.Verdict != "PASS" {
 		for _, c := range played.Checks {
@@ -191,4 +210,15 @@ func ConfigFromEnv(getenv func(string) string) (CheckConfig, bool) {
 		cfg.WorkerCmd = w
 	}
 	return cfg, true
+}
+
+// canonicalIRSHA256 is the full SHA-256 the package route reports for a
+// Game IR (the digest of its JSON encoding).
+func canonicalIRSHA256(ir *gameir.Document) (string, error) {
+	raw, err := json.Marshal(ir)
+	if err != nil {
+		return "", fmt.Errorf("play check: encode game IR: %w", err)
+	}
+	sum := sha256.Sum256(raw)
+	return hex.EncodeToString(sum[:]), nil
 }

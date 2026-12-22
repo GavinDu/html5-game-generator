@@ -131,7 +131,7 @@ test('decoded image dimensions and aggregate pixel quota are checked before GPU 
   assert.match(source, /decodedImagePixels \+ pixels > MAX_TOTAL_IMAGE_PIXELS/);
   const bounds = source.indexOf('decodedImagePixels + pixels > MAX_TOTAL_IMAGE_PIXELS');
   const activeGate = source.indexOf('attempt.assertActive();', bounds);
-  const upload = source.indexOf('const texture = PIXI.Texture.from(img)', bounds);
+  const upload = source.indexOf('const texture = PIXI.Texture.from(source)', bounds);
   assert.ok(bounds >= 0 && activeGate > bounds && upload > activeGate,
     'current game run must remain active and texture size must be validated before GPU upload');
 });
