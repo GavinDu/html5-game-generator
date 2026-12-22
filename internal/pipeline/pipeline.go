@@ -227,6 +227,9 @@ type StartOptions struct {
 	// RecipeChanges edits the parent's recipe when the game is a remix of
 	// a game that kept its recipe.
 	RecipeChanges *model.RecipeChanges
+	// Content makes the game from the creator's own pictures, notes and
+	// story beats; its pictures are already stored on the game.
+	Content *ContentInput
 }
 
 // CreateAndStart creates the job and runs the SPEC stage, then pauses for
@@ -315,7 +318,20 @@ func (r *Runner) runSpec(jobID string, elements []model.Element, intent string, 
 			applyRemixDesignDoc(job.DesignDoc, parent)
 			return nil
 		}
-		doc, err := r.specifyWithRevisions(r.specifier, job.GameID, creative.SpecRequest{Elements: elements, Intent: intent, Keywords: keywords, Genre: opts.Genre, Style: opts.Style}, record)
+		req := creative.SpecRequest{Elements: elements, Intent: intent, Keywords: keywords, Genre: opts.Genre, Style: opts.Style}
+		if opts.Content != nil {
+			els, gist, err := r.analyzeContent(job.GameID, opts.Content, intent, record)
+			if err != nil {
+				return err
+			}
+			req.Elements, req.Gist = els, gist
+			if game, ok := r.store.GetGame(job.GameID); ok {
+				game.Elements = els
+				game.UpdatedAt = time.Now()
+				r.store.UpdateGame(game)
+			}
+		}
+		doc, err := r.specifyWithRevisions(r.specifier, job.GameID, req, record)
 		job.DesignDoc = doc
 		return err
 	})
@@ -372,6 +388,11 @@ func (r *Runner) Confirm(gameID string, doc *model.DesignDoc) (*model.Job, error
 		} else {
 			// A recipe is authoritative: restate its display fields so the
 			// creator's edits to the recipe show in the confirmed design.
+			if job.DesignDoc != nil {
+				// The gist is the server's reading of the creator's
+				// content, never part of an edit.
+				doc.Gist = job.DesignDoc.Gist
+			}
 			creative.Describe(doc)
 			job.DesignDoc = doc
 		}

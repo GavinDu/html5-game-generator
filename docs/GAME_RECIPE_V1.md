@@ -53,6 +53,12 @@ A recipe states only creative decisions. Everything else is derived.
   they drift, no-fail), goodies and hazards is **whack** (tap goodies,
   tapping a hazard costs a life).
 - Only `title`, `hero` and one goodie or hazard are required.
+- `story` (optional, up to 6 lines of 120 characters) is told while the game
+  plays: the first line at the start, the rest as the goal fills (or over
+  the seconds to survive), and `winText` ends it. A catch goal is raised to
+  at least the number of lines. Story never changes play. Games made from a
+  creator's content keep their beats here word for word
+  ([Games from a creator's own content](CONTENT_TO_GAME.md)).
 - Numbers are clamped (goal 5 to 30 catches or 15 to 90 seconds, lives 1
   to 5, points 1 to 5), so a slightly-off generation still plays.
 - `Check` reports every structural problem at once, worded for a repair

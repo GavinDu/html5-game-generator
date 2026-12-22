@@ -596,6 +596,28 @@ func (s *Server) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	var content *decodedContent
+	if req.Content != nil {
+		if req.IngestID != "" || len(req.Elements) > 0 || req.ParentGameID != "" || !req.RecipeChanges.Empty() {
+			writeErrorCode(w, http.StatusBadRequest, "invalid_content",
+				"content cannot be combined with ingest_id, elements, parent_game_id or recipe_changes")
+			return
+		}
+		if msg := contentProblem(req.Content); msg != "" {
+			writeErrorCode(w, http.StatusBadRequest, "invalid_content", msg)
+			return
+		}
+		decoded, err := decodeContent(req.Content)
+		if err != nil {
+			writeErrorCode(w, http.StatusBadRequest, "invalid_image", err.Error())
+			return
+		}
+		content = decoded
+		if strings.TrimSpace(intent) == "" {
+			intent = contentIntent(req.Content)
+		}
+	}
+
 	if req.ParentGameID != "" {
 		parent, ok := s.store.GetGame(req.ParentGameID)
 		if !ok || parent.Status != model.GameReady || parent.Manifest == nil {
@@ -674,7 +696,7 @@ func (s *Server) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if len(elements) == 0 && strings.TrimSpace(intent) != "" {
+	if len(elements) == 0 && strings.TrimSpace(intent) != "" && content == nil {
 		// One-screen Create: an idea typed with no picture. The words name
 		// the hero and what it catches and dodges; no model is called.
 		if len([]rune(intent)) > creative.MaxIdeaRunes {
@@ -685,8 +707,8 @@ func (s *Server) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 		intent = strings.TrimSpace(intent)
 		elements = creative.IdeaElements(intent)
 	}
-	if len(elements) == 0 {
-		writeErr(w, http.StatusBadRequest, "need elements, an intent, or a valid ingest_id")
+	if len(elements) == 0 && content == nil {
+		writeErr(w, http.StatusBadRequest, "need elements, an intent, content, or a valid ingest_id")
 		return
 	}
 	now := time.Now()
@@ -709,7 +731,16 @@ func (s *Server) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 			s.store.PutArtifact(game.ID, pipeline.SourceArtifact, data, ct)
 		}
 	}
-	job := s.runner.CreateAndStartWith(game, elements, intent, req.Keywords, pipeline.StartOptions{AutoConfirm: req.AutoConfirm, Genre: req.Genre, Style: req.Style, RecipeChanges: req.RecipeChanges})
+	opts := pipeline.StartOptions{AutoConfirm: req.AutoConfirm, Genre: req.Genre, Style: req.Style, RecipeChanges: req.RecipeChanges}
+	if content != nil {
+		// Kept privately on the game, like a source drawing; SPEC reads
+		// them and ART cuts sprites out of them.
+		for path, jpeg := range content.pictures {
+			s.store.PutArtifact(game.ID, path, jpeg, "image/jpeg")
+		}
+		opts.Content = content.input
+	}
+	job := s.runner.CreateAndStartWith(game, elements, intent, req.Keywords, opts)
 	game.JobID = job.ID
 	s.store.UpdateGame(game)
 	writeJSON(w, http.StatusAccepted, map[string]any{"game": game, "job": job})

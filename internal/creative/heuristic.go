@@ -55,6 +55,12 @@ func (Heuristic) Analyze(_ context.Context, jpeg []byte, keywords []string) (*An
 }
 
 func (Heuristic) Specify(_ context.Context, req SpecRequest) (*model.DesignDoc, *model.LLMUsage, error) {
+	if req.Gist != nil && len(req.Elements) > 0 {
+		doc := specifyContent(req)
+		PinGist(doc)
+		Describe(doc)
+		return doc, &model.LLMUsage{Provider: "heuristic"}, nil
+	}
 	els := req.Elements
 	// Nothing analysed (an empty questionnaire): the keywords, or a default
 	// hero, still make a game, drawn procedurally since no element exists

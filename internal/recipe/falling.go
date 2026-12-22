@@ -117,6 +117,7 @@ func compileFalling(c *compiler) genrePlay {
 			ID: "win", When: gameir.Condition{Event: "timer_elapsed", Value: &goal},
 			Actions: c.winActions(),
 		})
+		c.storyByTime()
 	default:
 		c.collectGoal(exp, fmt.Sprintf("Catch %d %s", n.Goal, goodieNames(n.Goodies)))
 		exp.Pacing.TargetSessionSec = catchSession(n.Goal, n.speeds[0], catchRate, goodiePool)

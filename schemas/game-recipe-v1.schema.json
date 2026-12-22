@@ -142,6 +142,14 @@
       "description": "background color as #rrggbb, or empty",
       "type": "string"
     },
+    "story": {
+      "description": "0 to 6 lines of plot shown one at a time while the game plays: the first at the start, the rest as the goal fills; winText ends the story. Keep every creator story beat word for word and in order",
+      "items": {
+        "description": "one short line of the plot, at most 120 characters",
+        "type": "string"
+      },
+      "type": "array"
+    },
     "style": {
       "description": "how the game looks; pick one the genre suits. drawn: keeps the creator's own art exactly as it is; sticker: flat bright colors with a thick white sticker border; pixel: chunky retro pixels in a few of the drawing's own colors; neon: glowing outlines on a dark night",
       "enum": [
@@ -179,7 +187,8 @@
     "winText",
     "loseText",
     "risk",
-    "progress"
+    "progress",
+    "story"
   ],
   "type": "object"
 }

@@ -7,10 +7,15 @@
 //
 //	go run ./cmd/genbench -images ./drawings -provider anthropic -export /tmp/inv
 //	go run ./cmd/genbench -synthetic -provider heuristic -export /tmp/inv
-//	go run ./cmd/genbench -synthetic -ideas -provider heuristic -export /tmp/inv
+//	go run ./cmd/genbench -synthetic -ideas -kits -provider heuristic -export /tmp/inv
 //
 // -ideas adds games made from typed ideas alone (one-screen Create with no
 // picture): no drawing, so their sprites are drawn procedurally.
+//
+// -kits adds games made from creator content kits (several pictures with
+// captions, notes, story beats and a title; see docs/CONTENT_TO_GAME.md):
+// a kit game passes only if it publishes, cuts a sprite from a picture and
+// tells every story beat.
 //
 // Providers: stub | heuristic | anthropic (DQ_LLM_MODEL, Anthropic credentials).
 package main
@@ -60,6 +65,47 @@ type input struct {
 	Idea string
 	// Caption is an idea typed alongside a picture; it becomes the intent.
 	Caption string
+	// Kit, when set, makes the game from a content kit.
+	Kit *kitSpec
+}
+
+// kitSpec is a content kit built from shipped inventory sprites: each
+// picture is one sprite on paper.
+type kitSpec struct {
+	Pictures []kitPicture
+	Notes    []string
+	Story    []string
+	Title    string
+}
+
+type kitPicture struct {
+	Sprite, Caption, Role string
+}
+
+// contentKits cover a kit with pinned roles and a story, one played by
+// tapping, and one with no story where the note decides the roles.
+var contentKits = []input{
+	{Name: "kit-bobo-finds-kitten", Kit: &kitSpec{
+		Title: "Bobo Finds the Kitten",
+		Pictures: []kitPicture{
+			{Sprite: "13ui1k/assets/bear.png.b64", Caption: "Bobo the bear", Role: "hero"},
+			{Sprite: "13ui1k/assets/kitten.png.b64", Caption: "a lost kitten", Role: "goodie"},
+		},
+		Notes: []string{"Bobo is scared of the wind demons."},
+		Story: []string{"Bobo hears a kitten crying.", "The wind demons howl!", "The kitten is safe with Bobo."},
+	}},
+	{Name: "kit-fairy-mends-sky", Genre: "tap", Kit: &kitSpec{
+		Pictures: []kitPicture{
+			{Sprite: "u46ex5/assets/hero.png.b64", Caption: "my sister Lily", Role: "hero"},
+			{Sprite: "u46ex5/assets/shard.png.b64", Caption: "rainbow shard"},
+			{Sprite: "u46ex5/assets/demon.png.b64", Caption: "wind demon", Role: "hazard"},
+		},
+		Story: []string{"The sky is torn!", "Lily gathers the shards."},
+	}},
+	{Name: "kit-zip-notes-only-roles", Kit: &kitSpec{
+		Pictures: []kitPicture{{Sprite: "2uowg9/assets/runner.png.b64", Caption: "Zip"}},
+		Notes:    []string{"Zip collects stars and runs from the syringes."},
+	}},
 }
 
 // typedIdeas are ideas a creator might type with no picture, covering the
@@ -97,6 +143,7 @@ func main() {
 	export := flag.String("export", "", "write passing games as inventory folders here")
 	reportPath := flag.String("report", "", "write the JSON report here")
 	ideas := flag.Bool("ideas", false, "also make games from typed ideas alone (no picture)")
+	kits := flag.Bool("kits", false, "also make games from creator content kits (pictures, notes, story)")
 	exportFailed := flag.Bool("export-failed", false, "also export published games that failed the bench (e.g. legacy stub designs) for diagnosis")
 	flag.Parse()
 
@@ -107,15 +154,19 @@ func main() {
 		inputs, err = loadImages(*imagesDir)
 	case *synthetic:
 		inputs, err = syntheticDrawings(*inventoryDir)
-	case *ideas:
+	case *ideas, *kits:
 	default:
-		log.Fatal("genbench: pass -images <dir>, -synthetic or -ideas")
+		log.Fatal("genbench: pass -images <dir>, -synthetic, -ideas or -kits")
 	}
 	if err != nil {
 		log.Fatal(err)
 	}
 	if *ideas {
 		inputs = append(inputs, typedIdeas...)
+	}
+	if *kits {
+		kitInv = *inventoryDir
+		inputs = append(inputs, contentKits...)
 	}
 
 	st := store.NewMemoryStore()
@@ -167,6 +218,9 @@ func runOne(st store.Store, runner *pipeline.Runner, in input) (res result) {
 
 	if in.Idea != "" {
 		return runIdea(st, runner, in, res)
+	}
+	if in.Kit != nil {
+		return runKit(st, runner, in, res)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
@@ -266,6 +320,116 @@ func runIdea(st store.Store, runner *pipeline.Runner, in input, res result) resu
 		res.Pass = true
 	}
 	return res
+}
+
+// kitInv is the inventory directory kit pictures are read from.
+var kitInv = "inventory"
+
+// runKit makes a game the way POST /v1/games does for a content kit: each
+// picture is stored privately on the game, and SPEC reads them, keeps the
+// gist and fills the gaps.
+func runKit(st store.Store, runner *pipeline.Runner, in input, res result) result {
+	sum := sha256.Sum256([]byte(in.Name))
+	id := "gen-" + hex.EncodeToString(sum[:])[:6]
+	res.GameID = id
+	game := &model.Game{ID: id, OwnerID: "genbench", Title: "Untitled", Status: model.GameGenerating,
+		Intent: in.Kit.Title, Visibility: model.VisibilityPublic}
+	st.CreateGame(game)
+	content := &pipeline.ContentInput{Story: in.Kit.Story, Title: in.Kit.Title}
+	for i, p := range in.Kit.Pictures {
+		img, err := spriteOnPaper(filepath.Join(kitInv, p.Sprite), int64(i+1))
+		if err != nil {
+			res.Error = "kit picture: " + err.Error()
+			return res
+		}
+		path := pipeline.ContentSourceArtifact(pipeline.ContentSourceRef(i))
+		st.PutArtifact(id, path, media.EncodeJPEG(img, 90), "image/jpeg")
+		content.Assets = append(content.Assets, pipeline.ContentPiece{Caption: p.Caption, Role: p.Role, Source: path})
+	}
+	for _, n := range in.Kit.Notes {
+		content.Assets = append(content.Assets, pipeline.ContentPiece{Text: n})
+	}
+	job := runner.CreateAndStartWith(game, nil, game.Intent, nil, pipeline.StartOptions{AutoConfirm: true, Genre: in.Genre, Style: in.Style, Content: content})
+	j := waitJob(st, job.ID, model.JobDone)
+	res.CostUSD += stageCost(j)
+	if j.DesignDoc != nil {
+		res.Title = j.DesignDoc.Title
+		if j.DesignDoc.Recipe != nil {
+			res.Mechanic = j.DesignDoc.Recipe.Mechanic()
+			if g, ok := recipe.LookupGenre(j.DesignDoc.Recipe.Genre); ok {
+				res.Genre = g.ID
+			}
+			res.Style = j.DesignDoc.Recipe.Style
+		}
+	}
+	if j.Status != model.JobDone {
+		res.Error = j.Error
+		return res
+	}
+	g, _ := st.GetGame(id)
+	res.Elements = len(g.Elements)
+	told := map[string]bool{}
+	for _, rule := range g.GameIR.Rules {
+		for _, a := range rule.Actions {
+			if text, ok := a.Value.(string); ok && a.Type == "show_text" {
+				told[text] = true
+			}
+		}
+	}
+	for _, a := range g.GameIR.Assets {
+		if a.Source == "user_drawing" {
+			res.FromDrawing++
+		}
+	}
+	var untold []string
+	for _, beat := range in.Kit.Story {
+		if !told[beat] {
+			untold = append(untold, beat)
+		}
+	}
+	problems := validator.ExperienceProblems(g.GameIR)
+	switch {
+	case res.Mechanic == "":
+		res.Error = "design has no game recipe"
+	case len(problems) > 0:
+		res.Error = strings.Join(problems, "; ")
+	case res.FromDrawing == 0:
+		res.Error = "no sprite came from the kit's pictures"
+	case len(untold) > 0:
+		res.Error = fmt.Sprintf("story beats not told: %q", untold)
+	default:
+		res.Pass = true
+	}
+	return res
+}
+
+// spriteOnPaper draws one inventory sprite (a .png.b64 file) on noisy
+// paper, as a photo of one drawing.
+func spriteOnPaper(path string, seed int64) (*image.RGBA, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	dec, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(raw)))
+	if err != nil {
+		return nil, err
+	}
+	sp, err := png.Decode(bytes.NewReader(dec))
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	rng := rand.New(rand.NewSource(seed))
+	canvas := image.NewRGBA(image.Rect(0, 0, 800, 800))
+	for y := 0; y < 800; y++ {
+		for x := 0; x < 800; x++ {
+			n := uint8(rng.Intn(10))
+			canvas.SetRGBA(x, y, color.RGBA{238 + n, 234 + n, 222 + n, 255})
+		}
+	}
+	scaled := media.Downscale(sp, 520)
+	b := scaled.Bounds()
+	draw.Draw(canvas, b.Add(image.Pt((800-b.Dx())/2, (800-b.Dy())/2)), scaled, image.Point{}, draw.Over)
+	return canvas, nil
 }
 
 func stageCost(j *model.Job) float64 {

@@ -75,6 +75,82 @@ type DesignDoc struct {
 	// derived from it. A nil Recipe is a legacy template design (remixes
 	// and designs confirmed before recipes).
 	Recipe *recipe.Recipe `json:"recipe,omitempty"`
+
+	// Gist is what the creator's own content must keep (set only for a
+	// game made from a ContentKit): who each picture or note is, the role
+	// the creator gave it, their story beats, title and mood. The server
+	// extracts it; a specifier never writes it.
+	Gist *Gist `json:"gist,omitempty"`
+	// Story restates Recipe.Story line by line with who wrote each line:
+	// "creator" for a beat kept from the creator's content, "ai" for a
+	// line the generator wrote to connect them. Derived, like the other
+	// display fields.
+	Story []StoryLine `json:"story,omitempty"`
+}
+
+// StoryLine is one line of a design's story and who wrote it.
+type StoryLine struct {
+	Text string `json:"text"`
+	From string `json:"from"` // creator | ai
+}
+
+// ContentKit is a creator's own material for a game: pictures and notes,
+// optional story beats, title and mood. It is the basis of the game: the
+// gist of every piece is kept (see Gist), and generation fills only what
+// the creator left open and connects the plot.
+type ContentKit struct {
+	Assets []ContentAsset `json:"assets"`
+	// Story is the creator's plot beats, in order; each is kept word for
+	// word as a line of the game's story.
+	Story []string `json:"story,omitempty"`
+	Title string   `json:"title,omitempty"`
+	// Mood is the music mood (adventurous, calm, spooky, playful).
+	Mood string `json:"mood,omitempty"`
+}
+
+// ContentAsset is one piece of a ContentKit: a picture (Image) or a note
+// (Text), never both. Caption says what a picture is ("my cat Mochi");
+// Role pins what it does in the game: hero, goodie, hazard or scenery.
+type ContentAsset struct {
+	Image   *ImageInput `json:"image,omitempty"`
+	Text    string      `json:"text,omitempty"`
+	Caption string      `json:"caption,omitempty"`
+	Role    string      `json:"role,omitempty"`
+}
+
+// Gist is the part of a creator's content a generated game must keep.
+type Gist struct {
+	Subjects []GistSubject `json:"subjects"`
+	// Story is the creator's beats, word for word, in order.
+	Story []string `json:"story,omitempty"`
+	Title string   `json:"title,omitempty"`
+	Mood  string   `json:"mood,omitempty"`
+	// MoodFrom is creator when the creator named the mood, inferred when
+	// it was read from their words.
+	MoodFrom string `json:"mood_from,omitempty"`
+}
+
+// GistSubject is one character or thing from the creator's content.
+type GistSubject struct {
+	// Asset is the index of the ContentAsset it came from.
+	Asset int `json:"asset"`
+	// ElementID is the picture element that draws it; "" for a subject
+	// that only the creator's words name (drawn procedurally).
+	ElementID string `json:"element_id,omitempty"`
+	// Picture is true for a subject cut out of one of the creator's
+	// pictures; such a subject is always shown in the game.
+	Picture bool   `json:"picture,omitempty"`
+	Name    string `json:"name"`
+	// NameFrom is creator (their caption or note), picture (what the
+	// analyzer saw) or words.
+	NameFrom string `json:"name_from"`
+	// Role is hero, goodie, hazard or scenery; "" leaves it open.
+	Role string `json:"role,omitempty"`
+	// RoleFrom is creator for a role the creator pinned (always kept) or
+	// words for one read from their notes ("scared of the vacuum"), which
+	// is a strong hint a generator may override.
+	RoleFrom string `json:"role_from,omitempty"`
+	Detail   string `json:"detail,omitempty"`
 }
 
 // LLMUsage records one model call's provider, tokens, cost and latency.
@@ -325,6 +401,10 @@ type CreateGameRequest struct {
 	// plays differently. Genre and Style above apply to a remix too. Only
 	// a parent that kept its recipe can take gameplay changes.
 	RecipeChanges *RecipeChanges `json:"recipe_changes,omitempty"`
+	// Content makes the game from the creator's own pictures, notes and
+	// story beats (see ContentKit). It cannot be combined with ingest_id,
+	// elements or parent_game_id.
+	Content *ContentKit `json:"content,omitempty"`
 }
 
 // RecipeChanges are the gameplay fields a remix may change on its

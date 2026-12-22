@@ -8,6 +8,7 @@ package pipeline
 import (
 	"fmt"
 
+	"doodlequest/internal/creative"
 	"doodlequest/internal/model"
 	"doodlequest/internal/recipe"
 )
@@ -22,31 +23,9 @@ type spriteRef struct {
 	Band      int    // rainbow band index for Procedure band
 }
 
-// sceneryFor picks up to recipe.MaxScenery drawn elements that play no
-// role in the recipe (backgrounds excluded), in drawing order, so every
-// character the creator drew still appears in the game.
-func sceneryFor(doc *model.DesignDoc) []recipe.Actor {
-	r := doc.Recipe
-	used := map[string]bool{r.Hero.Sprite: true}
-	for _, a := range r.Goodies {
-		used[a.Sprite] = true
-	}
-	for _, a := range r.Hazards {
-		used[a.Sprite] = true
-	}
-	var out []recipe.Actor
-	for _, e := range doc.Elements {
-		if len(out) == recipe.MaxScenery {
-			break
-		}
-		if used[e.ID] || e.Kind == "background" || !recipe.ValidSpriteID(e.ID) {
-			continue
-		}
-		used[e.ID] = true
-		out = append(out, recipe.Actor{Name: e.Label, Sprite: e.ID})
-	}
-	return out
-}
+// sceneryFor picks the drawn elements shown as still scenery (see
+// creative.SceneryFor).
+func sceneryFor(doc *model.DesignDoc) []recipe.Actor { return creative.SceneryFor(doc) }
 
 // compileDesign compiles a recipe design. drawn lists asset IDs whose bytes
 // were cut out of the creator's drawing (recorded as user_drawing).

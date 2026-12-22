@@ -67,7 +67,9 @@ func Schema(sprites []string) map[string]any {
 				"description": "how hard hazards press. low: falling hazards are slower, fewer and later, with a pause after each hit; for young players or when hazards are only a side risk to catching. normal otherwise"},
 			"progress": map[string]any{"type": "string", "enum": Progress,
 				"description": "the picture that fills as a catch goal fills. rainbow: an arch colored in band by band. path: the hero runs along a track to an exit, leaving the first hazard behind; suits escapes, chases and journeys"},
+			"story": map[string]any{"type": "array", "items": str("one short line of the plot, at most 120 characters"),
+				"description": "0 to 6 lines of plot shown one at a time while the game plays: the first at the start, the rest as the goal fills; winText ends the story. Keep every creator story beat word for word and in order"},
 		},
-		"required": []string{"recipe", "title", "pitch", "hero", "goodies", "hazards", "goal", "lives", "pace", "controls", "genre", "style", "sky", "hint", "winText", "loseText", "risk", "progress"},
+		"required": []string{"recipe", "title", "pitch", "hero", "goodies", "hazards", "goal", "lives", "pace", "controls", "genre", "style", "sky", "hint", "winText", "loseText", "risk", "progress", "story"},
 	}
 }
