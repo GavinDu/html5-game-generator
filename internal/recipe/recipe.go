@@ -555,6 +555,7 @@ func (c *compiler) compile() *Result {
 			"generated", "recipe:v" + Version, "genre:" + n.genre.ID, "style:" + n.style.ID, "mechanic:" + n.mechanic,
 		}},
 	}
+	gameir.DeclareRequiredCapabilities(doc)
 	return &Result{IR: doc, Sprites: c.sprites, Sounds: c.sounds, Genre: n.genre.ID, Style: n.style.ID}
 }
 
