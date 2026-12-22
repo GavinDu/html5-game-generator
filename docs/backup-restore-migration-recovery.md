@@ -80,6 +80,28 @@ Before applying a schema migration:
 
 If migration fails, stop further writes, preserve logs and the pre-migration backup, and follow the migration's documented rollback or forward-recovery plan. Do not blindly rerun a partially completed non-idempotent migration. If rollback cannot safely reverse the change, restore the verified backup into a clean environment and reconcile post-backup writes according to the incident plan.
 
+## Automated restore drill
+
+`store-backup -mode drill` runs the clean-restore drill against any store backup, without touching the live snapshot:
+
+```sh
+go run ./cmd/store-backup -mode drill -backup /backups/store.json -work /tmp/restore-drill
+```
+
+It restores the backup into the given empty directory (or a new temporary one), restarts from the restored file so the result is read from disk rather than memory, and serves it on a private loopback server with no shared database and all social and telemetry files kept in the work directory. It then checks:
+
+- record counts are the same before and after the restart;
+- every job points at an existing game and each game's job index agrees;
+- `/readyz` answers 200;
+- every game a signed-out player may see (ready, public, unquarantined, not held by moderation) serves its package with the exact Game IR digest of the restored record, and every asset in that package serves bytes matching its SHA-256;
+- every other game (private, groups, draft, failed, quarantined, pending or rejected) is not served publicly.
+
+It prints a JSON report with the backup's SHA-256 and size, the restore time (an RTO measurement for the store domain), the newest game update in the data (the recovery point), the counts and any problems, and exits 1 if any check failed. The report names games only in problems and never users, tokens or payloads. `internal/restoredrill` runs the same drill in `go test` on the shipped inventory, and against a tampered backup and a non-empty work directory.
+
+The drill covers the store domain only. The social graph (`socialgraph-backup`) and other domains still need their own restore check, and a drill on the deployed service's real backup is still an operator step.
+
+Interrupted social graph migration is covered by `TestPostgresFollowAndBlockImportsResumeAfterAnInterruptedRun` (run by the `socialgraph-postgres` CI job): an import that fails partway leaves no rows behind, rerunning it finishes the import, and a third run changes nothing.
+
 ## Drill matrix
 
 Run these in a non-production environment first, using synthetic fixtures:
