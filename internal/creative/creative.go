@@ -29,8 +29,16 @@ type SpecRequest struct {
 	Keywords []string
 	// Genre and Style are the creator's picks; empty lets the specifier
 	// choose. The pipeline pins them on the returned recipe either way.
-	Genre    string
-	Style    string
+	Genre string
+	Style string
+	// Play is the creator's pick of how the game plays: a mechanic ID of
+	// Genre (recipe.LookupMechanic). Empty lets the roles decide.
+	Play string
+	// Title is the creator's own name for the game, kept as written.
+	Title string
+	// Spare is ready-made art for a role Play needs and the creator's
+	// content leaves empty.
+	Spare    Spare
 	Previous *model.DesignDoc
 	Problems []string
 	// Gist is set when the game is made from the creator's own content

@@ -94,10 +94,8 @@ func (Heuristic) Specify(_ context.Context, req SpecRequest) (*model.DesignDoc, 
 		Recipe: recipe.Version, Hero: recipe.Actor{Name: hero.Label, Sprite: sprite(hero)}, Goal: 12,
 		Genre: req.Genre, Style: req.Style,
 	}
-	collectible := "stars"
 	if len(rest) > 0 {
 		r.Goodies = []recipe.Actor{{Name: rest[0].Label, Sprite: sprite(rest[0]), Points: 1}}
-		collectible = rest[0].Label
 	} else {
 		r.Goodies = []recipe.Actor{{Name: "star", Points: 1}}
 	}
@@ -105,33 +103,18 @@ func (Heuristic) Specify(_ context.Context, req SpecRequest) (*model.DesignDoc, 
 		r.Hazards = []recipe.Actor{{Name: rest[1].Label, Sprite: sprite(rest[1])}}
 		r.Lives = 3
 	}
-	// The creator's own words choose the way to play, the progress
-	// picture, the hazard risk and the pace.
+	doc := &model.DesignDoc{Elements: els, Recipe: r}
+	PinPlay(doc, req.Play, req.Spare)
+	// The creator's own words choose what they did not pick: the way to
+	// play, the progress picture, the hazard risk and the pace.
 	labels := make([]string, 0, len(els))
 	for _, e := range els {
 		labels = append(labels, e.Label)
 	}
 	FitToWords(r, append([]string{req.Intent, strings.Join(labels, " ")}, req.Keywords...)...)
-	tap := r.Genre == "tap"
-	switch {
-	case len(rest) > 1 && tap:
-		r.Title = capWords(fmt.Sprintf("%s Taps the %s", name, collectible), 60)
-		r.Pitch = fmt.Sprintf("Tap the %s for %s, but never the %s.", collectible, name, rest[1].Label)
-	case len(rest) > 1 && r.Progress == "path":
-		r.Title = capWords(fmt.Sprintf("%s Gets Away", name), 60)
-		r.Pitch = fmt.Sprintf("Grab %s and dodge the %s to make it to the exit.", collectible, rest[1].Label)
-	case len(rest) > 1:
-		r.Title = capWords(fmt.Sprintf("%s Dodges the %s", name, rest[1].Label), 60)
-		r.Pitch = fmt.Sprintf("%s catches %s while dodging the %s.", name, collectible, rest[1].Label)
-	case tap:
-		r.Title = capWords(fmt.Sprintf("%s's Tap Party", name), 60)
-		r.Pitch = fmt.Sprintf("Tap the drifting %s with %s.", collectible, name)
-	default:
-		r.Title = capWords(fmt.Sprintf("%s's Big Catch", name), 60)
-		r.Pitch = fmt.Sprintf("%s catches falling %s.", name, collectible)
-	}
-	r.Pitch = clipText(r.Pitch, 200)
-	doc := &model.DesignDoc{Elements: els, MusicMood: musicMood(r, req.Intent, req.Keywords), Recipe: r}
+	r.Title = heuristicTitle(r, name)
+	r.Pitch = clipText(heuristicPitch(r, name), 200)
+	doc.MusicMood = musicMood(r, req.Intent, req.Keywords)
 	Describe(doc)
 	return doc, &model.LLMUsage{Provider: "heuristic"}, nil
 }
