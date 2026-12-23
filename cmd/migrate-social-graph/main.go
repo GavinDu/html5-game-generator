@@ -29,9 +29,10 @@ func main() {
 		fatal("read source snapshot: " + err.Error())
 	}
 	var snapshot struct {
-		Follows map[string]map[string]struct{} `json:"follows"`
-		Blocks  map[string]map[string]bool     `json:"blocks"`
-		Saves   map[string]map[string]bool     `json:"saves"`
+		Follows    map[string]map[string]struct{}  `json:"follows"`
+		FollowedAt map[string]map[string]time.Time `json:"followed_at"`
+		Blocks     map[string]map[string]bool      `json:"blocks"`
+		Saves      map[string]map[string]bool      `json:"saves"`
 	}
 	if err := json.Unmarshal(data, &snapshot); err != nil {
 		fatal("decode source snapshot: " + err.Error())
@@ -39,7 +40,7 @@ func main() {
 	edges := make([]socialgraph.Edge, 0)
 	for viewer, creators := range snapshot.Follows {
 		for creator := range creators {
-			edges = append(edges, socialgraph.Edge{ViewerID: viewer, CreatorID: creator})
+			edges = append(edges, socialgraph.Edge{ViewerID: viewer, CreatorID: creator, CreatedAt: snapshot.FollowedAt[viewer][creator]})
 		}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

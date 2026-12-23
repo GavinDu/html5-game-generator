@@ -32,6 +32,9 @@ type postgresBackupSnapshot struct {
 	Reactions          []ReactionRelation           `json:"reactions"`
 	Reports            []Report                     `json:"reports"`
 	Audit              []AuditEvent                 `json:"audit"`
+	// ActivitySeen is optional: backups made before the activity inbox
+	// have none, and restoring one only marks activity unread again.
+	ActivitySeen []ActivitySeenRelation `json:"activitySeen,omitempty"`
 }
 
 type NotInterestedRelation struct {
@@ -79,13 +82,13 @@ func (s *PostgresStore) BackupTo(ctx context.Context, path string) error {
 		Reports:            make([]Report, 0),
 		Audit:              make([]AuditEvent, 0),
 	}
-	rows, err := tx.QueryContext(ctx, `SELECT viewer_id, creator_id FROM social_follows ORDER BY viewer_id, creator_id`)
+	rows, err := tx.QueryContext(ctx, `SELECT viewer_id, creator_id, created_at FROM social_follows ORDER BY viewer_id, creator_id`)
 	if err != nil {
 		return fmt.Errorf("query follow relations for backup: %w", err)
 	}
 	for rows.Next() {
 		var edge Edge
-		if err := rows.Scan(&edge.ViewerID, &edge.CreatorID); err != nil {
+		if err := rows.Scan(&edge.ViewerID, &edge.CreatorID, &edge.CreatedAt); err != nil {
 			rows.Close()
 			return fmt.Errorf("scan follow relation for backup: %w", err)
 		}
@@ -269,6 +272,25 @@ func (s *PostgresStore) BackupTo(ctx context.Context, path string) error {
 	if err := rows.Close(); err != nil {
 		return fmt.Errorf("close moderation audit rows: %w", err)
 	}
+	rows, err = tx.QueryContext(ctx, `SELECT user_id, seen_through FROM social_activity_seen ORDER BY user_id`)
+	if err != nil {
+		return fmt.Errorf("query activity positions for backup: %w", err)
+	}
+	for rows.Next() {
+		var relation ActivitySeenRelation
+		if err := rows.Scan(&relation.UserID, &relation.SeenThrough); err != nil {
+			rows.Close()
+			return fmt.Errorf("scan activity position for backup: %w", err)
+		}
+		snapshot.ActivitySeen = append(snapshot.ActivitySeen, relation)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return fmt.Errorf("iterate activity positions for backup: %w", err)
+	}
+	if err := rows.Close(); err != nil {
+		return fmt.Errorf("close activity position rows: %w", err)
+	}
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("finish social graph backup snapshot: %w", err)
 	}
@@ -301,7 +323,7 @@ func (s *PostgresStore) RestoreFrom(ctx context.Context, path string) error {
 		return fmt.Errorf("begin social graph restore: %w", err)
 	}
 	defer tx.Rollback()
-	followStmt, err := tx.PrepareContext(ctx, `INSERT INTO social_follows (viewer_id, creator_id) VALUES ($1, $2) ON CONFLICT (viewer_id, creator_id) DO NOTHING`)
+	followStmt, err := tx.PrepareContext(ctx, `INSERT INTO social_follows (viewer_id, creator_id, created_at) VALUES ($1, $2, $3) ON CONFLICT (viewer_id, creator_id) DO NOTHING`)
 	if err != nil {
 		return fmt.Errorf("prepare follow restore: %w", err)
 	}
@@ -316,8 +338,9 @@ func (s *PostgresStore) RestoreFrom(ctx context.Context, path string) error {
 		return fmt.Errorf("prepare saved-game restore: %w", err)
 	}
 	defer saveStmt.Close()
+	restoredAt := time.Now().UTC()
 	for _, edge := range snapshot.Follows {
-		if _, err := followStmt.ExecContext(ctx, edge.ViewerID, edge.CreatorID); err != nil {
+		if _, err := followStmt.ExecContext(ctx, edge.ViewerID, edge.CreatorID, edge.followTime(restoredAt)); err != nil {
 			return fmt.Errorf("restore follow relation: %w", err)
 		}
 	}
@@ -411,6 +434,14 @@ func (s *PostgresStore) RestoreFrom(ctx context.Context, path string) error {
 	for _, ev := range snapshot.Audit {
 		if _, err := auditStmt.ExecContext(ctx, ev.ID, ev.Action, ev.GameID, ev.ReportID, ev.ActorID, ev.Status, ev.Reason, ev.CreatedAt); err != nil {
 			return fmt.Errorf("restore moderation audit: %w", err)
+		}
+	}
+	for _, relation := range snapshot.ActivitySeen {
+		if _, err := tx.ExecContext(ctx, `
+INSERT INTO social_activity_seen (user_id, seen_through) VALUES ($1, $2)
+ON CONFLICT (user_id) DO UPDATE
+SET seen_through = GREATEST(social_activity_seen.seen_through, EXCLUDED.seen_through)`, relation.UserID, relation.SeenThrough); err != nil {
+			return fmt.Errorf("restore activity position: %w", err)
 		}
 	}
 
@@ -552,6 +583,11 @@ func readPostgresBackup(path string) (postgresBackupSnapshot, error) {
 		if strings.TrimSpace(ev.ID) == "" || strings.TrimSpace(ev.Action) == "" || strings.TrimSpace(ev.GameID) == "" ||
 			len(ev.ID) > 128 || len(ev.Action) > 128 || len(ev.GameID) > 128 || len(ev.ReportID) > 128 || len(ev.ActorID) > 128 || len(ev.Reason) > 2000 {
 			return postgresBackupSnapshot{}, fmt.Errorf("social graph backup contains an invalid moderation audit record")
+		}
+	}
+	for _, relation := range snapshot.ActivitySeen {
+		if err := validateID(relation.UserID); err != nil || relation.SeenThrough.IsZero() {
+			return postgresBackupSnapshot{}, fmt.Errorf("social graph backup contains an invalid activity position")
 		}
 	}
 

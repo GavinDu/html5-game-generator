@@ -57,6 +57,7 @@ func safeFeedPreview(game *model.Game, version int) feedPreview {
 
 type feedCardStats struct {
 	Likes       int `json:"likes,omitempty"`
+	Comments    int `json:"comments,omitempty"`
 	PlayStarts  int `json:"play_starts,omitempty"`
 	Completions int `json:"completions,omitempty"`
 	Replays     int `json:"replays,omitempty"`
@@ -117,6 +118,14 @@ func publicFeedExpression(doc *expression.Document, gameOwnerID string) *feedPla
 	}
 }
 
+// feedRemixOf credits the game a remix was made from. It is present only
+// while the viewer could still open that game.
+type feedRemixOf struct {
+	GameID  string      `json:"game_id"`
+	Title   string      `json:"title"`
+	Creator feedCreator `json:"creator"`
+}
+
 type feedCard struct {
 	GameID             string                  `json:"game_id"`
 	Version            string                  `json:"version,omitempty"`
@@ -131,6 +140,7 @@ type feedCard struct {
 	Viewer             feedCardViewer          `json:"viewer"`
 	Package            feedCardPackage         `json:"package"`
 	PlayableExpression *feedPlayableExpression `json:"playable_expression,omitempty"`
+	RemixOf            *feedRemixOf            `json:"remix_of,omitempty"`
 }
 
 // buildFeedCards creates the additive, versioned lightweight card view without
@@ -141,6 +151,14 @@ func (s *Server) buildFeedCards(ctx context.Context, games []*model.Game, viewer
 	likes := map[string]int{}
 	eventStats := map[string]feedCardStats{}
 	profiles := map[string]creatorProfile{}
+	gameIDs := make([]string, 0, len(games))
+	hasRemix := false
+	for _, game := range games {
+		if game != nil {
+			gameIDs = append(gameIDs, game.ID)
+			hasRemix = hasRemix || game.RemixParentID != ""
+		}
+	}
 
 	s.socialMu.RLock()
 	for id, profile := range s.profiles {
@@ -173,12 +191,6 @@ func (s *Server) buildFeedCards(ctx context.Context, games []*model.Game, viewer
 				saved[id] = true
 			}
 		}
-		gameIDs := make([]string, 0, len(games))
-		for _, game := range games {
-			if game != nil {
-				gameIDs = append(gameIDs, game.ID)
-			}
-		}
 		counts, viewerReactions, err := s.socialGraph.ListReactionSummary(dbCtx, viewer, gameIDs)
 		cancel()
 		if err != nil {
@@ -190,6 +202,17 @@ func (s *Server) buildFeedCards(ctx context.Context, games []*model.Game, viewer
 			if reaction != "" {
 				liked[gameID] = true
 			}
+		}
+	}
+
+	comments, err := s.commentCounts(ctx, gameIDs)
+	if err != nil {
+		return nil, err
+	}
+	var blocked map[string]bool
+	if hasRemix {
+		if blocked, err = s.blockedCreatorIDs(ctx, viewer); err != nil {
+			return nil, err
 		}
 	}
 
@@ -219,11 +242,19 @@ func (s *Server) buildFeedCards(ctx context.Context, games []*model.Game, viewer
 		}
 		stats := eventStats[game.ID]
 		stats.Likes = likes[game.ID]
+		stats.Comments = comments[game.ID]
 		var statsPtr *feedCardStats
-		if stats.Likes > 0 || stats.PlayStarts > 0 || stats.Completions > 0 || stats.Replays > 0 || stats.Shares > 0 {
+		if stats.Likes > 0 || stats.Comments > 0 || stats.PlayStarts > 0 || stats.Completions > 0 || stats.Replays > 0 || stats.Shares > 0 {
 			statsPtr = &stats
 		}
 		preview := safeFeedPreview(game, publishedGameVersion(game))
+		var remixOf *feedRemixOf
+		if game.RemixParentID != "" {
+			if parent, ok := s.store.GetGame(game.RemixParentID); ok && socialGamePubliclyAvailable(parent) && !blocked[parent.OwnerID] {
+				remixOf = &feedRemixOf{GameID: parent.ID, Title: parent.Title,
+					Creator: feedCreator{ID: parent.OwnerID, DisplayName: profiles[parent.OwnerID].DisplayName, AvatarURL: profiles[parent.OwnerID].AvatarURL}}
+			}
+		}
 		cards = append(cards, feedCard{
 			GameID:             game.ID,
 			PlayableExpression: publicFeedExpression(game.PlayableExpression, game.OwnerID),
@@ -234,6 +265,7 @@ func (s *Server) buildFeedCards(ctx context.Context, games []*model.Game, viewer
 			Idea:               game.Idea,
 			Topics:             append([]string(nil), game.Topics...),
 			Creator:            feedCreator{ID: game.OwnerID, DisplayName: profiles[game.OwnerID].DisplayName, AvatarURL: profiles[game.OwnerID].AvatarURL},
+			RemixOf:            remixOf,
 			// Preview metadata comes only from a matching published
 			// version's stored preview; otherwise the card stays
 			// pending rather than inventing a URL or metrics.
