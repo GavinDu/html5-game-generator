@@ -7,7 +7,7 @@
 //
 //	go run ./cmd/genbench -images ./drawings -provider anthropic -export /tmp/inv
 //	go run ./cmd/genbench -synthetic -provider heuristic -export /tmp/inv
-//	go run ./cmd/genbench -synthetic -ideas -kits -provider heuristic -export /tmp/inv
+//	go run ./cmd/genbench -synthetic -ideas -kits -templates -provider heuristic -export /tmp/inv
 //
 // -ideas adds games made from typed ideas alone (one-screen Create with no
 // picture): no drawing, so their sprites are drawn procedurally.
@@ -16,6 +16,9 @@
 // captions, notes, story beats and a title; see docs/CONTENT_TO_GAME.md):
 // a kit game passes only if it publishes, cuts a sprite from a picture and
 // tells every story beat.
+//
+// -templates adds games made from the short questions alone (a way to play
+// and a ready-made world, no words or pictures; see docs/TEMPLATES.md).
 //
 // Providers: stub | heuristic | anthropic (DQ_LLM_MODEL, Anthropic credentials).
 package main
@@ -49,6 +52,7 @@ import (
 	"doodlequest/internal/pipeline"
 	"doodlequest/internal/recipe"
 	"doodlequest/internal/store"
+	"doodlequest/internal/templates"
 	"doodlequest/internal/validator"
 )
 
@@ -67,6 +71,22 @@ type input struct {
 	Caption string
 	// Kit, when set, makes the game from a content kit.
 	Kit *kitSpec
+	// Pick is the creator's answers to the short questions. With no Idea,
+	// picture or Kit it is the whole game.
+	Pick templates.Pick
+}
+
+// templateGames plays every ready-made world once, every way to play and
+// every style, and two ways to play picked for a typed idea.
+var templateGames = []input{
+	{Name: "template-space-dodge", Pick: templates.Pick{Pack: "space", Play: "dodge"}},
+	{Name: "template-ocean-catch", Pick: templates.Pick{Pack: "ocean", Play: "catch"}, Style: "sticker"},
+	{Name: "template-garden-survive", Pick: templates.Pick{Pack: "garden", Play: "survive"}, Style: "pixel"},
+	{Name: "template-snack-pop", Pick: templates.Pick{Pack: "snack", Play: "pop"}},
+	{Name: "template-spooky-whack", Pick: templates.Pick{Pack: "spooky", Play: "whack"}, Style: "neon"},
+	{Name: "template-snow-dodge", Pick: templates.Pick{Pack: "snow", Play: "dodge"}, Style: "sticker"},
+	{Name: "idea-dog-picked-dodge", Idea: "my dog", Pick: templates.Pick{Play: "dodge"}},
+	{Name: "idea-cat-picked-pop", Idea: "A cat who catches fish and dodges crabs", Pick: templates.Pick{Play: "pop"}},
 }
 
 // kitSpec is a content kit built from shipped inventory sprites: each
@@ -144,6 +164,7 @@ func main() {
 	reportPath := flag.String("report", "", "write the JSON report here")
 	ideas := flag.Bool("ideas", false, "also make games from typed ideas alone (no picture)")
 	kits := flag.Bool("kits", false, "also make games from creator content kits (pictures, notes, story)")
+	picks := flag.Bool("templates", false, "also make games from the short questions (a way to play and a ready-made world)")
 	exportFailed := flag.Bool("export-failed", false, "also export published games that failed the bench (e.g. legacy stub designs) for diagnosis")
 	flag.Parse()
 
@@ -154,9 +175,9 @@ func main() {
 		inputs, err = loadImages(*imagesDir)
 	case *synthetic:
 		inputs, err = syntheticDrawings(*inventoryDir)
-	case *ideas, *kits:
+	case *ideas, *kits, *picks:
 	default:
-		log.Fatal("genbench: pass -images <dir>, -synthetic, -ideas or -kits")
+		log.Fatal("genbench: pass -images <dir>, -synthetic, -ideas, -kits or -templates")
 	}
 	if err != nil {
 		log.Fatal(err)
@@ -167,6 +188,10 @@ func main() {
 	if *kits {
 		kitInv = *inventoryDir
 		inputs = append(inputs, contentKits...)
+	}
+
+	if *picks {
+		inputs = append(inputs, templateGames...)
 	}
 
 	st := store.NewMemoryStore()
@@ -216,7 +241,7 @@ func runOne(st store.Store, runner *pipeline.Runner, in input) (res result) {
 	start := time.Now()
 	defer func() { res.LatencyMs = time.Since(start).Milliseconds() }()
 
-	if in.Idea != "" {
+	if in.Idea != "" || in.Pick.Pack != "" {
 		return runIdea(st, runner, in, res)
 	}
 	if in.Kit != nil {
@@ -283,9 +308,19 @@ func runOne(st store.Store, runner *pipeline.Runner, in input) (res result) {
 }
 
 // runIdea makes a game the way POST /v1/games does for an idea with no
-// picture: elements from the words, no drawing, procedural sprites.
+// picture (elements from the words, no drawing, procedural sprites) and
+// for the short questions alone (the ready-made world is the cast).
 func runIdea(st store.Store, runner *pipeline.Runner, in input, res result) result {
+	pick, genre, problem := templates.Resolve(in.Pick, in.Genre)
+	if problem != "" {
+		res.Error = problem
+		return res
+	}
 	elements := creative.IdeaElements(in.Idea)
+	if in.Idea == "" {
+		pack, _ := templates.LookupPack(pick.Pack)
+		elements = pack.Elements(pick.Play)
+	}
 	res.Elements = len(elements)
 	sum := sha256.Sum256([]byte(in.Name))
 	id := "gen-" + hex.EncodeToString(sum[:])[:6]
@@ -293,7 +328,8 @@ func runIdea(st store.Store, runner *pipeline.Runner, in input, res result) resu
 	game := &model.Game{ID: id, OwnerID: "genbench", Title: "Untitled", Status: model.GameGenerating,
 		Elements: elements, Intent: in.Idea, Visibility: model.VisibilityPublic}
 	st.CreateGame(game)
-	job := runner.CreateAndStartWith(game, elements, in.Idea, nil, pipeline.StartOptions{AutoConfirm: true, Genre: in.Genre, Style: in.Style})
+	job := runner.CreateAndStartWith(game, elements, in.Idea, nil, pipeline.StartOptions{AutoConfirm: true, Genre: genre, Style: in.Style,
+		Template: pick, ReadyMade: in.Idea == ""})
 	j := waitJob(st, job.ID, model.JobDone)
 	res.CostUSD += stageCost(j)
 	if j.DesignDoc != nil {
@@ -316,6 +352,8 @@ func runIdea(st store.Store, runner *pipeline.Runner, in input, res result) resu
 		res.Error = "design has no game recipe"
 	case len(problems) > 0:
 		res.Error = strings.Join(problems, "; ")
+	case pick.Play != "" && res.Mechanic != pick.Play:
+		res.Error = fmt.Sprintf("picked %s, plays %s", pick.Play, res.Mechanic)
 	default:
 		res.Pass = true
 	}

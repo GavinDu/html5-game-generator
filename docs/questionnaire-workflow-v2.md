@@ -5,6 +5,12 @@
 > read "Defold" below as "the runtime" — the contracts, gates, and workflow
 > are engine-agnostic, and the Defold-specific framing is historical.
 
+> **What creators are asked (2026-12-23):** three short questions with
+> defaults, served at `GET /v1/templates` (see [Templates](TEMPLATES.md)).
+> The long questionnaires below are design references: `GameSpec`'s 31
+> factors now each say what generation does with them, and `RequiredInputs`
+> feeds only the validator's design gate. Neither is shown to a creator.
+
 **Revision:** repository-aligned v2  
 **Repository:** `GavinDu/html5-game-generator`  
 **Engine target:** Defold  

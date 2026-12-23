@@ -560,7 +560,7 @@ jobs:
           DQ_PLAY_CHECK_BROWSER: ${{ matrix.browser }}
         run: go test ./internal/playteststage -run TestPublishPlayCheckEndToEnd -count=1 -v
       - name: Generate recipe games
-        run: go run ./cmd/genbench -synthetic -ideas -kits -provider heuristic -export /tmp/recipe-inventory
+        run: go run ./cmd/genbench -synthetic -ideas -kits -templates -provider heuristic -export /tmp/recipe-inventory
       - name: Start the server on the generated games
         run: |
           go build -o /tmp/dq-server ./cmd/server

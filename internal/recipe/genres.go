@@ -47,6 +47,14 @@ type GenreMechanic struct {
 	ID    string
 	Roles string // which roles produce it, in words
 	Play  string // what the player does, in words
+	// Name and Blurb are what a creator reads when they pick how their
+	// game plays (GET /v1/templates).
+	Name  string
+	Blurb string
+	// Goodies and Hazards are the roles that produce it: a recipe of this
+	// genre with exactly these roles filled plays this mechanic.
+	Goodies bool
+	Hazards bool
 }
 
 // genrePlay is what a genre's compile function returns to the shared
@@ -68,9 +76,12 @@ var genreList = []Genre{
 		Controls: []string{"drag", "tap"},
 		Styles:   []string{"drawn", "sticker", "pixel"},
 		Mechanics: []GenreMechanic{
-			{ID: "catch", Roles: "goodies only", Play: "move the hero to catch falling goodies; no way to lose"},
-			{ID: "dodge", Roles: "goodies and hazards", Play: "catch goodies and dodge hazards; each hit costs a life"},
-			{ID: "survive", Roles: "hazards only", Play: "dodge everything until time runs out"},
+			{ID: "catch", Roles: "goodies only", Play: "move the hero to catch falling goodies; no way to lose",
+				Name: "Catch", Blurb: "Slide to catch what falls. You can't lose.", Goodies: true},
+			{ID: "dodge", Roles: "goodies and hazards", Play: "catch goodies and dodge hazards; each hit costs a life",
+				Name: "Catch and dodge", Blurb: "Catch the good things and dodge the bad ones.", Goodies: true, Hazards: true},
+			{ID: "survive", Roles: "hazards only", Play: "dodge everything until time runs out",
+				Name: "Dodge", Blurb: "Dodge everything until time runs out.", Hazards: true},
 		},
 		speeds: map[string][2]float64{
 			"calm":   {120, 140},
@@ -97,8 +108,10 @@ var genreList = []Genre{
 		Styles:      []string{"drawn", "sticker", "neon"},
 		needsGoodie: true,
 		Mechanics: []GenreMechanic{
-			{ID: "pop", Roles: "goodies only", Play: "tap goodies before they drift away; no way to lose"},
-			{ID: "whack", Roles: "goodies and hazards", Play: "tap goodies but never hazards; tapping a hazard costs a life"},
+			{ID: "pop", Roles: "goodies only", Play: "tap goodies before they drift away; no way to lose",
+				Name: "Tap", Blurb: "Tap things before they drift away. You can't lose.", Goodies: true},
+			{ID: "whack", Roles: "goodies and hazards", Play: "tap goodies but never hazards; tapping a hazard costs a life",
+				Name: "Tap with care", Blurb: "Tap the good things, never the bad ones.", Goodies: true, Hazards: true},
 		},
 		speeds: map[string][2]float64{
 			"calm":   {85, 95},
@@ -113,6 +126,19 @@ var genreList = []Genre{
 		},
 		compile: compileTap,
 	},
+}
+
+// LookupMechanic returns the mechanic with this ID and the genre it belongs
+// to. Mechanic IDs are unique across genres, so naming one says both.
+func LookupMechanic(id string) (Genre, GenreMechanic, bool) {
+	for _, g := range genreList {
+		for _, m := range g.Mechanics {
+			if m.ID == id {
+				return g, m, true
+			}
+		}
+	}
+	return Genre{}, GenreMechanic{}, false
 }
 
 // Style is one look. It never changes play.

@@ -25,6 +25,10 @@ small: two optional words, `"genre"` and `"style"`.
 | `pixel` | big square pixels in the drawing's own colors | `#1d2b53` | standard |
 | `neon` | dark fill, glowing tubes on the outline and strokes | `#0d0221` | rich |
 
+A creator picks a mechanic, not a genre: catch, dodge, survive, pop and
+whack each name one genre and the roles to fill. The short questions, the
+ready-made art and how a pick is kept are in [Templates](TEMPLATES.md).
+
 ## Who picks
 
 1. The creator, in the app: `GET /v1/genres` returns the catalog (genres

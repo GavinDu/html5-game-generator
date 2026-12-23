@@ -17,6 +17,7 @@ import (
 	"doodlequest/internal/model"
 	"doodlequest/internal/recipe"
 	"doodlequest/internal/restyle"
+	"doodlequest/internal/templates"
 	"doodlequest/internal/validator"
 )
 
@@ -71,6 +72,10 @@ func (r *Runner) specifyWithRevisions(specifier creative.Specifier, gameID strin
 		// what it pins is applied whatever the specifier wrote.
 		next.Gist = req.Gist
 		creative.PinGist(next)
+		creative.PinPlay(next, req.Play, req.Spare)
+		if req.Title != "" && next.Recipe != nil {
+			next.Recipe.Title = req.Title
+		}
 		creative.Describe(next)
 		doc = next
 		problems = append(DesignProblems(doc, gameID), creative.GistProblems(doc)...)
@@ -137,6 +142,11 @@ func (r *Runner) renderPlannedArt(gameID string, doc *model.DesignDoc, cut map[s
 		refs[e.ID] = e.SourceRef
 	}
 	for _, ref := range planArt(doc, gameID) {
+		if data, ok := templates.SpriteFor(refs[ref.ElementID], style); ok {
+			// Ready-made art comes in every style already.
+			r.store.PutArtifact(gameID, ref.URI, data, "image/png")
+			continue
+		}
 		var src image.Image
 		if ref.ElementID != "" && boxes[ref.ElementID] != nil {
 			// A kit picture's element is cut from its own picture; every

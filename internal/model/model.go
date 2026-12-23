@@ -233,7 +233,7 @@ const (
 type SpriteAsset struct {
 	ID     string `json:"id"`
 	Src    string `json:"src"`
-	Source string `json:"source"` // kid-drawing | generated | procedural
+	Source string `json:"source"` // user_drawing | library | generated | procedural
 	Label  string `json:"label"`
 }
 
@@ -401,10 +401,26 @@ type CreateGameRequest struct {
 	// plays differently. Genre and Style above apply to a remix too. Only
 	// a parent that kept its recipe can take gameplay changes.
 	RecipeChanges *RecipeChanges `json:"recipe_changes,omitempty"`
+	// Template is what the creator picked on the short questions
+	// (GET /v1/templates): a way to play, a ready-made world, a name for
+	// the game. A world with nothing else is a whole game; with an idea,
+	// pictures or a kit it only fills the roles they leave empty.
+	Template *TemplatePick `json:"template,omitempty"`
 	// Content makes the game from the creator's own pictures, notes and
 	// story beats (see ContentKit). It cannot be combined with ingest_id,
 	// elements or parent_game_id.
 	Content *ContentKit `json:"content,omitempty"`
+}
+
+// TemplatePick is what a creator chose on the short questions. Every field
+// is optional; internal/templates holds the catalog and checks it.
+type TemplatePick struct {
+	// Play is a way to play: a recipe mechanic such as catch or dodge.
+	Play string `json:"play,omitempty"`
+	// Pack is a ready-made world such as space.
+	Pack string `json:"pack,omitempty"`
+	// Title is the creator's own name for the game.
+	Title string `json:"title,omitempty"`
 }
 
 // RecipeChanges are the gameplay fields a remix may change on its

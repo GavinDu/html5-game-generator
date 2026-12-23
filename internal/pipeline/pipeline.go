@@ -25,6 +25,7 @@ import (
 	"doodlequest/internal/recipe"
 	"doodlequest/internal/restyle"
 	"doodlequest/internal/store"
+	"doodlequest/internal/templates"
 	"doodlequest/internal/validator"
 )
 
@@ -224,6 +225,12 @@ type StartOptions struct {
 	// empty lets the specifier choose.
 	Genre string
 	Style string
+	// Template is the creator's picks on the short questions, resolved
+	// (templates.Resolve).
+	Template templates.Pick
+	// ReadyMade is a game made of the template alone: its elements are the
+	// pack's art and no model is asked to design it.
+	ReadyMade bool
 	// RecipeChanges edits the parent's recipe when the game is a remix of
 	// a game that kept its recipe.
 	RecipeChanges *model.RecipeChanges
@@ -318,21 +325,31 @@ func (r *Runner) runSpec(jobID string, elements []model.Element, intent string, 
 			applyRemixDesignDoc(job.DesignDoc, parent)
 			return nil
 		}
-		req := creative.SpecRequest{Elements: elements, Intent: intent, Keywords: keywords, Genre: opts.Genre, Style: opts.Style}
+		req := creative.SpecRequest{Elements: elements, Intent: intent, Keywords: keywords, Genre: opts.Genre, Style: opts.Style,
+			Play: opts.Template.Play, Title: opts.Template.Title}
+		if req.Play != "" {
+			req.Spare = templates.Spare(opts.Template.Pack)
+		}
+		specifier := r.specifier
+		if opts.ReadyMade {
+			specifier = templates.Specifier{Pick: opts.Template}
+		}
 		if opts.Content != nil {
 			els, gist, err := r.analyzeContent(job.GameID, opts.Content, intent, record)
 			if err != nil {
 				return err
 			}
 			req.Elements, req.Gist = els, gist
-			if game, ok := r.store.GetGame(job.GameID); ok {
-				game.Elements = els
-				game.UpdatedAt = time.Now()
-				r.store.UpdateGame(game)
-			}
 		}
-		doc, err := r.specifyWithRevisions(r.specifier, job.GameID, req, record)
+		doc, err := r.specifyWithRevisions(specifier, job.GameID, req, record)
 		job.DesignDoc = doc
+		if game, ok := r.store.GetGame(job.GameID); ok && doc != nil {
+			// What a kit's pictures hold and any ready-made art that filled
+			// a role are only known now; a remix starts from these.
+			game.Elements = doc.Elements
+			game.UpdatedAt = time.Now()
+			r.store.UpdateGame(game)
+		}
 		return err
 	})
 	if job.Status == model.JobFailed {
@@ -582,9 +599,12 @@ func (r *Runner) runRemaining(jobID string) {
 		} else {
 			// Manifest order follows the art plan: hero, goodies, hazards,
 			// scenery.
+			library := readyMadeArt(doc)
 			for _, ref := range planArt(doc, job.GameID) {
 				source := "generated"
 				switch {
+				case library[ref.AssetID]:
+					source = "library"
 				case cut[ref.AssetID]:
 					source = "user_drawing"
 				case ref.Procedure == "star":

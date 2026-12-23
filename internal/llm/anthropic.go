@@ -195,7 +195,7 @@ Styles (pick one the genre suits; the creator's drawn characters keep their shap
 - sticker: flat bright colors with a white sticker border (falling, tap).
 - pixel: chunky retro pixels (falling only).
 - neon: glowing outlines on a dark night (tap only).
-When the input names a creator_genre or creator_style, use it.
+When the input names a creator_genre or creator_style, use it. When it has creator_play, the creator picked how the game plays: fill exactly the roles it names. When it has creator_title, use it exactly as the title.
 
 Rules:
 - recipe: always "1".
@@ -258,6 +258,12 @@ func (c *Client) Specify(ctx context.Context, req creative.SpecRequest) (*model.
 	}
 	if req.Style != "" {
 		payload["creator_style"] = req.Style
+	}
+	if _, m, ok := recipe.LookupMechanic(req.Play); ok {
+		payload["creator_play"] = map[string]string{"roles": m.Roles, "play": m.Play}
+	}
+	if req.Title != "" {
+		payload["creator_title"] = req.Title
 	}
 	if g := req.Gist; g != nil {
 		type subjectView struct {

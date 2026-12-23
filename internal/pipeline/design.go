@@ -11,6 +11,7 @@ import (
 	"doodlequest/internal/creative"
 	"doodlequest/internal/model"
 	"doodlequest/internal/recipe"
+	"doodlequest/internal/templates"
 )
 
 // spriteRef is one image the ART stage writes.
@@ -33,7 +34,19 @@ func compileDesign(doc *model.DesignDoc, gameID string, drawn map[string]bool) (
 	if doc == nil || doc.Recipe == nil {
 		return nil, fmt.Errorf("design has no recipe")
 	}
-	return recipe.Compile(doc.Recipe, recipe.Options{GameID: gameID, Drawn: drawn, Scenery: sceneryFor(doc)})
+	return recipe.Compile(doc.Recipe, recipe.Options{GameID: gameID, Drawn: drawn, Platform: readyMadeArt(doc), Scenery: sceneryFor(doc)})
+}
+
+// readyMadeArt lists the design's elements that are ready-made template
+// art, by ID (a recipe names a sprite by its element's ID).
+func readyMadeArt(doc *model.DesignDoc) map[string]bool {
+	out := map[string]bool{}
+	for _, e := range doc.Elements {
+		if templates.IsArt(e.SourceRef) {
+			out[e.ID] = true
+		}
+	}
+	return out
 }
 
 // planArt lists every sprite a design's game references, so ART, CODEGEN

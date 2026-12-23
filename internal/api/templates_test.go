@@ -1,0 +1,225 @@
+package api
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"strings"
+	"testing"
+
+	"doodlequest/internal/model"
+	"doodlequest/internal/pipeline"
+	"doodlequest/internal/store"
+)
+
+func makeFrom(t *testing.T, srv *Server, st store.Store, body map[string]any) (*model.Game, *model.Job) {
+	t.Helper()
+	body["auto_confirm"] = true
+	rec := do(t, srv, "POST", "/v1/games", body, "kid-1")
+	if rec.Code != http.StatusAccepted {
+		t.Fatalf("create %v: %d %s", body, rec.Code, rec.Body.String())
+	}
+	var created struct {
+		Game model.Game `json:"game"`
+		Job  model.Job  `json:"job"`
+	}
+	decode(t, rec, &created)
+	job := waitJob(t, srv, created.Job.ID, model.JobDone)
+	if job.Status != model.JobDone {
+		t.Fatalf("%v: job %s: %s", body, job.Status, job.Error)
+	}
+	game, _ := st.GetGame(created.Game.ID)
+	return game, job
+}
+
+// The short questions, their defaults and the art behind them are one
+// catalog: every option exists and every picture loads in every look.
+func TestTemplatesServesTheShortQuestions(t *testing.T) {
+	srv := newGenServer(fakeCreative{})
+	rec := do(t, srv, "GET", "/v1/templates", nil, "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("templates %d", rec.Code)
+	}
+	var v templatesView
+	decode(t, rec, &v)
+	options := map[string]map[string]bool{"play": {}, "pack": {}, "style": {}}
+	for _, p := range v.Plays {
+		options["play"][p.ID] = true
+	}
+	for _, p := range v.Packs {
+		options["pack"][p.ID] = true
+		if len(p.Titles) != len(v.Plays) {
+			t.Errorf("%s has %d names for %d ways to play", p.ID, len(p.Titles), len(v.Plays))
+		}
+	}
+	for _, s := range v.Styles {
+		options["style"][s.ID] = true
+	}
+	if len(v.Questions) != 3 {
+		t.Fatalf("questions: %+v", v.Questions)
+	}
+	for _, q := range v.Questions {
+		for _, o := range append([]string{q.Default}, q.Options...) {
+			if !options[q.ID][o] || q.Prompt == "" {
+				t.Errorf("question %s offers %q, which is not in the catalog", q.ID, o)
+			}
+		}
+	}
+	art := v.Packs[0].Hero.Art
+	for _, s := range v.Styles {
+		rec := do(t, srv, "GET", strings.ReplaceAll(art, "{style}", s.ID), nil, "")
+		if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "image/png" || rec.Body.Len() == 0 {
+			t.Errorf("art in %s: %d", s.ID, rec.Code)
+		}
+	}
+	for _, path := range []string{"/v1/templates/art/oil/space/star.png", "/v1/templates/art/drawn/space/star", "/v1/templates/art/drawn/castle/star.png"} {
+		if rec := do(t, srv, "GET", path, nil, ""); rec.Code != http.StatusNotFound {
+			t.Errorf("%s: %d", path, rec.Code)
+		}
+	}
+}
+
+// Picks alone make a playable game with no model, and the pictures shown
+// while picking are the ones in the game.
+func TestPicksAloneMakeAGame(t *testing.T) {
+	st := store.NewMemoryStore()
+	newGenServer(fakeCreative{}) // sets the development identity
+	srv := New(st, pipeline.NewRunner(st))
+	game, job := makeFrom(t, srv, st, map[string]any{"template": map[string]any{"play": "whack", "pack": "spooky"}, "style": "neon"})
+	r := game.Recipe
+	if r.Mechanic() != "whack" || r.Style != "neon" || r.Title != "Treats, Not Bats" || r.Hero.Name != "little ghost" {
+		t.Fatalf("recipe: %+v", r)
+	}
+	for _, stage := range job.Stages {
+		if stage.CostUSD != 0 || stage.TokensIn != 0 {
+			t.Errorf("stage %s called a model: %+v", stage.Name, stage)
+		}
+	}
+	shown := do(t, srv, "GET", "/v1/templates/art/neon/spooky/ghost.png", nil, "").Body.Bytes()
+	inGame, _, ok := st.GetArtifact(game.ID, "sprites/art_spooky_ghost.png")
+	if !ok || !bytes.Equal(shown, inGame) {
+		t.Error("the game's hero is not the picture the creator saw")
+	}
+	for _, s := range game.Manifest.Assets.Sprites {
+		if strings.HasPrefix(s.ID, "art_") != (s.Source == "library") {
+			t.Errorf("sprite %s is recorded as %s", s.ID, s.Source)
+		}
+	}
+	for _, a := range game.GameIR.Assets {
+		if strings.HasPrefix(a.ID, "art_") && a.Source != "platform" {
+			t.Errorf("asset %s is recorded as %s", a.ID, a.Source)
+		}
+	}
+
+	// A world alone plays the default way; a name is the creator's own.
+	game, _ = makeFrom(t, srv, st, map[string]any{"template": map[string]any{"pack": "ocean", "title": "  Sheldon's   Swim "}})
+	if game.Recipe.Mechanic() != "dodge" || game.Title != "Sheldon's Swim" {
+		t.Fatalf("%s / %q", game.Recipe.Mechanic(), game.Title)
+	}
+
+	// It remixes like any other game, and a new look redraws its art.
+	remix, _ := makeFrom(t, srv, st, map[string]any{"parent_game_id": game.ID, "genre": "tap", "style": "neon"})
+	if remix.Recipe.Mechanic() != "whack" || remix.Recipe.Sky != "" {
+		t.Fatalf("remix: %+v", remix.Recipe)
+	}
+	want := do(t, srv, "GET", "/v1/templates/art/neon/ocean/turtle.png", nil, "").Body.Bytes()
+	if got, _, _ := st.GetArtifact(remix.ID, "sprites/art_ocean_turtle.png"); !bytes.Equal(got, want) {
+		t.Error("the remix did not redraw the hero in its look")
+	}
+}
+
+// Whatever a creator brings, every way to play makes a game that plays
+// that way, keeps what they brought, and fills only what is missing.
+func TestEveryWayToPlayWorksWithTheCreatorsOwnContent(t *testing.T) {
+	st := store.NewMemoryStore()
+	newGenServer(fakeCreative{})
+	srv := New(st, pipeline.NewRunner(st))
+	kit := func(pictures int) map[string]any {
+		var assets []map[string]any
+		for i := 0; i < pictures; i++ {
+			assets = append(assets, map[string]any{"image": map[string]any{"data_url": drawingDataURL()}, "caption": fmt.Sprintf("friend %d", i+1)})
+		}
+		return map[string]any{"content": map[string]any{"assets": assets, "story": []string{"It begins.", "It ends."}}}
+	}
+	bodies := map[string]func() map[string]any{
+		"idea with both":   func() map[string]any { return map[string]any{"intent": "a cat who catches fish and dodges crabs"} },
+		"idea with a hero": func() map[string]any { return map[string]any{"intent": "my dog"} },
+		"notes only": func() map[string]any {
+			return map[string]any{"content": map[string]any{"assets": []map[string]any{{"text": "Mochi the cat", "role": "hero"}}}}
+		},
+		"one kit picture":   func() map[string]any { return kit(1) },
+		"four kit pictures": func() map[string]any { return kit(4) },
+	}
+	for name, body := range bodies {
+		for _, play := range []string{"dodge", "catch", "survive", "pop", "whack"} {
+			b := body()
+			b["template"] = map[string]any{"play": play}
+			game, _ := makeFrom(t, srv, st, b)
+			if got := game.Recipe.Mechanic(); got != play {
+				t.Errorf("%s: picked %s, plays %s", name, play, got)
+			}
+			if strings.Contains(name, "both") && game.Recipe.Hero.Name != "cat" {
+				t.Errorf("%s: hero %q", name, game.Recipe.Hero.Name)
+			}
+			inElements := map[string]bool{}
+			for _, e := range game.Elements {
+				inElements[e.ID] = true
+			}
+			for _, a := range append(append([]string{}, spritesOf(game)...), game.Recipe.Hero.Sprite) {
+				if a != "" && !inElements[a] {
+					t.Errorf("%s/%s: sprite %s is not among the game's elements, so it cannot be remixed", name, play, a)
+				}
+			}
+		}
+	}
+
+	// A role the creator chose for a picture outranks the way to play.
+	b := map[string]any{"template": map[string]any{"play": "catch"}, "content": map[string]any{"assets": []map[string]any{
+		{"image": map[string]any{"data_url": drawingDataURL()}, "caption": "Rex", "role": "hero"},
+		{"image": map[string]any{"data_url": drawingDataURL()}, "caption": "the vacuum", "role": "hazard"},
+	}}}
+	game, _ := makeFrom(t, srv, st, b)
+	if game.Recipe.Mechanic() != "dodge" || game.Recipe.Hazards[0].Name != "vacuum" {
+		t.Errorf("pinned hazard: %+v", game.Recipe)
+	}
+
+	// A world picked with an idea only fills the empty roles.
+	game, _ = makeFrom(t, srv, st, map[string]any{"intent": "my dog", "template": map[string]any{"play": "dodge", "pack": "snow", "title": "Dog Day"}})
+	if game.Title != "Dog Day" || game.Recipe.Hero.Name != "dog" || game.Recipe.Hazards[0].Sprite != "art_snow_icicle" {
+		t.Errorf("world with an idea: %+v", game.Recipe)
+	}
+}
+
+func spritesOf(g *model.Game) []string {
+	var out []string
+	for _, a := range g.Recipe.Goodies {
+		out = append(out, a.Sprite)
+	}
+	for _, a := range g.Recipe.Hazards {
+		out = append(out, a.Sprite)
+	}
+	return out
+}
+
+func TestTemplatePicksAreChecked(t *testing.T) {
+	srv := newGenServer(fakeCreative{})
+	for _, c := range []struct{ body, code string }{
+		{`{"template":{"play":"runner","pack":"space"}}`, "invalid_template"},
+		{`{"template":{"pack":"castle"}}`, "invalid_template"},
+		{`{"template":{"play":"pop","pack":"space"},"genre":"falling"}`, "invalid_template"},
+		{`{"template":{"play":"pop","pack":"space"},"style":"pixel"}`, "invalid_genre_or_style"},
+		{`{"template":{"pack":"space"},"parent_game_id":"x"}`, "invalid_template"},
+		{`{"template":{"pack":"space","title":"shit show"}}`, "invalid_title"},
+		{`{"template":{"play":"pop"}}`, "need elements"},
+	} {
+		var body map[string]any
+		if err := json.Unmarshal([]byte(c.body), &body); err != nil {
+			t.Fatal(err)
+		}
+		rec := do(t, srv, "POST", "/v1/games", body, "kid-1")
+		if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), c.code) {
+			t.Errorf("%s: %d %s", c.body, rec.Code, rec.Body.String())
+		}
+	}
+}

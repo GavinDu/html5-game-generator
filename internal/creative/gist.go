@@ -817,6 +817,8 @@ func specifyContent(req SpecRequest) *model.DesignDoc {
 	if len(r.Hazards) > 0 {
 		r.Lives = 3
 	}
+	doc := &model.DesignDoc{Elements: els, Recipe: r, Gist: g}
+	PinPlay(doc, req.Play, req.Spare)
 	text := append([]string{req.Intent}, g.Story...)
 	for _, s := range subjects {
 		text = append(text, s.Name)
@@ -836,7 +838,8 @@ func specifyContent(req SpecRequest) *model.DesignDoc {
 	if mood == "" {
 		mood = musicMood(r, strings.Join(text, " "), req.Keywords)
 	}
-	return &model.DesignDoc{Elements: els, MusicMood: mood, Recipe: r, Gist: g}
+	doc.MusicMood = mood
+	return doc
 }
 
 // openingLine sets up a content game's goal in the hero's name.

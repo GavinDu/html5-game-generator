@@ -22,6 +22,7 @@ import (
 	"doodlequest/internal/media"
 	"doodlequest/internal/model"
 	"doodlequest/internal/recipe"
+	"doodlequest/internal/templates"
 )
 
 // remixTitleRunes is the recipe title limit.
@@ -47,6 +48,10 @@ func RemixRecipe(parent *recipe.Recipe, parentTitle, genre, style string, ch *mo
 	genreChanged := genre != "" && genre != recipeGenre(parent)
 	doc := &model.DesignDoc{Recipe: r}
 	pinGenreAndStyle(doc, genre, style)
+	if recipe.StyleOf(r) != recipe.StyleOf(parent) {
+		// The parent's background was chosen for its own look.
+		r.Sky = ""
+	}
 	if ch != nil {
 		if ch.Pace != "" {
 			r.Pace = ch.Pace
@@ -134,7 +139,15 @@ func (r *Runner) renderRemixArt(gameID string, parent *model.Game, doc *model.De
 			}
 		}
 	}
+	refs := map[string]string{}
+	for _, e := range doc.Elements {
+		refs[e.ID] = e.SourceRef
+	}
 	for _, ref := range planArt(doc, gameID) {
+		if data, ok := templates.SpriteFor(refs[ref.ElementID], style); ok {
+			r.store.PutArtifact(gameID, ref.URI, data, "image/png")
+			continue
+		}
 		if data, ct, ok := r.store.GetArtifact(parent.ID, ref.URI); ok {
 			character := ref.Procedure != "band" && ref.Procedure != "arch" && ref.Procedure != "path"
 			if character && style != parentStyle {

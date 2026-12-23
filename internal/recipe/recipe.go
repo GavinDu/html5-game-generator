@@ -233,6 +233,9 @@ type Options struct {
 	// Drawn lists sprite asset IDs whose bytes were cut out of the
 	// creator's drawing; their assets are recorded as user_drawing.
 	Drawn map[string]bool
+	// Platform lists sprite asset IDs taken from the ready-made art packs;
+	// their assets are recorded as platform art.
+	Platform map[string]bool
 	// Scenery is up to MaxScenery other drawn elements shown as still
 	// decorations along the bottom of the screen, so a creator sees every
 	// character they drew even when the recipe gives it no role. It is
@@ -464,8 +467,11 @@ func (c *compiler) sprite(a Actor, fallback, role string) string {
 	}
 	c.assets[id] = true
 	source := "generated"
-	if c.opts.Drawn[id] {
+	switch {
+	case c.opts.Drawn[id]:
 		source = "user_drawing"
+	case c.opts.Platform[id]:
+		source = "platform"
 	}
 	c.assetIDs = append(c.assetIDs, gameir.Asset{
 		ID: id, Kind: "image", URI: "sprites/" + id + ".png", MIMEType: "image/png", Source: source, AltText: a.Name,

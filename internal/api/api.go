@@ -24,6 +24,7 @@ import (
 	"doodlequest/internal/pipeline"
 	"doodlequest/internal/socialgraph"
 	"doodlequest/internal/store"
+	"doodlequest/internal/templates"
 	_ "github.com/lib/pq"
 )
 
@@ -225,6 +226,8 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("POST /v1/ingest", s.handleIngest)
 	mux.HandleFunc("POST /v1/games", s.handleCreateGame)
 	mux.HandleFunc("GET /v1/genres", s.handleGenres)
+	mux.HandleFunc("GET /v1/templates", s.handleTemplates)
+	mux.HandleFunc("GET /v1/templates/art/{style}/{pack}/{item}", s.handleTemplateArt)
 	mux.HandleFunc("GET /v1/games/{id}", s.handleGetGame)
 	mux.HandleFunc("GET /v1/games/{id}/remix-eligibility", s.handleRemixEligibility)
 	mux.HandleFunc("PUT /v1/games/{id}/previews/{version}/{asset}", s.handleUploadPreviewAsset)
@@ -587,6 +590,12 @@ func (s *Server) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	elements, intent := req.Elements, req.Intent
+	pick, genre, problem := resolveTemplate(&req)
+	if problem != nil {
+		writeErrorCode(w, http.StatusBadRequest, problem.code, problem.message)
+		return
+	}
+	req.Genre = genre
 	if msg := genreStyleProblem(req.Genre, req.Style); msg != "" {
 		writeErrorCode(w, http.StatusBadRequest, "invalid_genre_or_style", msg)
 		return
@@ -619,6 +628,10 @@ func (s *Server) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		content = decoded
+		if content.input.Title == "" {
+			content.input.Title = pick.Title
+		}
+		pick.Title = "" // a kit keeps its title in its gist
 		if strings.TrimSpace(intent) == "" {
 			intent = contentIntent(req.Content)
 		}
@@ -713,8 +726,14 @@ func (s *Server) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 		intent = strings.TrimSpace(intent)
 		elements = creative.IdeaElements(intent)
 	}
+	readyMade := false
+	if pack, ok := templates.LookupPack(pick.Pack); ok && len(elements) == 0 && content == nil {
+		// Nothing but picks: the ready-made world is the whole cast.
+		readyMade = true
+		elements = pack.Elements(pick.Play)
+	}
 	if len(elements) == 0 && content == nil {
-		writeErr(w, http.StatusBadRequest, "need elements, an intent, content, or a valid ingest_id")
+		writeErr(w, http.StatusBadRequest, "need elements, an intent, content, a template pack, or a valid ingest_id")
 		return
 	}
 	now := time.Now()
@@ -737,7 +756,8 @@ func (s *Server) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 			s.store.PutArtifact(game.ID, pipeline.SourceArtifact, data, ct)
 		}
 	}
-	opts := pipeline.StartOptions{AutoConfirm: req.AutoConfirm, Genre: req.Genre, Style: req.Style, RecipeChanges: req.RecipeChanges}
+	opts := pipeline.StartOptions{AutoConfirm: req.AutoConfirm, Genre: req.Genre, Style: req.Style, RecipeChanges: req.RecipeChanges,
+		Template: pick, ReadyMade: readyMade}
 	if content != nil {
 		// Kept privately on the game, like a source drawing; SPEC reads
 		// them and ART cuts sprites out of them.
