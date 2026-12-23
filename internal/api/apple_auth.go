@@ -279,15 +279,22 @@ func (s *Server) handleDeleteAccount(w http.ResponseWriter, r *http.Request) {
 	}
 	s.socialMu.Lock()
 	delete(s.follows, subject)
+	delete(s.followedAt, subject)
 	for viewer := range s.follows {
 		delete(s.follows[viewer], subject)
+		delete(s.followedAt[viewer], subject)
 	}
+	delete(s.activitySeen, subject)
 	delete(s.blocks, subject)
 	for viewer := range s.blocks {
 		delete(s.blocks[viewer], subject)
 	}
 	delete(s.saves, subject)
-	delete(s.reactions, subject)
+	// Reactions are kept per game, then per account.
+	for gameID := range s.reactions {
+		delete(s.reactions[gameID], subject)
+		delete(s.reactedAt[gameID], subject)
+	}
 	for gameID, list := range s.comments {
 		kept := list[:0]
 		for _, c := range list {

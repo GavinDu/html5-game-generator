@@ -174,6 +174,10 @@ CREATE TABLE IF NOT EXISTS social_reactions (
 );
 CREATE INDEX IF NOT EXISTS social_reactions_game_idx
   ON social_reactions (game_id, updated_at DESC);
+CREATE TABLE IF NOT EXISTS social_activity_seen (
+  user_id TEXT PRIMARY KEY CHECK (length(user_id) BETWEEN 1 AND 128),
+  seen_through TIMESTAMPTZ NOT NULL
+);
 CREATE TABLE IF NOT EXISTS deleted_subjects (
   subject TEXT PRIMARY KEY CHECK (length(subject) BETWEEN 1 AND 128),
   deleted_at TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -270,6 +274,17 @@ func (s *PostgresStore) ListFollowers(ctx context.Context, creatorID string) ([]
 type Edge struct {
 	ViewerID  string
 	CreatorID string
+	// CreatedAt is when the follow happened; zero when it is not known.
+	CreatedAt time.Time `json:",omitzero"`
+}
+
+// followTime is the created_at to store for an imported or restored
+// follow: its own time, or now when it is not known.
+func (e Edge) followTime(now time.Time) time.Time {
+	if e.CreatedAt.IsZero() {
+		return now
+	}
+	return e.CreatedAt
 }
 
 type BlockRelation struct {
@@ -292,20 +307,21 @@ func (s *PostgresStore) ImportFollows(ctx context.Context, edges []Edge) (int, e
 	}
 	defer tx.Rollback()
 	stmt, err := tx.PrepareContext(ctx, `
-INSERT INTO social_follows (viewer_id, creator_id)
-VALUES ($1, $2)
+INSERT INTO social_follows (viewer_id, creator_id, created_at)
+VALUES ($1, $2, $3)
 ON CONFLICT (viewer_id, creator_id) DO NOTHING`)
 	if err != nil {
 		return 0, fmt.Errorf("prepare follow import: %w", err)
 	}
 	defer stmt.Close()
 	inserted := 0
+	now := time.Now().UTC()
 	for _, edge := range edges {
 		viewer, creator := strings.TrimSpace(edge.ViewerID), strings.TrimSpace(edge.CreatorID)
 		if viewer == "" || creator == "" || len(viewer) > 128 || len(creator) > 128 || viewer == creator {
 			return 0, fmt.Errorf("invalid follow edge in import")
 		}
-		result, err := stmt.ExecContext(ctx, viewer, creator)
+		result, err := stmt.ExecContext(ctx, viewer, creator, edge.followTime(now))
 		if err != nil {
 			return 0, fmt.Errorf("import follow edge: %w", err)
 		}
@@ -930,6 +946,7 @@ func (s *PostgresStore) DeleteUser(ctx context.Context, userID string) error {
 		`DELETE FROM social_not_interested WHERE viewer_id = $1`,
 		`DELETE FROM social_muted_topics WHERE viewer_id = $1`,
 		`DELETE FROM social_reactions WHERE viewer_id = $1`,
+		`DELETE FROM social_activity_seen WHERE user_id = $1`,
 		`DELETE FROM social_moderation_reports WHERE reporter_id = $1`,
 		`INSERT INTO deleted_subjects (subject) VALUES ($1) ON CONFLICT (subject) DO NOTHING`,
 	}

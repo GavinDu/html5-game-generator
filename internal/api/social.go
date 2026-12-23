@@ -130,9 +130,12 @@ type socialStateSnapshot struct {
 	// Follows were the one social edge missing from the snapshot
 	// (architecture review 2026-10-23): every other relation survived
 	// a restart, follow graphs silently reset.
-	Follows         map[string]map[string]struct{} `json:"follows"`
-	Profiles        map[string]creatorProfile      `json:"profiles,omitempty"`
-	DeletedSubjects map[string]bool                `json:"deleted_subjects,omitempty"`
+	Follows         map[string]map[string]struct{}  `json:"follows"`
+	FollowedAt      map[string]map[string]time.Time `json:"followed_at,omitempty"`
+	ReactedAt       map[string]map[string]time.Time `json:"reacted_at,omitempty"`
+	ActivitySeen    map[string]time.Time            `json:"activity_seen,omitempty"`
+	Profiles        map[string]creatorProfile       `json:"profiles,omitempty"`
+	DeletedSubjects map[string]bool                 `json:"deleted_subjects,omitempty"`
 }
 
 func socialStatePath() string {
@@ -195,6 +198,15 @@ func (s *Server) loadSocialState() {
 			s.events = state.Events
 			if state.Follows != nil {
 				s.follows = state.Follows
+			}
+			if state.FollowedAt != nil {
+				s.followedAt = state.FollowedAt
+			}
+			if state.ReactedAt != nil {
+				s.reactedAt = state.ReactedAt
+			}
+			if state.ActivitySeen != nil {
+				s.activitySeen = state.ActivitySeen
 			}
 			if state.Profiles != nil {
 				s.profiles = state.Profiles
@@ -260,7 +272,7 @@ func (s *Server) appendSocialEventLocked(event socialEvent) {
 }
 
 func (s *Server) persistSocialStateLocked() error {
-	state := socialStateSnapshot{Reactions: s.reactions, Comments: s.comments, Saves: s.saves, Blocks: s.blocks, NotInterested: s.notInterested, MutedTopics: s.mutedTopics, CommentIdempotency: s.commentIdempotency, Reports: s.reports, Follows: s.follows, Profiles: s.profiles, DeletedSubjects: s.deletedSubjects}
+	state := socialStateSnapshot{Reactions: s.reactions, Comments: s.comments, Saves: s.saves, Blocks: s.blocks, NotInterested: s.notInterested, MutedTopics: s.mutedTopics, CommentIdempotency: s.commentIdempotency, Reports: s.reports, Follows: s.follows, FollowedAt: s.followedAt, ReactedAt: s.reactedAt, ActivitySeen: s.activitySeen, Profiles: s.profiles, DeletedSubjects: s.deletedSubjects}
 	data, err := json.Marshal(state)
 	if err != nil {
 		return err
@@ -279,6 +291,8 @@ func (s *Server) persistSocialStateLocked() error {
 func (s *Server) registerSocialRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /v1/users/me/profile", s.handleGetMyProfile)
 	mux.HandleFunc("PUT /v1/users/me/profile", s.handleSetMyProfile)
+	mux.HandleFunc("GET /v1/users/me/activity", s.handleListActivity)
+	mux.HandleFunc("POST /v1/users/me/activity/seen", s.handleMarkActivitySeen)
 	mux.HandleFunc("GET /v1/users/me/following", s.handleListFollowing)
 	mux.HandleFunc("GET /v1/users/me/saved", s.handleSavedGames)
 	mux.HandleFunc("GET /v1/creators", s.handleDiscoverCreators)
@@ -392,7 +406,10 @@ func (s *Server) handleFollow(w http.ResponseWriter, r *http.Request) {
 	if s.follows[viewer] == nil {
 		s.follows[viewer] = map[string]struct{}{}
 	}
-	s.follows[viewer][creator] = struct{}{}
+	if _, already := s.follows[viewer][creator]; !already {
+		s.follows[viewer][creator] = struct{}{}
+		setActivityTime(s.followedAt, viewer, creator, time.Now())
+	}
 	s.persistSocialStateLocked()
 	s.socialMu.Unlock()
 	writeJSON(w, http.StatusOK, map[string]any{"following": true, "creator_id": creator})
@@ -414,6 +431,7 @@ func (s *Server) handleUnfollow(w http.ResponseWriter, r *http.Request) {
 	}
 	s.socialMu.Lock()
 	delete(s.follows[viewer], creator)
+	delete(s.followedAt[viewer], creator)
 	s.persistSocialStateLocked()
 	s.socialMu.Unlock()
 	writeJSON(w, http.StatusOK, map[string]any{"following": false, "creator_id": creator})
@@ -790,6 +808,11 @@ func (s *Server) handleSetReaction(w http.ResponseWriter, r *http.Request) {
 	if s.reactions[gameID] == nil {
 		s.reactions[r.PathValue("id")] = map[string]string{}
 	}
+	// Changing a reaction keeps the time of the first one, so it is not
+	// new activity again.
+	if _, already := s.reactions[gameID][viewer]; !already {
+		setActivityTime(s.reactedAt, gameID, viewer, time.Now())
+	}
 	s.reactions[gameID][viewer] = req.Reaction
 	s.persistSocialStateLocked()
 	s.socialMu.Unlock()
@@ -816,6 +839,7 @@ func (s *Server) handleDeleteReaction(w http.ResponseWriter, r *http.Request) {
 	}
 	s.socialMu.Lock()
 	delete(s.reactions[gameID], viewer)
+	delete(s.reactedAt[gameID], viewer)
 	s.persistSocialStateLocked()
 	s.socialMu.Unlock()
 	writeJSON(w, 200, map[string]any{"reaction": ""})
@@ -1746,8 +1770,12 @@ func (s *Server) engagement(ctx context.Context, gameID string) (map[string]any,
 		reactionCount = len(s.reactions[gameID])
 		s.socialMu.RUnlock()
 	}
+	commentCounts, err := s.commentCounts(ctx, []string{gameID})
+	if err != nil {
+		return nil, err
+	}
+	commentCount := commentCounts[gameID]
 	s.socialMu.RLock()
-	commentCount := len(s.comments[gameID])
 	eventCount := countGameEvents(s.events, gameID)
 	s.socialMu.RUnlock()
 	return map[string]any{"reaction_count": reactionCount, "comment_count": commentCount, "event_count": eventCount}, nil

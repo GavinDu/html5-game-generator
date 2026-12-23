@@ -35,10 +35,10 @@ func TestPostgresFollowAndBlockImportsResumeAfterAnInterruptedRun(t *testing.T) 
 		_ = graph.Close()
 	})
 
-	edges := []Edge{{viewer, creators[0]}, {viewer, creators[1]}, {viewer, creators[2]}}
+	edges := []Edge{{ViewerID: viewer, CreatorID: creators[0]}, {ViewerID: viewer, CreatorID: creators[1]}, {ViewerID: viewer, CreatorID: creators[2]}}
 	// PostgreSQL refuses a NUL byte in text, so the second row fails after
 	// the first was already sent inside the transaction.
-	interrupted := []Edge{edges[0], {viewer, "integration-resume-bad\x00-" + stamp}, edges[1]}
+	interrupted := []Edge{edges[0], {ViewerID: viewer, CreatorID: "integration-resume-bad\x00-" + stamp}, edges[1]}
 	if _, err := graph.ImportFollows(ctx, interrupted); err == nil {
 		t.Fatal("the interrupted follow import must fail")
 	}

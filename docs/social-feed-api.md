@@ -41,6 +41,20 @@ Social state uses a local JSON snapshot plus an append-only JSONL event file. Fo
 - `DELETE /v1/users/me/preferences` clears topic mutes and not-interested feedback so recommendations can be reset.
 - `POST /v1/games/{id}/comments` accepts an optional `Idempotency-Key` header (up to 128 characters). Reusing the same key with the same user/game/body returns the original comment; reusing it for a different request returns HTTP 409. Idempotency keys are stored in the same local social snapshot, so this is single-instance persistence, not distributed idempotency.
 
+## Activity inbox
+
+- `GET /v1/users/me/activity?limit=20&cursor=...` is the caller's private inbox, newest first: `like`, `comment` and `remix` rows on their own public games, and `follow` rows for new followers. It needs a signed-in user.
+- Each row has `id`, `kind`, `actor` (`id`, `display_name`, `avatar_url`), `created_at` and `unread`, plus `game` (the caller's game, with `game_id`, `title`, `owner_id` and `preview`), `reaction` for a like, `comment` (`id` and up to 280 characters of `body`) and `remix` (the new game). The reply also has `unread_count` and `next_cursor`.
+- `POST /v1/users/me/activity/seen` with `{"seen_through":"<created_at of the newest row shown>"}` marks that row and everything older as read and returns the new `unread_count`. The position only moves forward, and a time in the future counts as now.
+- Left out: what the caller did themselves, people blocked in either direction, deleted accounts, and games that are private, quarantined, pending or rejected. Taking back a like, follow or comment removes its row. Changing a reaction is not new activity.
+- The inbox covers the newest 500 rows, and `unread_count` is counted inside them.
+- Follows and likes made before their time was kept (file-backed servers only) have no `created_at`, sort last and are never unread.
+
+## Comment counts and remix credit on feed cards
+
+- `cards[].stats.comments` is the number of comments on the game, absent when there are none.
+- `cards[].remix_of` is `{"game_id","title","creator"}` for a post published with a `remix_parent_id`. It is absent once the original is no longer public, or when the viewer and its creator have blocked each other.
+
 ## Moderation
 
 - `GET /v1/moderation/reports` lists reports; `POST /v1/moderation/reports/{reportID}/resolve` resolves one.
