@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three new ways to play</title>
+<meta name="claude:search" content="A small arcade with three short touch games: sort bakery treats into baskets, grow a dinosaur by eating, and change lanes to grab gems. Pick one and it plays in a phone-shaped window on the page.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
+<style>
+:root { color-scheme: light; --wall: #f3c98b; --ink: #43231a; --wood: #8a4a2f; --cream: #fff3dc; --berry: #c2385a; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--wall); color: var(--ink); font: 17px/1.45 "Baloo 2", system-ui, sans-serif; font-weight: 600; }
+main { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 32px; align-items: center; max-width: 1080px; margin: auto; padding: 28px 24px; }
+h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.02; font-weight: 800; margin: 0 0 20px; text-wrap: balance; }
+.games { display: grid; gap: 14px; }
+.games button { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 16px; align-items: center; width: 100%; padding: 10px; border: 0; border-radius: 22px; background: var(--cream); color: inherit; font: inherit; text-align: start; cursor: pointer; box-shadow: 0 5px 0 #d9a565; }
+.games button[aria-pressed=true] { background: var(--berry); color: #fff; box-shadow: 0 5px 0 #8c2240; }
+.games button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
+.games img { width: 92px; height: 112px; object-fit: cover; border-radius: 14px; display: block; background: var(--wood); }
+.games b { display: block; font-size: 22px; font-weight: 800; line-height: 1.1; }
+.phone { background: var(--wood); padding: 12px; border-radius: 34px; box-shadow: 0 14px 0 #6d3823; }
+iframe { display: block; width: 100%; aspect-ratio: 390 / 844; max-height: calc(100dvh - 90px); border: 0; border-radius: 24px; background: #0b0f22; }
+@media (max-width: 800px) {
+  main { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 16px; }
+  h1 { font-size: 32px; margin-bottom: 12px; }
+  .games { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .games button { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 8px; align-content: start; border-radius: 18px; }
+  .games img { width: 100%; height: 92px; }
+  .games b { font-size: 16px; }
+  .games span span { display: none; }
+  .phone { padding: 8px; border-radius: 26px; }
+  iframe { border-radius: 19px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <h1>Three new ways to play</h1>
+    <div class="games">
+      <button id="pick-sort" aria-pressed="true"><img src="pictures/sort.jpg" alt=""><span><b>Sort it</b><span>The Tidy Bakery. Tap the basket each treat belongs in.</span></span></button>
+      <button id="pick-grow" aria-pressed="false"><img src="pictures/grow.jpg" alt=""><span><b>Eat and grow</b><span>From Egg to Giant. Drag to eat, and stay clear of the fire until you're the big one.</span></span></button>
+      <button id="pick-run" aria-pressed="false"><img src="pictures/run.jpg" alt=""><span><b>Run the lanes</b><span>Grab the Gems and Go. Tap left or right to change lanes.</span></span></button>
+    </div>
+  </section>
+  <div class="phone"><iframe id="game" title="The game" src="play.html#sort" allow="autoplay"></iframe></div>
+</main>
+<script>
+{
+  const buttons = [...document.querySelectorAll('.games button')];
+  let frame = document.getElementById('game');
+  const pick = (name) => {
+    for (const b of buttons) b.setAttribute('aria-pressed', b.id === 'pick-' + name);
+    // A new frame each time, so the game before it stops for good.
+    const next = frame.cloneNode();
+    next.src = 'play.html#' + name;
+    frame.replaceWith(next);
+    frame = next;
+    if (innerWidth <= 800) frame.scrollIntoView({ block: 'nearest' });
+  };
+  for (const b of buttons) b.addEventListener('click', () => pick(b.id.slice(5)));
+}
+</script>
+</body>
+</html>
