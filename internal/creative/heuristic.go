@@ -116,7 +116,7 @@ func (Heuristic) Specify(_ context.Context, req SpecRequest) (*model.DesignDoc, 
 	FitToWords(r, append([]string{req.Intent, strings.Join(labels, " ")}, req.Keywords...)...)
 	r.Title = heuristicTitle(r, name)
 	r.Pitch = clipText(heuristicPitch(r, name), 200)
-	r.Story = []string{openingLine(r, name), almostLine(name)}
+	r.Story = storyFor(r, name, "", "", nil)
 	r.WinText = winLine(name)
 	doc.MusicMood = musicMood(r, req.Intent, req.Keywords)
 	r.Scene = SceneFor(doc.MusicMood, append([]string{req.Intent, strings.Join(labels, " ")}, req.Keywords...)...)

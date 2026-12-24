@@ -25,7 +25,7 @@ import (
 
 // Plays are the ways to play offered to a creator, in order; the first is
 // the default. Each is a recipe mechanic.
-var Plays = []string{"dodge", "catch", "survive", "pop", "whack"}
+var Plays = []string{"dodge", "catch", "survive", "pop", "whack", "quest", "wander"}
 
 // MaxTitleRunes bounds a creator's own name for their game.
 const MaxTitleRunes = 60
@@ -76,6 +76,7 @@ var packs = []Pack{
 		Titles: map[string]string{
 			"dodge": "Rocket Through the Rocks", "catch": "Star Catcher Rocket", "survive": "Asteroid Rush",
 			"pop": "Tap the Night Sky", "whack": "Stars, Not Asteroids",
+			"quest": "Rocket's Long Way Home", "wander": "Planet Picnic",
 		},
 		Words: Words{
 			Open: "Three, two, one, lift-off! {hero} needs those {goodies}.", Dodge: "Hold on tight, {hero}! {hazards} ahead!",
@@ -89,6 +90,7 @@ var packs = []Pack{
 		Titles: map[string]string{
 			"dodge": "Turtle's Treasure Swim", "catch": "The Shell Collector", "survive": "Jellyfish Current",
 			"pop": "Tide Pool Taps", "whack": "Mind the Jellyfish",
+			"quest": "The Shell Castle", "wander": "A Swim to Remember",
 		},
 		Words: Words{
 			Open: "Splash! {hero} is off to find {goodies}.", Dodge: "Swim, {hero}! Here come the {hazards}!",
@@ -102,6 +104,7 @@ var packs = []Pack{
 		Titles: map[string]string{
 			"dodge": "Harvest Before the Rain", "catch": "Bunny's Big Harvest", "survive": "Stay Dry, Bunny",
 			"pop": "Garden Pick and Tap", "whack": "Pick the Ripe Ones",
+			"quest": "Over the Hill and Far", "wander": "The Lost Basket",
 		},
 		Words: Words{
 			Open: "Good morning! {hero} is filling a basket with {goodies}.", Dodge: "Quick, {hero}! {hazards} are on the way!",
@@ -115,6 +118,7 @@ var packs = []Pack{
 		Titles: map[string]string{
 			"dodge": "Sweets, Hold the Spice", "catch": "Hamster Snack Time", "survive": "Hot Pepper Storm",
 			"pop": "Cookie Tap Party", "whack": "Too Hot to Tap",
+			"quest": "The Candy Hill Quest", "wander": "A Sweet Little Walk",
 		},
 		Words: Words{
 			Open: "Snack time! {hero} smells {goodies}.", Dodge: "Watch your plate, {hero}! {hazards} everywhere!",
@@ -128,6 +132,7 @@ var packs = []Pack{
 		Titles: map[string]string{
 			"dodge": "Candy Under the Bats", "catch": "Little Ghost's Treats", "survive": "Night of the Bats",
 			"pop": "Tap or Treat", "whack": "Treats, Not Bats",
+			"quest": "The Bravest Little Ghost", "wander": "Moonlight Walk",
 		},
 		Words: Words{
 			Open: "The moon is up. {hero} is out for {goodies}.", Dodge: "Shh, {hero}! The {hazards} are awake!",
@@ -141,6 +146,7 @@ var packs = []Pack{
 		Titles: map[string]string{
 			"dodge": "Mittens and Icicles", "catch": "The First Snowfall", "survive": "Icicle Season",
 			"pop": "Snowflake Taps", "whack": "Careful, Icicles",
+			"quest": "Footprints in the Snow", "wander": "The Snow Cub's Walk",
 		},
 		Words: Words{
 			Open: "First snow! {hero} is collecting {goodies}.", Dodge: "Careful, {hero}! {hazards} up above!",
@@ -205,19 +211,23 @@ func (p Pack) casting(pick Pick) casting {
 // Elements is the cast for a pick, in role order: only the roles the way
 // to play uses, then the world's scenery.
 func (p Pack) Elements(pick Pick) []model.Element {
-	_, m, ok := recipe.LookupMechanic(pick.Play)
+	g, m, ok := recipe.LookupMechanic(pick.Play)
 	if !ok {
 		return nil
 	}
 	c := p.casting(pick)
 	out := []model.Element{c.hero.Element(c.hero.Name)}
 	if m.Goodies {
-		for _, g := range c.goodies {
-			out = append(out, g.Element(g.Name))
+		for _, it := range c.goodies {
+			out = append(out, it.Element(it.Name))
 		}
 	}
 	if m.Hazards {
 		out = append(out, c.hazard.Element(c.hazard.Name))
+	}
+	if g.ID == recipe.GenreAdventure {
+		// Its places bring their own scenery, and friends to meet.
+		return append(out, Journey(pick).Friends...)
 	}
 	return append(out, p.element(p.Scenery))
 }
@@ -229,6 +239,24 @@ type Pick = model.TemplatePick
 func Feel(p Pick) creative.Feel {
 	return creative.Feel{Level: p.Level, Length: p.Length, Bonus: p.Surprise, Progress: p.Progress}
 }
+
+// Journey is the part of a pick that says where an adventure goes and who
+// is met there. Whoever plays the hero is met by nobody.
+func Journey(p Pick) creative.Journey {
+	j := creative.Journey{Trail: p.Trail}
+	for _, ref := range p.Meet {
+		if c, ok := byRef[ref]; ok && ref != p.Hero {
+			j.Friends = append(j.Friends, c.Element(c.Name))
+		}
+	}
+	return j
+}
+
+// Most places and friends a pick can name.
+const (
+	MaxTrail = 5
+	MaxMeet  = 3
+)
 
 // Resolve checks a pick together with the request's genre and fills what
 // it leaves open: the way to play names its genre, a world with no way to
@@ -256,7 +284,22 @@ func Resolve(p Pick, genre string) (Pick, string, string) {
 			return p, genre, q.name + " must be one of " + strings.Join(ids, ", ")
 		}
 	}
-	for _, c := range append([][2]string{{"hero", p.Hero}, {"hazard", p.Dodge}}, pairs("goodie", p.Catch)...) {
+	for i, id := range p.Trail {
+		if _, ok := recipe.LookupPlace(id); !ok {
+			return p, genre, "trail must go through " + strings.Join(recipe.PlaceIDs, ", ")
+		}
+		if i > 0 && p.Trail[i-1] == id {
+			return p, genre, "trail goes through the same place twice in a row"
+		}
+	}
+	if len(p.Trail) > MaxTrail {
+		return p, genre, fmt.Sprintf("pick at most %d places", MaxTrail)
+	}
+	if len(p.Meet) > MaxMeet {
+		return p, genre, fmt.Sprintf("pick at most %d friends to meet", MaxMeet)
+	}
+	cast := append([][2]string{{"hero", p.Hero}, {"hazard", p.Dodge}}, pairs("goodie", p.Catch)...)
+	for _, c := range append(cast, pairs("hero", p.Meet)...) {
 		if it, ok := byRef[c[1]]; c[1] != "" && (!ok || it.Role != c[0]) {
 			return p, genre, fmt.Sprintf("there is no ready-made %s called %q", c[0], c[1])
 		}
@@ -296,6 +339,9 @@ func Resolve(p Pick, genre string) (Pick, string, string) {
 	}
 	if !creative.Suits(p.Play, p.Progress) {
 		p.Progress = ""
+	}
+	if g.ID != recipe.GenreAdventure {
+		p.Trail, p.Meet = nil, nil
 	}
 	return p, g.ID, ""
 }
@@ -366,7 +412,9 @@ func (s Specifier) Specify(_ context.Context, req creative.SpecRequest) (*model.
 	if !m.Goodies {
 		open = p.Words.Dodge
 	}
-	r.Story = []string{c.say(open), c.say(p.Words.Near)}
+	if g.ID != recipe.GenreAdventure { // whose places speak for themselves
+		r.Story = []string{c.say(open), c.say(p.Words.Near)}
+	}
 	r.WinText, r.LoseText = c.say(p.Words.Win), c.say(p.Words.Lose)
 	return doc, &model.LLMUsage{Provider: "template"}, nil
 }
@@ -400,6 +448,8 @@ func mixedTitle(play string, c casting) string {
 		return hero + " Against the " + recipe.Plural(hazard)
 	case "pop":
 		return "Tap Tap " + goodie
+	case "quest", "wander":
+		return hero + "'s Big Adventure"
 	case "whack":
 		return recipe.Plural(goodie) + ", Not " + recipe.Plural(hazard)
 	}

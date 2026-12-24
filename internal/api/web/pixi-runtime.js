@@ -28,6 +28,7 @@
 import * as PIXI from 'pixi.js';
 import { createSimulationWorkBudget, createSemanticInputQueue, createCommittedInputWitness, shouldRunSemanticTicker } from './runtime-work-budget.js';
 import { resolveHorizontalMovement } from './runtime-movement-plane.mjs';
+import { createJourney } from './runtime-places.mjs';
 import RAPIER from '@dimforge/rapier2d-compat';
 import { createSeededRandom } from './runtime-seeded-rng.mjs';
 import { createFixedStepClock } from './runtime-fixed-step-clock.mjs';
@@ -1302,7 +1303,7 @@ async function run(id) {
     'physics.bodies', 'physics.colliders', 'physics.joints',
     'physics.character_controller', 'physics.queries',
     'fx.tween', 'fx.camera', 'fx.emitters', 'audio',
-    'input.keyboard', 'input.pointer', 'input.movement_axes.v1', 'shell.v1',
+    'input.keyboard', 'input.pointer', 'input.movement_axes.v1', 'explore.places.v1', 'shell.v1',
   ]);
   const declaredCapabilities = ir.capabilities ?? [];
   if (!Array.isArray(declaredCapabilities) || declaredCapabilities.length > 32) {
@@ -1366,6 +1367,8 @@ async function run(id) {
   const worldW = scene.worldSize?.[0] ?? W;
   const worldH = scene.worldSize?.[1] ?? H;
   const toM = (px) => px / PPM;
+  // Null unless the game declares explore.places.v1.
+  const journey = createJourney(ir, scene, { w: W, h: H });
 
   // --- Pixi stage -----------------------------------------------------
   const app = new PIXI.Application();
@@ -2188,6 +2191,13 @@ async function run(id) {
         $('score').textContent = `Lead ${Math.ceil(gap)} · Stage ${Math.floor(state.elapsed / 40) + 1} · ★ ${state.score}`;
         return;
       }
+      if (journey) {
+        // A journey counts places, not things: what is left to find in
+        // this one is drawn in the game, over whoever asked for it.
+        const lives = exp.failure?.mode === 'health' ? `  ♥ ${state.health}` : '';
+        $('score').textContent = `Place ${journey.place.step}/${journey.steps}  ★ ${state.score}${lives}`;
+        return;
+      }
       const target = exp.objective?.target;
       const progressVariable = exp.objective?.progressVariable;
       const progress = objectiveProgress();
@@ -2491,6 +2501,15 @@ async function run(id) {
         case 'camera_follow':
           if (ent) state.follow = ent;
           break;
+        case 'enter_place': {
+          const at = playerEnt && journey?.enter(action.value, playerEnt, state.elapsed);
+          if (!at) { warnOnce('place-' + action.value, 'RULE', `enter_place: place '${action.value}' missing — skipped`); break; }
+          playerEnt.x = playerTarget.x = at.x;
+          playerEnt.y = playerTarget.y = at.y;
+          recordEvent('place', journey.place.id);
+          updateHUD();
+          break;
+        }
         default:
           warnOnce('action-' + action.type, 'RULE', `unknown action '${action.type}' skipped`);
       }
@@ -2685,6 +2704,9 @@ async function run(id) {
     } else if (ir.experience?.controls?.scheme === 'tap') {
       playerTarget.x = x;
       if (!dragXOnly) playerTarget.y = y;
+    } else if (journey && playerEnt && !journey.travelling(state.elapsed)) {
+      // A tap that ends before the next step still sends the hero there.
+      Object.assign(playerTarget, journey.toWorld({ x, y }, playerEnt));
     }
   }
   app.canvas.addEventListener('pointerdown', (ev) => {
@@ -3203,7 +3225,11 @@ async function run(id) {
       if (!laneTap && keysDown.has('move_right')) playerTarget.x += speed * dt;
       if (!dragXOnly && keysDown.has('move_up')) playerTarget.y -= speed * dt;
       if (!dragXOnly && keysDown.has('move_down')) playerTarget.y += speed * dt;
-      if (pointer.down && !laneTap) {
+      if (journey) {
+        if (journey.travelling(state.elapsed)) { playerTarget.x = playerEnt.x; playerTarget.y = playerEnt.y; }
+        else if (pointer.down) Object.assign(playerTarget, journey.toWorld(pointer, playerEnt));
+        Object.assign(playerTarget, journey.hold(playerTarget, playerEnt));
+      } else if (pointer.down && !laneTap) {
         playerTarget.x = pointer.x;
         if (!dragXOnly) playerTarget.y = pointer.y;
       }
@@ -3223,7 +3249,7 @@ async function run(id) {
         const vy = clamp((playerTarget.y - playerEnt.y) * 8, -650, 650);
         playerEnt.body.setLinvel({ x: toM(vx), y: toM(vy) }, true);
       } else {
-        let nx = playerTarget.x, ny = playerTarget.y;
+        let { x: nx, y: ny } = journey ? journey.walk(playerEnt, playerTarget, dt) : playerTarget;
         if (playerEnt.controller && !laneTap) {
           playerEnt.controller.computeColliderMovement(playerEnt.collider,
             { x: toM(nx - playerEnt.x), y: toM(ny - playerEnt.y) });
@@ -3240,6 +3266,9 @@ async function run(id) {
       if (ent.destroyed) continue;
       const b = ent.def.behavior;
       if (ent.bodyKind === 'dynamic') {
+        // In a journey a dynamic body moves by its behavior too, so what it
+        // meets reaches the rules (two kinematic bodies report no contact).
+        if (journey && b) applyBehaviorVelocity(ent, b);
         const sway = ent.def.properties?.sway;
         if (sway) {
           const v = ent.body.linvel();
@@ -3324,7 +3353,10 @@ async function run(id) {
     state.shake *= Math.pow(0.002, dt);
     if (state.shake < 0.05) state.shake = 0;
     let camX = 0, camY = 0;
-    if (state.follow && !state.follow.destroyed) {
+    if (journey && playerEnt) {
+      ({ x: camX, y: camY } = journey.camera(playerEnt, state.elapsed));
+      fxLayer.position.set(-camX, -camY); // particles stay where they burst
+    } else if (state.follow && !state.follow.destroyed) {
       camX = clamp(state.follow.x - W / 2, 0, Math.max(0, worldW - W));
       camY = clamp(state.follow.y - H / 2, 0, Math.max(0, worldH - H));
     }
@@ -3348,8 +3380,9 @@ async function run(id) {
       ent.view.position.set(ent.x + ent.offX, ent.y + ent.offY);
       const pulse = ent.def.behavior?.type === 'pulse'
         ? 1 + 0.1 * Math.sin(state.elapsed * (ent.def.behavior.speed ?? 2)) : 1;
+      const facing = journey && ent === playerEnt ? journey.facing : 1;
       ent.view.scale.set(
-        ent.baseScaleX * (ent.scaleFx ?? 1) * pulse,
+        ent.baseScaleX * (ent.scaleFx ?? 1) * pulse * facing,
         ent.baseScaleY * (ent.scaleFy ?? 1) * pulse);
       if (ent.tweenAlpha !== undefined) ent.view.alpha = ent.tweenAlpha;
       if (ent.tweenRot !== undefined && ent.bodyKind !== 'dynamic' && ent.bodyKind !== 'kinematic_velocity') {
@@ -3507,6 +3540,9 @@ async function run(id) {
       snapshot: () => ({
         t: state.elapsed, score: state.score, health: state.health,
         objectiveProgress: objectiveProgress(), variables: { ...state.variables },
+        place: journey ? { id: journey.place.id, step: journey.place.step, steps: journey.steps,
+          travelling: journey.travelling(state.elapsed),
+          camera: { x: -worldLayer.position.x, y: -worldLayer.position.y } } : null,
         ended: state.ended, won: state.won, failed: state.failed, frames: totalFrames,
         simStep: play.simStep, capturePaused,
         // Only an explicitly opted-in read-only probe gets actual Pixi

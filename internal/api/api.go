@@ -55,6 +55,9 @@ var runtimeReplayPackageGuardJS string
 //go:embed web/runtime-movement-plane.mjs
 var runtimeMovementPlaneJS string
 
+//go:embed web/runtime-places.mjs
+var runtimePlacesJS string
+
 //go:embed web/runtime-rule-predicates.mjs
 var runtimeRulePredicatesJS string
 
@@ -197,6 +200,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /web/runtime-semantic-state-reducer.mjs", s.handleRuntimeSemanticStateReducer)
 	mux.HandleFunc("GET /web/runtime-replay-package-guard.mjs", s.handleRuntimeReplayPackageGuard)
 	mux.HandleFunc("GET /web/runtime-movement-plane.mjs", s.handleRuntimeMovementPlane)
+	mux.HandleFunc("GET /web/runtime-places.mjs", s.handleRuntimePlaces)
 	mux.HandleFunc("GET /web/runtime-rule-predicates.mjs", s.handleRuntimeRulePredicates)
 	mux.HandleFunc("GET /web/runtime-semantic-fingerprint.mjs", s.handleRuntimeSemanticFingerprint)
 	mux.HandleFunc("GET /web/runtime-result-provenance.mjs", s.handleRuntimeResultProvenance)
@@ -493,6 +497,15 @@ func (s *Server) handleRuntimeMovementPlane(w http.ResponseWriter, r *http.Reque
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write([]byte(runtimeMovementPlaneJS))
+}
+
+// GET /web/runtime-places.mjs — bundled journey semantics for games that
+// declare explore.places.v1, never supplied by game content.
+func (s *Server) handleRuntimePlaces(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte(runtimePlacesJS))
 }
 
 // GET /web/runtime-rule-predicates.mjs — trusted pure fixed-step IR predicates.

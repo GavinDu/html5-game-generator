@@ -30,6 +30,7 @@ import { selectFirstRewardMeasurement } from './reward-timing.mjs';
 import { resolvePlayBudgetSeconds } from './play-budget.mjs';
 import { preferredViewport } from './game-orientation.mjs';
 import { outcomeCoverage, observedVictory } from './outcome-coverage.mjs';
+import { journeyTarget } from './journey-policy.mjs';
 import { recordAfterDispatch, recordAfterGesture } from './input-dispatch-evidence.mjs';
 
 function arg(name, dflt) {
@@ -109,6 +110,19 @@ async function tapperTargetPoint(pg) {
       id: pickup.id,
     };
   }).catch(() => null);
+}
+
+// For journey games (explore.places.v1): where on the screen the next thing
+// to reach is, as page coordinates.
+async function journeyPoint(pg) {
+  return pg.evaluate(`(() => {
+    const snap = window.__dqTest?.snapshot?.();
+    const canvas = document.querySelector('#stage canvas');
+    const next = canvas && (${journeyTarget})(snap);
+    if (!next) return null;
+    const rect = canvas.getBoundingClientRect();
+    return { id: next.id, place: snap.place.id, step: snap.place.step, x: rect.left + (next.x / snap.world.w) * rect.width, y: rect.top + (next.y / snap.world.h) * rect.height };
+  })()`).catch(() => null);
 }
 
 // Taps one point the way a finger would, falling back to a mouse click and
@@ -340,10 +354,29 @@ async function playGame(browser, gameId) {
   // A tapper (tap genre) scores by tapping the pickups themselves.
   const isTapper = probe?.shell?.archetype === 'tapper' ||
     probe?.shell?.controlsScheme === 'tap_target';
+  // An explorer is led from place to place with a held finger.
+  const isExplorer = probe?.shell?.archetype === 'explorer';
+  let led = '';
+  let seenPlace = '';
   const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
   let ki = 0;
   while (Date.now() < playDeadline) {
-    if (isTapper) {
+    if (isExplorer) {
+      const target = await journeyPoint(page);
+      if (target) {
+        await recordAfterGesture([
+          () => page.mouse.move(target.x, target.y),
+          () => (led ? true : page.mouse.down()),
+        ], () => { if (target.id !== led) recordInput('mouse_drag', { x: target.x, y: target.y }); });
+        led = target.id;
+        if (shotsDir && target.place !== seenPlace) {
+          mkdirSync(shotsDir, { recursive: true });
+          await page.screenshot({ path: `${shotsDir}/${gameId}.place-${target.step}.png` }).catch(() => {});
+        }
+        seenPlace = target.place;
+      }
+      await sleep(80);
+    } else if (isTapper) {
       const target = await tapperTargetPoint(page);
       if (target) await tapAt(page, target, gameId, recordInput);
       else await sleep(120);
@@ -472,7 +505,7 @@ async function playGame(browser, gameId) {
           }
         }
       }
-    } else if (ki % 4 === 0) {
+    } else if (!isExplorer && ki % 4 === 0) {
       await recordAfterGesture([
         () => page.mouse.move(210, 450),
         () => page.mouse.down(),
@@ -521,6 +554,7 @@ async function playGame(browser, gameId) {
       break;
     }
   }
+  if (led) await page.mouse.up().catch(() => {});
   if (shotsDir) {
     mkdirSync(shotsDir, { recursive: true });
     await page.screenshot({ path: `${shotsDir}/${gameId}.mid.png` }).catch(() => {});

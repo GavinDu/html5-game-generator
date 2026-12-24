@@ -19,7 +19,7 @@ func pngSize(t *testing.T, name string, data []byte, w, h, limit int) image.Imag
 // Every place is painted in every look, never as a flat fill, and the
 // same way twice; anything else is refused.
 func TestEverySceneIsPaintedInEveryLook(t *testing.T) {
-	for _, scene := range Scenes {
+	for _, scene := range append(append([]string(nil), Scenes...), Places...) {
 		t.Run(scene, func(t *testing.T) {
 			t.Parallel()
 			seen := map[string]bool{}
@@ -56,7 +56,7 @@ func TestEverySceneIsPaintedInEveryLook(t *testing.T) {
 			}
 		})
 	}
-	for _, bad := range [][2]string{{"castle", "drawn"}, {"", ""}, {"space", "oil"}} {
+	for _, bad := range [][2]string{{"volcano", "drawn"}, {"", ""}, {"space", "oil"}} {
 		if _, ok := BackdropPNG(bad[0], bad[1]); ok {
 			t.Errorf("%v should not be painted", bad)
 		}

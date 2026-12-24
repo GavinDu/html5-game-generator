@@ -1,0 +1,14 @@
+{
+  "recipe": "1",
+  "title": "The Lost Picnic",
+  "genre": "adventure",
+  "hero": {"name": "bunny"},
+  "goodies": [{"name": "berry"}],
+  "goal": 6,
+  "scene": "garden",
+  "trail": [
+    {"scene": "meadow", "keeper": {"name": "hedgehog", "sprite": "el_1"}},
+    {"scene": "sweets"}
+  ],
+  "story": ["The picnic basket is empty!", "The bears know something."]
+}

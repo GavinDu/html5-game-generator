@@ -93,6 +93,12 @@ var templateGames = []input{
 	{Name: "guided-tricky-golden", Pick: templates.Pick{Pack: "spooky", Play: "catch", Hero: "more/robot", Level: "tricky", Length: "quick", Surprise: "golden"}},
 	{Name: "guided-tricky-tap", Pick: templates.Pick{Pack: "garden", Play: "whack", Catch: []string{"more/flower"}, Dodge: "more/bee", Level: "tricky", Surprise: "golden"}, Style: "sticker"},
 	{Name: "guided-easy-survive", Pick: templates.Pick{Pack: "space", Play: "survive", Hero: "more/unicorn", Level: "easy", Length: "quick", Surprise: "heart"}},
+	// Adventures: a journey of picked places with friends to meet, and the
+	// default one where nothing can be lost.
+	{Name: "adventure-shell-castle", Pick: templates.Pick{Pack: "ocean", Play: "quest", Hero: "more/explorer", Catch: []string{"more/pearl", "ocean/shell"},
+		Dodge: "more/crab", Level: "easy", Trail: []string{"ship", "reef", "kelp", "grotto", "castle"}, Title: "The Way to Shell Castle"}},
+	{Name: "adventure-spooky-walk", Pick: templates.Pick{Pack: "spooky", Play: "wander", Length: "quick", Meet: []string{"more/robot"}}, Style: "sticker"},
+	{Name: "idea-dragon-adventure", Idea: "a dragon on a snowy adventure finds stars but never bats"},
 	{Name: "idea-dog-picked-dodge", Idea: "my dog", Pick: templates.Pick{Play: "dodge"}},
 	{Name: "idea-cat-picked-pop", Idea: "A cat who catches fish and dodges crabs", Pick: templates.Pick{Play: "pop"}},
 }
@@ -151,9 +157,9 @@ type result struct {
 	Input       string  `json:"input"`
 	GameID      string  `json:"game_id,omitempty"`
 	Pass        bool    `json:"pass"`
-	Genre       string  `json:"genre,omitempty"`    // falling | tap
+	Genre       string  `json:"genre,omitempty"`    // falling | tap | adventure
 	Style       string  `json:"style,omitempty"`    // drawn | sticker | pixel | neon
-	Mechanic    string  `json:"mechanic,omitempty"` // catch | dodge | survive | pop | whack
+	Mechanic    string  `json:"mechanic,omitempty"` // catch | dodge | survive | pop | whack | quest | wander
 	Title       string  `json:"title,omitempty"`
 	Elements    int     `json:"elements"`
 	FromDrawing int     `json:"sprites_from_drawing"`

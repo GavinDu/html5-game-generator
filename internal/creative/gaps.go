@@ -26,7 +26,7 @@ type GapFiller interface {
 type GapThing struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
-	Role string `json:"role"` // hero, goodie, hazard or scenery
+	Role string `json:"role"` // hero, goodie, hazard, friend or scenery
 	// Open says the name is a guess and may be replaced.
 	Open bool `json:"open"`
 	// Picture is the 1-based picture the thing was cut from, 0 for none.
@@ -78,7 +78,8 @@ func FindGaps(doc *model.DesignDoc, req SpecRequest, pictures func(ref string) [
 	r := doc.Recipe
 	out := GapRequest{Idea: strings.TrimSpace(req.Intent), Title: r.Title, Scene: r.Scene, Mood: doc.MusicMood,
 		TitleOpen: req.Title == "" && (doc.Gist == nil || doc.Gist.Title == ""),
-		SceneOpen: req.Scene == "", MoodOpen: doc.Gist == nil || doc.Gist.MoodFrom != "creator",
+		// An adventure's scene is where it starts, which is play.
+		SceneOpen: req.Scene == "" && r.Genre != recipe.GenreAdventure, MoodOpen: doc.Gist == nil || doc.Gist.MoodFrom != "creator",
 	}
 	if _, m, ok := recipe.LookupMechanic(r.Mechanic()); ok {
 		out.Play = m.Play
@@ -122,6 +123,9 @@ func FindGaps(doc *model.DesignDoc, req SpecRequest, pictures func(ref string) [
 	}
 	for _, a := range r.Hazards {
 		add(a, "hazard")
+	}
+	for _, a := range r.Keepers() {
+		add(*a, "friend")
 	}
 	for _, a := range SceneryFor(doc) {
 		add(a, "scenery")
@@ -202,18 +206,7 @@ func ApplyGapFill(doc *model.DesignDoc, req GapRequest, f *GapFill) *model.Desig
 	if s := line(f.Pitch, 200); s != "" {
 		r.Pitch = s
 	}
-	opening, almost := line(f.Opening, recipe.MaxStoryLine), line(f.Almost, recipe.MaxStoryLine)
-	if opening == "" {
-		opening = openingLine(r, hero)
-	}
-	if req.StoryOpen {
-		if almost == "" {
-			almost = almostLine(hero)
-		}
-		r.Story = []string{opening, almost}
-	} else {
-		r.Story = withBeats(append([]string{opening}, req.Beats...), req.Beats)
-	}
+	r.Story = storyFor(r, hero, line(f.Opening, recipe.MaxStoryLine), line(f.Almost, recipe.MaxStoryLine), req.Beats)
 	if s := line(f.WinText, 60); s != "" {
 		r.WinText = s
 	} else if renamed {
@@ -238,6 +231,31 @@ func validBox(b [4]float64) bool {
 		}
 	}
 	return b[2]-b[0] >= 0.02 && b[3]-b[1] >= 0.02
+}
+
+// storyFor is the story of a game: its opening, then the creator's beats,
+// or without any the line near the end. A line left empty gets the rules'
+// own words, except on an adventure, where every place has words of its own.
+func storyFor(r *recipe.Recipe, hero, opening, almost string, beats []string) []string {
+	if r.Genre != recipe.GenreAdventure {
+		if opening == "" {
+			opening = openingLine(r, hero)
+		}
+		if almost == "" {
+			almost = almostLine(hero)
+		}
+	}
+	var story []string
+	if opening != "" {
+		story = append(story, opening)
+	}
+	if len(beats) > 0 {
+		return withBeats(append(story, beats...), beats)
+	}
+	if almost != "" && opening != "" {
+		story = append(story, almost)
+	}
+	return story
 }
 
 func almostLine(hero string) string { return "Almost there, " + hero + "!" }

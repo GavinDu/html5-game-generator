@@ -44,6 +44,8 @@
           "audio",
           "input.keyboard",
           "input.pointer",
+          "input.movement_axes.v1",
+          "explore.places.v1",
           "shell.v1"
         ]
       }
@@ -2039,6 +2041,62 @@
                 }
               }
             }
+          },
+          "places": {
+            "type": "array",
+            "maxItems": 16,
+            "description": "The places of a journey (explore.places.v1). The first is where play starts.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "step",
+                "bounds",
+                "entry"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$"
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 60
+                },
+                "step": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 16
+                },
+                "bounds": {
+                  "type": "array",
+                  "minItems": 4,
+                  "maxItems": 4,
+                  "items": {
+                    "type": "number"
+                  },
+                  "description": "x, y, width, height the camera may show"
+                },
+                "area": {
+                  "type": "array",
+                  "minItems": 4,
+                  "maxItems": 4,
+                  "items": {
+                    "type": "number"
+                  },
+                  "description": "where the hero may go; absent, all of bounds"
+                },
+                "entry": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -2206,7 +2264,8 @@
                     "emit_particles",
                     "camera_shake",
                     "camera_follow",
-                    "add_variable"
+                    "add_variable",
+                    "enter_place"
                   ]
                 },
                 "target": {
@@ -2281,7 +2340,8 @@
             "tapper",
             "runner",
             "physics",
-            "puzzle"
+            "puzzle",
+            "explorer"
           ]
         },
         "controls": {
@@ -2303,6 +2363,17 @@
             "hint": {
               "type": "string",
               "maxLength": 80
+            },
+            "movementAxes": {
+              "enum": [
+                "x",
+                "xy"
+              ]
+            },
+            "moveSpeed": {
+              "type": "number",
+              "minimum": 60,
+              "maximum": 1000
             }
           }
         },

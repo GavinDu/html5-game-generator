@@ -1,5 +1,7 @@
 package recipe
 
+import "doodlequest/internal/gameir"
+
 // Genres and styles are two independent layers of a recipe.
 //
 // A genre is how a game is played: what the player manipulates, which
@@ -64,6 +66,11 @@ type genrePlay struct {
 	hero      string
 	goodieArt []string
 	bindings  []bindingSpec
+	// world, places and ground are set by a genre whose world is bigger
+	// than the screen: its size, its places and the color around it.
+	world  []float64
+	places []gameir.Place
+	ground string
 }
 
 type bindingSpec struct{ action, input string }
@@ -126,7 +133,32 @@ var genreList = []Genre{
 		},
 		compile: compileTap,
 	},
+	{
+		ID:          GenreAdventure,
+		Name:        "Adventure",
+		Summary:     "The hero travels from place to place, finds what someone there needs, and picks the way on.",
+		Controls:    []string{"drag"},
+		Styles:      []string{"drawn", "sticker", "neon", "pixel"},
+		needsGoodie: true,
+		Mechanics: []GenreMechanic{
+			{ID: "quest", Roles: "goodies and hazards", Play: "lead the hero from place to place, find what each friend needs and mind the hazards; each hit costs a life",
+				Name: "Adventure", Blurb: "Explore places, help friends and find the way.", Goodies: true, Hazards: true},
+			{ID: "wander", Roles: "goodies only", Play: "lead the hero from place to place and find what each friend needs; no way to lose",
+				Name: "Gentle adventure", Blurb: "Explore at your own pace. You can't lose.", Goodies: true},
+		},
+		mechanic: func(r *Recipe) string {
+			if len(r.Hazards) > 0 {
+				return "quest"
+			}
+			return "wander"
+		},
+		compile: compileAdventure,
+	},
 }
+
+// NeedsGoodie reports whether the genre has no game without something to
+// catch, tap or find.
+func (g Genre) NeedsGoodie() bool { return g.needsGoodie }
 
 // LookupMechanic returns the mechanic with this ID and the genre it belongs
 // to. Mechanic IDs are unique across genres, so naming one says both.

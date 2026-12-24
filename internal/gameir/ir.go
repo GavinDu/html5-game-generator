@@ -86,6 +86,9 @@ type Scene struct {
 	Templates         []Entity          `json:"templates,omitempty"`
 	Joints            []Joint           `json:"joints,omitempty"`
 	Emitters          []ParticleEmitter `json:"emitters,omitempty"`
+	// Places divides one world into the places of a journey
+	// (explore.places.v1, see places.go). The first is where play starts.
+	Places []Place `json:"places,omitempty"`
 }
 
 // Layer is a parallax plane rendered behind (zIndex < 0) or above the
@@ -366,11 +369,11 @@ var (
 	// were declarable but dead (two shipped artifacts declared them).
 	inputKinds  = enum("tap", "drag", "keyboard")
 	eventKinds  = enum("game_start", "input", "collision", "collected", "timer_elapsed", "score_reached", "health_changed", "scene_entered", "contact_started", "contact_stopped", "contact_force", "entity_destroyed", "variable_changed", "region_entered", "region_exited", "animation_complete")
-	actionKinds = enum("add_score", "add_variable", "set_variable", "move_entity", "destroy_entity", "spawn_entity", "play_sound", "show_text", "change_scene", "set_health", "end_game", "change_health", "apply_impulse", "set_velocity", "set_angular_velocity", "add_force", "set_gravity", "teleport_entity", "set_alpha", "set_tint", "set_visible", "set_asset", "emit_particles", "camera_shake", "camera_follow")
+	actionKinds = enum("add_score", "add_variable", "set_variable", "move_entity", "destroy_entity", "spawn_entity", "play_sound", "show_text", "change_scene", "set_health", "end_game", "change_health", "apply_impulse", "set_velocity", "set_angular_velocity", "add_force", "set_gravity", "teleport_entity", "set_alpha", "set_tint", "set_visible", "set_asset", "emit_particles", "camera_shake", "camera_follow", "enter_place")
 	operators   = enum("eq", "neq", "gt", "gte", "lt", "lte")
 
 	behaviorKinds     = enum("fall", "chase", "patrol", "oscillate", "spin", "pulse", "drift", "orbit", "follow")
-	capabilityKinds   = enum("render.sprite", "render.animation", "render.shape", "render.text", "render.filters", "render.particles", "render.parallax", "physics.bodies", "physics.colliders", "physics.joints", "physics.character_controller", "physics.queries", "fx.tween", "fx.camera", "fx.emitters", "audio", "input.keyboard", "input.pointer", "input.movement_axes.v1", "shell.v1")
+	capabilityKinds   = enum("render.sprite", "render.animation", "render.shape", "render.text", "render.filters", "render.particles", "render.parallax", "physics.bodies", "physics.colliders", "physics.joints", "physics.character_controller", "physics.queries", "fx.tween", "fx.camera", "fx.emitters", "audio", "input.keyboard", "input.pointer", "input.movement_axes.v1", "explore.places.v1", "shell.v1")
 	blendModes        = enum("normal", "add", "multiply", "screen", "overlay", "darken", "lighten", "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "hue", "saturation", "color", "luminosity", "none", "subtract", "erase", "linear-burn", "linear-dodge", "vivid-light", "linear-light", "pin-light", "hard-mix")
 	physicsBodyKinds  = enum("dynamic", "fixed", "kinematic_position", "kinematic_velocity")
 	physicsShapeKinds = enum("cuboid", "ball", "capsule", "convex", "segment")
@@ -777,7 +780,7 @@ func Validate(d *Document) error {
 	if err := validateExperience(d); err != nil {
 		return err
 	}
-	return nil
+	return validatePlaces(d)
 }
 
 // validateEntity checks one entity (scene entity or spawn template)

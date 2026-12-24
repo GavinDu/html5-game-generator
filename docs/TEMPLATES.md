@@ -32,7 +32,7 @@ unchanged.
 
 | Field | Meaning |
 |---|---|
-| `play` | `dodge`, `catch`, `survive`, `pop` or `whack`. With a pack and no play, the first one the genre has. |
+| `play` | `dodge`, `catch`, `survive`, `pop`, `whack`, `quest` or `wander`. With a pack and no play, the first one the genre has. |
 | `pack` | a ready-made world. Alone, it is the whole cast. With an idea, pictures or a kit, it only fills roles they leave empty. |
 | `hero`, `dodge` | a piece of ready-made art as `<folder>/<item>`, such as `more/robot`, in place of the world's own |
 | `catch` | one to three pieces of art to collect; the first gives the most lines their words |
@@ -40,6 +40,8 @@ unchanged.
 | `length` | `quick`, `regular` or `long` |
 | `surprise` | `golden`, `heart` or `none` |
 | `progress` | `rainbow` or `path` |
+| `trail` | up to five places an adventure goes through, in order: `ship`, `reef`, `kelp`, `grotto`, `castle`, `moon`, `meadow`, `sweets`, `hollow`, `snowfield` |
+| `meet` | up to three pieces of character art met on an adventure |
 | `title` | the creator's own name, up to 60 characters. A kit's own title wins. |
 
 Refusals are 400: `invalid_template` (an answer that does not exist, a play that
@@ -65,9 +67,11 @@ ready-made art in place of a picture.
 
 ## The art
 
-All fifty-five drawings are original, made for this project, and show no
-known character or brand: five for each world, and twenty-five more in
-`more/` that go with any of them. Each is an SVG in `internal/templates/art/<pack>/`;
+All seventy-three drawings are original, made for this project, and show no
+known character or brand: five for each world, and forty-three more in
+`more/`: twenty-five characters and things that go with any world, and
+eighteen drawn for adventures, twelve of them furniture (a ship's wheel, a
+treasure chest, the ways on) that no question offers. Each is an SVG in `internal/templates/art/<pack>/`;
 `tools/template-art/render.py` renders the PNG games use and its neon
 version. Sticker and pixel are drawn from the PNG by `internal/restyle`, on
 the server, never by a paid image model.

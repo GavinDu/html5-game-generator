@@ -80,6 +80,7 @@ func (r *Runner) design(specifier creative.Specifier, gameID string, req creativ
 			doc.Recipe.Scene = req.Scene
 		}
 	}
+	creative.PinJourney(doc, req.Journey, req.Feel.Length)
 	filled := doc
 	if !readyMade {
 		filled = r.fillGaps(gameID, doc, req, record)
@@ -166,6 +167,9 @@ func dressCast(doc *model.DesignDoc) {
 	}
 	for i := range doc.Recipe.Hazards {
 		dress(&doc.Recipe.Hazards[i])
+	}
+	for _, k := range doc.Recipe.Keepers() {
+		dress(k)
 	}
 	doc.Elements = els
 }
@@ -269,6 +273,15 @@ func (r *Runner) renderProceduralSprite(gameID string, ref spriteRef, style stri
 	// characters: bands keep their colors, and a scene is painted in every
 	// style already.
 	switch ref.Procedure {
+	case "stock":
+		// Ready-made art by name; a place that asks for something nobody
+		// drew yet still gets a character.
+		if art, ok := templates.ArtFor(ref.Alt); ok {
+			if data, ok := templates.Sprite(art.Dir, art.ID, style); ok {
+				out.put(ref.URI, data, "image/png")
+				return
+			}
+		}
 	case "band":
 		out.put(ref.URI, media.RainbowBandPNG(ref.Band), "image/png")
 		return

@@ -14,6 +14,11 @@ import (
 // Scenes are the places a game can happen in. "sky" suits anything.
 var Scenes = []string{"space", "ocean", "garden", "snack", "spooky", "snow", "sky"}
 
+// Places are the grounds an adventure goes through (recipe.PlaceKind). They
+// are painted to be walked or swum across: the open middle is most of the
+// screen, and what makes the place itself stands at the top and the sides.
+var Places = []string{"ship", "reef", "kelp", "grotto", "castle", "moon", "meadow", "sweets", "hollow", "snowfield"}
+
 const (
 	sceneW, sceneH = 390.0, 844.0
 	sceneScale     = 2.0 // sharp on a phone, 780x1688
@@ -24,6 +29,8 @@ const (
 var sceneBase = map[string]string{
 	"space": "#1f2a63", "ocean": "#0f5e8c", "garden": "#8fd3c0", "snack": "#b98be0",
 	"spooky": "#2c1f52", "snow": "#7db7e2", "sky": "#6db8ea",
+	"ship": "#5aaee6", "reef": "#1787b8", "kelp": "#13807f", "grotto": "#2a2f74", "castle": "#2b7cc0",
+	"moon": "#1f2a63", "meadow": "#8fd3a0", "sweets": "#d79be0", "hollow": "#33215f", "snowfield": "#a9d2ee",
 }
 
 // styleBase is the background color a look brings to every scene.
@@ -69,12 +76,15 @@ var backdrops sync.Map // "scene/style" -> []byte
 
 // BackdropPNG paints a scene in a style ("" and "drawn" are the scene as
 // painted). ok is false for a scene or style that does not exist. Only
-// Scenes times styles exist, so the cache is bounded.
+// Scenes and Places times styles exist, so the cache is bounded.
 func BackdropPNG(scene, style string) ([]byte, bool) {
 	if style == "" {
 		style = "drawn"
 	}
 	paint, ok := scenePainters[scene]
+	if !ok {
+		paint, ok = placePainters[scene]
+	}
 	if !ok || (style != "drawn" && styleBase[style] == "") {
 		return nil, false
 	}

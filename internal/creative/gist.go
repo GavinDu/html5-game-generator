@@ -250,6 +250,9 @@ func SceneryFor(doc *model.DesignDoc) []recipe.Actor {
 	for _, a := range r.Hazards {
 		used[a.Sprite] = true
 	}
+	for _, a := range r.Keepers() {
+		used[a.Sprite] = true
+	}
 	var out []recipe.Actor
 	for _, e := range doc.Elements {
 		if len(out) == recipe.MaxScenery {
@@ -264,8 +267,15 @@ func SceneryFor(doc *model.DesignDoc) []recipe.Actor {
 	return out
 }
 
+// needsGoodie reports whether a recipe's genre has no game without
+// something to catch.
+func needsGoodie(r *recipe.Recipe) bool {
+	g, _ := recipe.LookupGenre(r.Genre)
+	return g.NeedsGoodie()
+}
+
 // roleOf reports the role a sprite plays in a design: hero, goodie,
-// hazard, scenery (shown still because it has no role), or "" when the
+// hazard, friend (met on an adventure), scenery (shown still because it has no role), or "" when the
 // game does not show it at all. It also returns the actor that plays it.
 func roleOf(doc *model.DesignDoc, sprite string) (string, *recipe.Actor) {
 	r := doc.Recipe
@@ -280,6 +290,11 @@ func roleOf(doc *model.DesignDoc, sprite string) (string, *recipe.Actor) {
 	for i := range r.Hazards {
 		if r.Hazards[i].Sprite == sprite {
 			return "hazard", &r.Hazards[i]
+		}
+	}
+	for _, a := range r.Keepers() {
+		if a.Sprite == sprite {
+			return "friend", a
 		}
 	}
 	for _, s := range SceneryFor(doc) {
@@ -811,7 +826,7 @@ func specifyContent(req SpecRequest) *model.DesignDoc {
 			r.Goodies = append(r.Goodies, recipe.Actor{Name: s.Name, Sprite: s.ElementID, Points: 1})
 		}
 	}
-	if len(r.Goodies) == 0 && (len(r.Hazards) == 0 || r.Genre == "tap") {
+	if len(r.Goodies) == 0 && (len(r.Hazards) == 0 || needsGoodie(r)) {
 		r.Goodies = []recipe.Actor{{Name: "star", Points: 1}}
 	}
 	if len(r.Hazards) > 0 {
@@ -829,10 +844,7 @@ func specifyContent(req SpecRequest) *model.DesignDoc {
 		r.Title = heuristicTitle(r, called(heroName))
 	}
 	r.Pitch = clipText(heuristicPitch(r, called(heroName)), 200)
-	r.Story = withBeats(append([]string{openingLine(r, called(heroName))}, g.Story...), g.Story)
-	if len(g.Story) == 0 {
-		r.Story = append(r.Story, almostLine(called(heroName)))
-	}
+	r.Story = storyFor(r, called(heroName), "", "", g.Story)
 	r.WinText = winLine(called(heroName))
 	mood := g.Mood
 	if mood == "" {
@@ -863,6 +875,8 @@ func openingLine(r *recipe.Recipe, hero string) string {
 		line = fmt.Sprintf("Help %s tap the %s, but never the %s!", hero, goods, bads)
 	case "pop":
 		line = fmt.Sprintf("Help %s tap the %s!", hero, goods)
+	case "quest", "wander":
+		line = fmt.Sprintf("Help %s find %s and everyone who needs them!", hero, goods)
 	default:
 		line = fmt.Sprintf("Help %s catch the %s!", hero, goods)
 	}
@@ -888,6 +902,8 @@ func heuristicTitle(r *recipe.Recipe, name string) string {
 			return "Tap the Good Ones"
 		case "pop":
 			return "Tap Party"
+		case "quest", "wander":
+			return "The Big Adventure"
 		}
 		return "The Big Catch"
 	}
@@ -900,6 +916,8 @@ func heuristicTitle(r *recipe.Recipe, name string) string {
 		title = name + "'s Tap Party"
 	case len(r.Hazards) > 0 && r.Progress == "path":
 		title = name + " Gets Away"
+	case r.Genre == recipe.GenreAdventure:
+		title = name + "'s Big Adventure"
 	case len(r.Hazards) > 0:
 		title = fmt.Sprintf("%s Dodges the %s", name, bads)
 	default:
@@ -928,6 +946,8 @@ func pitchLine(r *recipe.Recipe, name string) string {
 	}
 	tap := r.Genre == "tap"
 	switch {
+	case r.Genre == recipe.GenreAdventure:
+		return fmt.Sprintf("%s explores, finds %s and helps friends on the way.", name, recipe.Plural(collectible))
 	case len(r.Hazards) > 0 && len(r.Goodies) == 0:
 		return fmt.Sprintf("%s dodges the %s until they pass.", name, r.Hazards[0].Name)
 	case len(r.Hazards) > 0 && tap:

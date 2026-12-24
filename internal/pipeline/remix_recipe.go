@@ -73,10 +73,13 @@ func RemixRecipe(parent *recipe.Recipe, parentTitle, genre, style string, ch *mo
 		// defaults describe the new one.
 		r.Hint = ""
 		r.Pitch = ""
-		if r.Genre == "tap" {
-			// The tap genre has no progress picture.
+		if r.Genre != recipe.DefaultGenre {
+			// Only falling games have a progress picture.
 			r.Progress = ""
 		}
+		// A journey is only for an adventure, and starts where its scene does.
+		r.Trail = nil
+		r.FillTrail()
 	}
 	return r
 }
@@ -147,8 +150,8 @@ func (r *Runner) renderRemixArt(gameID string, parent *model.Game, doc *model.De
 			out.put(ref.URI, data, "image/png")
 			continue
 		}
-		if ref.Procedure == "backdrop" {
-			// Painted for the remix's own look, never restyled.
+		if ref.Procedure == "backdrop" || ref.Procedure == "stock" {
+			// Drawn for the remix's own look, never restyled.
 			r.renderProceduralSprite(gameID, ref, style, out)
 			continue
 		}

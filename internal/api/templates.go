@@ -137,7 +137,10 @@ func (s *Server) handleTemplateArt(w http.ResponseWriter, r *http.Request) {
 	item, isPNG := strings.CutSuffix(r.PathValue("item"), ".png")
 	pack, style := r.PathValue("pack"), r.PathValue("style")
 	data, ok := templates.Sprite(pack, item, style)
-	if item == backdropItem {
+	switch {
+	case pack == templates.PlaceArt:
+		data, ok = media.PlacePNG(item, style)
+	case item == backdropItem:
 		data, ok = media.BackdropPNG(pack, style)
 	}
 	if !isPNG || !ok {

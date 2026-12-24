@@ -18,7 +18,7 @@ const more = "more"
 type CastItem struct {
 	Item
 	Dir   string // art directory: a world, or "more"
-	Role  string // the role it was drawn for: hero, goodie, hazard or scenery
+	Role  string // the role it was drawn for: hero, goodie, hazard, scenery or prop
 	words []string
 }
 
@@ -39,7 +39,12 @@ var extras = []CastItem{
 	piece("hero", "bear", "bear", "teddy"),
 	piece("hero", "penguin", "penguin"),
 	piece("hero", "frog", "frog", "toad"),
-	piece("hero", "princess", "princess", "queen", "girl", "mermaid"),
+	piece("hero", "princess", "princess", "queen", "girl"),
+	piece("hero", "explorer", "little explorer", "explorer", "adventurer", "captain", "sailor"),
+	piece("hero", "mermaid", "mermaid", "merman"),
+	piece("hero", "mermaid-queen", "mermaid queen"),
+	piece("hero", "seahorse", "seahorse"),
+	piece("hero", "octopus", "octopus", "squid"),
 	piece("hero", "car", "car", "truck", "racer", "taxi"),
 	piece("goodie", "heart", "heart", "love"),
 	piece("goodie", "gem", "gem", "diamond", "jewel", "crystal", "treasure", "shard"),
@@ -49,12 +54,26 @@ var extras = []CastItem{
 	piece("goodie", "flower", "flower", "daisy", "blossom", "rose"),
 	piece("goodie", "balloon", "balloon"),
 	piece("goodie", "bone", "bone"),
+	piece("goodie", "pearl", "pearl"),
 	piece("hazard", "crab", "crab", "lobster"),
 	piece("hazard", "bee", "bee", "wasp", "hornet"),
 	piece("hazard", "spider", "spider"),
 	piece("hazard", "monster", "monster", "demon", "villain", "ogre"),
 	piece("hazard", "bolt", "lightning bolt", "lightning", "thunder", "storm", "thunderstorm"),
 	piece("hazard", "fire", "fire", "flame", "lava", "fireball"),
+	// What the places of an adventure are furnished with.
+	piece("prop", "wheel", "ship's wheel", "wheel"),
+	piece("prop", "chest", "treasure chest", "chest"),
+	piece("prop", "open-chest", "open treasure chest"),
+	piece("prop", "clam", "clam", "oyster"),
+	piece("prop", "open-clam", "open clam"),
+	piece("prop", "present", "present", "gift", "parcel"),
+	piece("prop", "open-present", "open present"),
+	piece("prop", "bubblefish", "spotted fish"),
+	piece("prop", "ray", "ray", "stingray"),
+	piece("prop", "way-on", "way on"),
+	piece("prop", "way-down", "way down"),
+	piece("prop", "way-out", "way out"),
 }
 
 // packWords are other names for the worlds' own art.

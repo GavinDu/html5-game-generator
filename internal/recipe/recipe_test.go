@@ -97,7 +97,7 @@ func TestEveryRecipeShapeCompiles(t *testing.T) {
 	for _, genre := range recipe.Genres() {
 		for goodies := 0; goodies <= recipe.MaxGoodies; goodies++ {
 			for hazards := 0; hazards <= recipe.MaxHazards; hazards++ {
-				if goodies == 0 && (hazards == 0 || genre.ID == "tap") {
+				if goodies == 0 && (hazards == 0 || genre.ID != "falling") {
 					continue
 				}
 				for _, pace := range append([]string{""}, recipe.Paces...) {

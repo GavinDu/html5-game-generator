@@ -39,6 +39,18 @@ func Schema(sprites []string) map[string]any {
 	for _, st := range styleList {
 		styles = append(styles, st.ID+": "+st.Summary)
 	}
+	place := func(desc string) map[string]any {
+		return map[string]any{
+			"type": "object", "additionalProperties": false, "description": desc,
+			"properties": map[string]any{
+				"scene":  map[string]any{"type": "string", "enum": PlaceIDs},
+				"keeper": actor("who the hero meets and helps here; leave out for the place's own", false),
+			},
+			"required": []string{"scene"},
+		}
+	}
+	stop := place("a place on the way")
+	stop["properties"].(map[string]any)["or"] = place("another place the player can choose instead; never for the first or the last")
 	return map[string]any{
 		"type":                 "object",
 		"additionalProperties": false,
@@ -71,6 +83,8 @@ func Schema(sprites []string) map[string]any {
 				"description": "the painted place behind play; sky suits anything"},
 			"bonus": map[string]any{"type": "string", "enum": append([]string{""}, Bonuses...),
 				"description": "a surprise that drops in now and then. golden: a star worth 5 points. heart: gives a life back (only with hazards). Empty for none"},
+			"trail": map[string]any{"type": "array", "items": stop,
+				"description": "adventure only: the 2 to 6 places the journey goes through, in order; leave out for the default journey"},
 			"story": map[string]any{"type": "array", "items": str("one short line of the plot, at most 120 characters"),
 				"description": "0 to 6 lines of plot shown one at a time while the game plays: the first at the start, the rest as the goal fills; winText ends the story. Keep every creator story beat word for word and in order"},
 		},

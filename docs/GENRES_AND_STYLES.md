@@ -17,6 +17,7 @@ small: two optional words, `"genre"` and `"style"`.
 |---|---|---|---|
 | `falling` (default) | drag, tap | catch, dodge, survive | drawn, sticker, pixel |
 | `tap` | tap | pop (goodies), whack (goodies and hazards) | drawn, sticker, neon |
+| `adventure` | drag (touch where to go) | wander (goodies), quest (goodies and hazards) | drawn, sticker, neon, pixel |
 
 | Style | Look | Sky | Feedback |
 |---|---|---|---|
@@ -25,8 +26,8 @@ small: two optional words, `"genre"` and `"style"`.
 | `pixel` | big square pixels in the drawing's own colors | `#1d2b53` | standard |
 | `neon` | dark fill, glowing tubes on the outline and strokes | `#0d0221` | rich |
 
-A creator picks a mechanic, not a genre: catch, dodge, survive, pop and
-whack each name one genre and the roles to fill. The short questions, the
+A creator picks a mechanic, not a genre: catch, dodge, survive, pop, whack,
+quest and wander each name one genre and the roles to fill. The short questions, the
 ready-made art and how a pick is kept are in [Templates](TEMPLATES.md).
 
 ## Who picks
@@ -50,6 +51,11 @@ names the tapped entity as both source and target, so a tap on empty
 canvas or on another entity never scores. The hero glides to each tap but
 touches nothing. Tap targets are 68 px. Pop has no way to lose; whack gives
 lives and a tapped hazard costs one.
+
+## The adventure genre
+
+A journey through painted places with someone to help in each, and a choice
+of two ways in the middle. See [Adventures](ADVENTURE.md).
 
 ## Restyling art (`internal/restyle`)
 

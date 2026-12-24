@@ -429,6 +429,10 @@ type TemplatePick struct {
 	Length   string `json:"length,omitempty"`
 	Surprise string `json:"surprise,omitempty"`
 	Progress string `json:"progress,omitempty"`
+	// Trail is where an adventure goes, place by place, and Meet who is met
+	// on the way (ready-made art, like Hero).
+	Trail []string `json:"trail,omitempty"`
+	Meet  []string `json:"meet,omitempty"`
 	// Title is the creator's own name for the game.
 	Title string `json:"title,omitempty"`
 }
