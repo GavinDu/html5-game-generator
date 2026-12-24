@@ -230,7 +230,7 @@ func TestSceneryIsStillAndNeverChangesPlay(t *testing.T) {
 		t.Fatalf("scenery sprite = %+v", last)
 	}
 	for _, bad := range [][]recipe.Actor{
-		{{Name: "a", Sprite: "x"}, {Name: "b", Sprite: "y"}, {Name: "c", Sprite: "z"}},
+		make([]recipe.Actor, recipe.MaxScenery+1),
 		{{Name: "", Sprite: "x"}},
 		{{Name: "a", Sprite: "bad id"}},
 	} {

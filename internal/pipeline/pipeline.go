@@ -166,7 +166,7 @@ func (r *Runner) AnalyzeImage(ctx context.Context, images []model.ImageInput, ke
 	if err != nil {
 		return nil, nil, nil, &InputError{err}
 	}
-	jpeg := media.EncodeJPEG(media.Downscale(img, media.SourceMaxEdge), 85)
+	jpeg := media.EncodeJPEG(media.OnWhite(media.Downscale(img, media.SourceMaxEdge)), 85)
 	a, usage, err := r.analyzer.Analyze(ctx, jpeg, keywords)
 	if err != nil {
 		return nil, nil, usage, err

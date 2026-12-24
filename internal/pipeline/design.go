@@ -20,7 +20,7 @@ type spriteRef struct {
 	URI       string
 	Alt       string
 	ElementID string // source element to cut out ("" = procedural)
-	Procedure string // character | stock | bonus | backdrop | band | arch | path (renderer when not cut out)
+	Procedure string // character | photo | stock | bonus | backdrop | band | arch | path (renderer when not cut out)
 	Kind      string // the character's role, the surprise, or the scene
 	Band      int    // rainbow band index for Procedure band
 }
@@ -81,7 +81,7 @@ func planArt(doc *model.DesignDoc, gameID string) []spriteRef {
 	}
 	out := make([]spriteRef, 0, len(res.Sprites))
 	for _, s := range res.Sprites {
-		ref := spriteRef{AssetID: s.AssetID, URI: "sprites/" + s.AssetID + ".png", Alt: s.Name, Procedure: "character", Kind: s.Role}
+		ref := spriteRef{AssetID: s.AssetID, URI: s.URI(), Alt: s.Name, Procedure: "character", Kind: s.Role}
 		switch {
 		case s.Role == "progress":
 			ref.Procedure, ref.Band = "band", s.Band
@@ -94,6 +94,8 @@ func planArt(doc *model.DesignDoc, gameID string) []spriteRef {
 			if s.Scene != "" {
 				ref.Kind = s.Scene // one of an adventure's places
 			}
+		case s.Role == "photo":
+			ref.Procedure, ref.Kind, ref.ElementID = "photo", doc.Recipe.Scene, s.AssetID
 		case s.Role == "bonus":
 			ref.Procedure, ref.Kind = "bonus", doc.Recipe.Bonus
 		case s.FromDrawing:

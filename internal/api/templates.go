@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 
+	"doodlequest/internal/creative"
 	"doodlequest/internal/media"
 	"doodlequest/internal/model"
 	"doodlequest/internal/recipe"
@@ -37,6 +38,9 @@ type choiceView struct {
 	// Art is the picture that shows the answer, with {style} where the
 	// look goes.
 	Art string `json:"art,omitempty"`
+	// Words are the things and places in a creator's pictures or idea that
+	// the answer goes with.
+	Words []string `json:"words,omitempty"`
 	// Plays are the ways to play the answer suits; absent, all.
 	Plays []string `json:"plays,omitempty"`
 }
@@ -75,6 +79,23 @@ type templatesView struct {
 	Plays     []playView     `json:"plays"`
 	Packs     []packView     `json:"packs"`
 	Styles    []packStyle    `json:"styles"`
+	Limits    contentLimits  `json:"limits"`
+	// Leanings nudge what a client recommends (see LeaningSource); absent
+	// when there are none.
+	Leanings []Leaning `json:"leanings,omitempty"`
+}
+
+// contentLimits is how much of their own a creator can put in one game.
+type contentLimits struct {
+	Pictures int `json:"pictures"`
+	Pieces   int `json:"pieces"` // pictures and notes together
+	Goodies  int `json:"goodies"`
+	Hazards  int `json:"hazards"`
+	Friends  int `json:"friends"`
+	Places   int `json:"places"`
+	// Cutouts says a picture may arrive with its subject already cut out,
+	// as a PNG with a see-through background.
+	Cutouts bool `json:"cutouts"`
 }
 
 // packStyle is a style with the background its games have ("" keeps the
@@ -92,8 +113,12 @@ func artPath(dir, item string) string {
 // handleTemplates serves the guided questions (docs/GUIDED_FLOW.md) and
 // everything behind them: ways to play, ready-made worlds and looks. Every
 // question has a default, so any subset of answers makes a game.
-func (s *Server) handleTemplates(w http.ResponseWriter, _ *http.Request) {
-	var v templatesView
+func (s *Server) handleTemplates(w http.ResponseWriter, r *http.Request) {
+	v := templatesView{
+		Limits: contentLimits{Pictures: creative.MaxContentImages, Pieces: creative.MaxContentAssets,
+			Goodies: recipe.MaxGoodies, Hazards: recipe.MaxHazards, Friends: templates.MaxMeet, Places: recipe.MaxPhotos, Cutouts: true},
+		Leanings: s.leaningsFor(r),
+	}
 	for _, id := range templates.Plays {
 		g, m, _ := recipe.LookupMechanic(id)
 		v.Plays = append(v.Plays, playView{ID: m.ID, Name: m.Name, Summary: m.Blurb, Genre: g.ID, Styles: g.Styles})
@@ -115,7 +140,7 @@ func (s *Server) handleTemplates(w http.ResponseWriter, _ *http.Request) {
 	for _, q := range templates.Questions() {
 		qv := questionView{ID: q.ID, Prompt: q.Prompt, Default: q.Default, Step: q.Step, Plays: q.Plays, Max: q.Max}
 		for _, a := range q.Choices {
-			c := choiceView{ID: a.ID, Name: a.Name, Summary: a.Blurb, Plays: a.Plays}
+			c := choiceView{ID: a.ID, Name: a.Name, Summary: a.Blurb, Plays: a.Plays, Words: a.Words}
 			if a.Art != "" {
 				dir, item, _ := strings.Cut(a.Art, "/")
 				c.Art = artPath(dir, item)

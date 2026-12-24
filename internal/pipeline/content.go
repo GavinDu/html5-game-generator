@@ -25,7 +25,7 @@ type ContentInput struct {
 }
 
 // ContentPiece is one asset of a kit. Source is the private artifact
-// holding a picture's downscaled JPEG ("" for a note).
+// holding a picture's downscaled copy ("" for a note).
 type ContentPiece struct {
 	Caption string
 	Text    string
@@ -60,7 +60,16 @@ func (r *Runner) analyzeContent(gameID string, in *ContentInput, intent string, 
 	assets := make([]creative.AnalysedAsset, len(in.Assets))
 	for i, p := range in.Assets {
 		a := creative.AnalysedAsset{Caption: p.Caption, Text: p.Text, Role: p.Role, Picture: p.Source != ""}
-		if a.Picture {
+		if a.Picture && p.Role == "place" {
+			// The whole picture is the scene; there is nobody to look for.
+			label := strings.ToLower(strings.TrimSpace(p.Caption))
+			if label == "" {
+				label = "your place"
+			}
+			whole := [4]float64{0, 0, 1, 1}
+			a.Elements = []model.Element{{Label: clipRunes(label, 40), Kind: "background", Box: &whole, SourceRef: ContentSourceRef(i),
+				Description: "a place in the creator's picture"}}
+		} else if a.Picture {
 			raw, _, ok := r.store.GetArtifact(gameID, p.Source)
 			if !ok {
 				return nil, nil, fmt.Errorf("picture %d is missing", i+1)

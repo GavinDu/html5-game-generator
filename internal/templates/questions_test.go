@@ -131,7 +131,7 @@ func TestCreatorsCanMixACast(t *testing.T) {
 		t.Errorf("words left open: %q", told)
 	}
 	for _, bad := range []Pick{{Hero: "ocean/shell"}, {Hero: "more/car", Catch: []string{"more/robot"}}, {Dodge: "nope/nope"},
-		{Catch: []string{"more/coin", "more/gem", "more/heart", "more/apple"}}, {Level: "brutal"}, {Length: "forever"}, {Surprise: "cash"}, {Progress: "bar"},
+		{Catch: []string{"more/coin", "more/gem", "more/heart", "more/apple", "more/bone"}}, {Level: "brutal"}, {Length: "forever"}, {Surprise: "cash"}, {Progress: "bar"},
 		{Trail: []string{"volcano"}}, {Trail: []string{"reef", "reef"}}, {Trail: []string{"ship", "reef", "kelp", "grotto", "castle", "moon"}},
 		{Meet: []string{"ocean/shell"}}, {Meet: []string{"more/cat", "more/dog", "more/bear", "more/frog"}}} {
 		if _, _, problem := Resolve(bad, ""); problem == "" {

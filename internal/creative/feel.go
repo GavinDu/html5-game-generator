@@ -1,6 +1,9 @@
 package creative
 
 import (
+	"maps"
+	"slices"
+
 	"doodlequest/internal/model"
 	"doodlequest/internal/recipe"
 )
@@ -145,6 +148,16 @@ var sceneWords = []struct {
 	{"garden", words("garden", "flower", "flowers", "bee", "bees", "bunny", "rabbit", "carrot", "carrots", "farm", "butterfly",
 		"butterflies", "tree", "trees", "forest", "park", "apple", "apples", "strawberry", "strawberries", "frog", "frogs",
 		"flies", "bug", "bugs", "ladybug", "dog", "puppy", "backyard", "picnic")},
+}
+
+// SceneWords are the words that place a game in a scene, in order.
+func SceneWords(scene string) []string {
+	for _, s := range sceneWords {
+		if s.scene == scene {
+			return slices.Sorted(maps.Keys(s.words))
+		}
+	}
+	return nil
 }
 
 // SceneFor picks the painted place a creator's words describe: the one

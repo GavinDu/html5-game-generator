@@ -33,7 +33,7 @@
       "type": "integer"
     },
     "goodies": {
-      "description": "0 to 3 kinds of things to catch",
+      "description": "0 to 4 kinds of things to catch",
       "items": {
         "additionalProperties": false,
         "description": "something to catch",
@@ -121,6 +121,14 @@
         "fast"
       ],
       "type": "string"
+    },
+    "photos": {
+      "description": "0 to 4 pictures that stand in for the painted scene; leave out unless the creator chose them",
+      "items": {
+        "description": "image ID of the creator's own picture of a place",
+        "type": "string"
+      },
+      "type": "array"
     },
     "pitch": {
       "description": "one sentence that sells the game",

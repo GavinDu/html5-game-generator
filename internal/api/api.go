@@ -89,6 +89,7 @@ type Server struct {
 	deliveryInvalidator DeliveryCacheInvalidator
 	previewScanner      PreviewScanner
 	previewScanRequired bool
+	leanings            LeaningSource
 	socialMu            sync.RWMutex
 	socialGraph         socialgraph.Store
 	socialGraphErr      error
@@ -774,8 +775,8 @@ func (s *Server) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 	if content != nil {
 		// Kept privately on the game, like a source drawing; SPEC reads
 		// them and ART cuts sprites out of them.
-		for path, jpeg := range content.pictures {
-			s.store.PutArtifact(game.ID, path, jpeg, "image/jpeg")
+		for path, data := range content.pictures {
+			s.store.PutArtifact(game.ID, path, data, http.DetectContentType(data))
 		}
 		opts.Content = content.input
 	}

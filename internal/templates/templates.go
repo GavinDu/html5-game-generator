@@ -356,14 +356,20 @@ func pairs(role string, refs []string) [][2]string {
 
 // Spare is the ready-made art that fills a role the way to play needs and
 // the creator's own content leaves empty: what they picked for it, then
-// their world's, then a star and a rain cloud, which suit any game.
+// their world's, then a star and a rain cloud, which suit any game. The
+// hero is only named with a world, when none of their pictures is one.
 func Spare(pick Pick) creative.Spare {
 	goodie, hazard := byRef["space/star"], byRef["garden/cloud"]
 	if p, ok := LookupPack(pick.Pack); ok {
 		c := p.casting(pick)
 		goodie, hazard = c.goodies[0], c.hazard
 	}
-	return creative.Spare{Goodie: goodie.Element(goodie.Name), Hazard: hazard.Element(hazard.Name)}
+	spare := creative.Spare{Goodie: goodie.Element(goodie.Name), Hazard: hazard.Element(hazard.Name)}
+	if p, ok := LookupPack(pick.Pack); ok {
+		hero := p.casting(pick).hero
+		spare.Hero = hero.Element(hero.Name)
+	}
+	return spare
 }
 
 // Specifier designs a game made of picks alone. It is deterministic and

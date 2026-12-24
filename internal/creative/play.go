@@ -16,6 +16,8 @@ const playSurviveGoal = 30
 type Spare struct {
 	Goodie model.Element
 	Hazard model.Element
+	// Hero plays when nobody in the creator's own content does.
+	Hero model.Element
 }
 
 // PinPlay makes a design's roles fit the way to play the creator picked,
@@ -136,7 +138,7 @@ func without(list []recipe.Actor, drop recipe.Actor) []recipe.Actor {
 // keepSpareElements lists the spare art a recipe uses among the design's
 // elements, where ART finds every sprite.
 func keepSpareElements(doc *model.DesignDoc, spare Spare) {
-	for _, e := range []model.Element{spare.Goodie, spare.Hazard} {
+	for _, e := range []model.Element{spare.Goodie, spare.Hazard, spare.Hero} {
 		if e.ID == "" {
 			continue
 		}
