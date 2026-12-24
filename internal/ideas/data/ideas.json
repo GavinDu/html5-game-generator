@@ -9,7 +9,7 @@
       "play": "run",
       "pack": "garden"
     },
-    "why": "Runners are among the most played browser games every month",
+    "why": "Runners keep making the lists of popular browser games",
     "sources": [
       {
         "name": "The News International",
@@ -36,7 +36,7 @@
         "read": "2026-12-24"
       }
     ],
-    "trend": 0.434,
+    "trend": 0.436,
     "scored": "2026-12-24",
     "status": "proposed",
     "reviewed": ""
@@ -58,7 +58,7 @@
       "dodge": "more/monster",
       "title": "Grab the Gems and Go"
     },
-    "why": "Runners are among the most played browser games every month",
+    "why": "Runners keep making the lists of popular browser games",
     "sources": [
       {
         "name": "The News International",
@@ -67,7 +67,7 @@
         "read": "2026-12-24"
       }
     ],
-    "trend": 0.364,
+    "trend": 0.365,
     "scored": "2026-12-24",
     "status": "proposed",
     "reviewed": ""
@@ -82,7 +82,7 @@
       "play": "run",
       "pack": "snow"
     },
-    "why": "Runners are among the most played browser games every month",
+    "why": "Runners keep making the lists of popular browser games",
     "sources": [
       {
         "name": "The News International",
@@ -91,7 +91,7 @@
         "read": "2026-12-24"
       }
     ],
-    "trend": 0.364,
+    "trend": 0.365,
     "scored": "2026-12-24",
     "status": "proposed",
     "reviewed": ""
@@ -133,7 +133,7 @@
         "read": "2026-12-24"
       }
     ],
-    "trend": 0.351,
+    "trend": 0.353,
     "scored": "2026-12-24",
     "status": "proposed",
     "reviewed": ""
@@ -148,7 +148,7 @@
       "play": "sort",
       "pack": "garden"
     },
-    "why": "Sorting games are growing faster than any other puzzle this year",
+    "why": "Sorting games are among the fastest-growing puzzles this year",
     "sources": [
       {
         "name": "GameDev Reports",
@@ -175,7 +175,7 @@
         "read": "2026-12-24"
       }
     ],
-    "trend": 0.347,
+    "trend": 0.349,
     "scored": "2026-12-24",
     "status": "proposed",
     "reviewed": ""
@@ -190,7 +190,7 @@
       "play": "sort",
       "pack": "snow"
     },
-    "why": "Sorting games are growing faster than any other puzzle this year",
+    "why": "Sorting games are among the fastest-growing puzzles this year",
     "sources": [
       {
         "name": "GameDev Reports",
@@ -217,7 +217,7 @@
         "read": "2026-12-24"
       }
     ],
-    "trend": 0.277,
+    "trend": 0.278,
     "scored": "2026-12-24",
     "status": "proposed",
     "reviewed": ""
@@ -247,7 +247,7 @@
         "read": "2026-12-24"
       }
     ],
-    "trend": 0.259,
+    "trend": 0.261,
     "scored": "2026-12-24",
     "status": "proposed",
     "reviewed": ""
@@ -262,7 +262,7 @@
       "play": "sort",
       "pack": "snack"
     },
-    "why": "Sorting games are growing faster than any other puzzle this year",
+    "why": "Sorting games are among the fastest-growing puzzles this year",
     "sources": [
       {
         "name": "GameDev Reports",
@@ -283,7 +283,7 @@
         "read": "2026-12-24"
       }
     ],
-    "trend": 0.255,
+    "trend": 0.257,
     "scored": "2026-12-24",
     "status": "proposed",
     "reviewed": ""
@@ -320,7 +320,7 @@
         "read": "2026-12-24"
       }
     ],
-    "trend": 0.24,
+    "trend": 0.241,
     "scored": "2026-12-24",
     "status": "proposed",
     "reviewed": ""
@@ -362,7 +362,7 @@
         "read": "2026-12-24"
       }
     ],
-    "trend": 0.227,
+    "trend": 0.228,
     "scored": "2026-12-24",
     "status": "proposed",
     "reviewed": ""
@@ -411,7 +411,7 @@
         "read": "2026-12-24"
       }
     ],
-    "trend": 0.227,
+    "trend": 0.228,
     "scored": "2026-12-24",
     "status": "proposed",
     "reviewed": ""
@@ -447,7 +447,7 @@
         "read": "2026-12-24"
       }
     ],
-    "trend": 0.158,
+    "trend": 0.159,
     "scored": "2026-12-24",
     "status": "proposed",
     "reviewed": ""

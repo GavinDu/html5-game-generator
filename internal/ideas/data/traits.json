@@ -3,7 +3,7 @@
     "id": "play:sort",
     "kind": "play",
     "name": "Sorting",
-    "reason": "Sorting games are growing faster than any other puzzle this year",
+    "reason": "Sorting games are among the fastest-growing puzzles this year",
     "plays": [
       "sort"
     ],
@@ -24,7 +24,7 @@
     "id": "play:runner",
     "kind": "play",
     "name": "Lane running",
-    "reason": "Runners are among the most played browser games every month",
+    "reason": "Runners keep making the lists of popular browser games",
     "plays": [
       "run"
     ],

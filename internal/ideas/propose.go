@@ -115,6 +115,7 @@ func (l *Library) cites(traits ...string) []Cite {
 // its answer; its score and sources are brought up to date. A proposal
 // nobody reviewed and that no longer makes the list is dropped.
 func (l *Library) Propose(ctx context.Context, now time.Time) ([]Idea, error) {
+	now = Day(now).Time // the same day gives the same answer
 	plays, themes, styles := l.Scored(KindPlay, now), l.Scored(KindTheme, now), l.Scored(KindStyle, now)
 	type candidate struct {
 		play          string
