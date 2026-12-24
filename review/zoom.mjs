@@ -2,11 +2,11 @@ import { webkit } from 'playwright';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('./page.html', import.meta.url), 'utf8');
-const swap = (to) => (h) => { const a = 'g.setTransform(resolution, 0, 0, resolution, 0, 0);'; if (!h.includes(a)) throw new Error('no line'); return h.replace(a, to[0]).replace('stage.paint(g);', 'stage.paint(g);' + (to[1] || '')); };
+const swap = (to) => (h) => { const a = 'g2.setTransform(resolution, 0, 0, resolution, 0, 0);'; if (!h.includes(a)) throw new Error('no line'); return h.replace(a, to[0]).replace('stage.paint(g2);', 'stage.paint(g2);' + (to[1] || '')); };
 const variants = {
-  save: swap(['g.save(); g.scale(resolution, resolution);', 'g.restore();']),
-  reset: swap(['g.setTransform(1, 0, 0, 1, 0, 0); g.scale(resolution, resolution);']),
-  back: swap(['g.setTransform(resolution, 0, 0, resolution, 0, 0);', 'g.setTransform(1, 0, 0, 1, 0, 0);']),
+  save: swap(['g2.save(); g2.scale(resolution, resolution);', 'g2.restore();']),
+  reset: swap(['g2.setTransform(1, 0, 0, 1, 0, 0); g2.scale(resolution, resolution);']),
+  back: swap(['g2.setTransform(resolution, 0, 0, resolution, 0, 0);', 'g2.setTransform(1, 0, 0, 1, 0, 0);']),
 };
 const srv = createServer((q, r) => { const v = new URL(q.url, 'http://x').searchParams.get('v'); r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(variants[v](html)); }).listen(18200);
 const b = await webkit.launch();
