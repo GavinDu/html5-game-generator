@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 // Gate for generated recipe games: every game in an exported inventory must
-// pass the browser probe, and every game whose recipe scores (catch, dodge,
-// and the tap genre's pop and whack) must show a score change while the
-// probe plays it. A survive game scores
+// pass the browser probe, and every game whose recipe scores must show a
+// score change while the probe plays it. A survive game scores
 // by time alone, so its first reward is not required.
 //
 //   node recipe-games-check.mjs <probe-report.json> <inventory-dir>

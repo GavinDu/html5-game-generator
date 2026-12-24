@@ -15,9 +15,12 @@ small: two optional words, `"genre"` and `"style"`.
 
 | Genre | Controls | Mechanics (derived from roles) | Suited styles |
 |---|---|---|---|
-| `falling` (default) | drag, tap | catch, dodge, survive | drawn, sticker, pixel |
-| `tap` | tap | pop (goodies), whack (goodies and hazards) | drawn, sticker, neon |
-| `adventure` | drag (touch where to go) | wander (goodies), quest (goodies and hazards) | drawn, sticker, neon, pixel |
+| `falling` (default) | drag, tap | catch, dodge, survive | drawn, sticker, pixel, cozy |
+| `tap` | tap | pop (goodies), whack (goodies and hazards) | drawn, sticker, neon, cozy |
+| `adventure` | drag (touch where to go) | wander (goodies), quest (goodies and hazards) | drawn, sticker, neon, pixel, cozy |
+| `runner` | tap (left or right to change lane) | run (goodies and hazards) | drawn, cozy, sticker, neon, pixel |
+| `grow` | drag (touch where to go) | grow (goodies and hazards) | drawn, cozy, sticker, neon, pixel |
+| `sort` | tap (the right basket) | sort (goodies and hazards) | drawn, cozy, sticker, neon |
 
 | Style | Look | Sky | Feedback |
 |---|---|---|---|
@@ -25,9 +28,10 @@ small: two optional words, `"genre"` and `"style"`.
 | `sticker` | flat bright tones, bold lines, white die-cut border | `#fff4d6` | rich |
 | `pixel` | big square pixels in the drawing's own colors | `#1d2b53` | standard |
 | `neon` | dark fill, glowing tubes on the outline and strokes | `#0d0221` | rich |
+| `cozy` | warm, soft colors, as if by lamplight, with a soft shadow under things | `#f6e7d3` | standard |
 
 A creator picks a mechanic, not a genre: catch, dodge, survive, pop, whack,
-quest and wander each name one genre and the roles to fill. The short questions, the
+quest, wander, run, grow and sort each name one genre and the roles to fill. The short questions, the
 ready-made art and how a pick is kept are in [Templates](TEMPLATES.md).
 
 ## Who picks
@@ -57,6 +61,21 @@ lives and a tapped hazard costs one.
 A journey through painted places with someone to help in each, and a choice
 of two ways in the middle. See [Adventures](ADVENTURE.md).
 
+## Lanes, growing and sorting
+
+These three came from [the idea learner](IDEAS.md).
+
+- **Run the lanes:** three lanes. Tap left or right to change lane, grab
+  goodies, stay out of the hazard's way. A hit costs a life, and one lane is
+  always free.
+- **Eat and grow:** lead the hero with a finger. Goodies make it grow at a
+  third and two thirds of the goal; once a hazard is the smaller one, it is
+  food too, worth three. Growing is the Game IR action `scale_entity`.
+- **Sort it:** one thing at a time comes down, trouble included. Tap the
+  basket it belongs in
+  before it lands. A wrong basket costs a life; coming late costs one only
+  when the game is tricky.
+
 ## Restyling art (`internal/restyle`)
 
 ART cuts each sprite from the creator's drawing as before, then draws it in
@@ -65,7 +84,8 @@ the recipe's style. `drawn` returns the bytes untouched.
 - **Procedural** (real, deterministic, no model): fills paper showing
   through crayon, smooths texture, clusters the sprite into a few flat
   tones, finds its structural lines (strokes and part boundaries) and
-  draws the style from those: sticker, pixel or neon.
+  draws the style from those: sticker, pixel or neon. Cozy recolors the
+  picture and leaves its lines alone.
 - **Guard** (real): every restyle is measured against the original:
   outline coverage (at least 0.95, pixel 0.88), paint outside the outline
   (at most 0.02 of its area beyond the style's allowance, such as a

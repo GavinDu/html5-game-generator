@@ -31,6 +31,7 @@ import { resolvePlayBudgetSeconds } from './play-budget.mjs';
 import { preferredViewport } from './game-orientation.mjs';
 import { outcomeCoverage, observedVictory } from './outcome-coverage.mjs';
 import { journeyTarget } from './journey-policy.mjs';
+import { growTarget, runnerStep, sortTarget } from './new-plays-policy.mjs';
 import { recordAfterDispatch, recordAfterGesture } from './input-dispatch-evidence.mjs';
 
 function arg(name, dflt) {
@@ -110,6 +111,21 @@ async function tapperTargetPoint(pg) {
       id: pickup.id,
     };
   }).catch(() => null);
+}
+
+// For the ways to play in new-plays-policy.mjs: where on the screen the policy
+// wants to go or tap, as page coordinates. A policy that answers a lane step
+// (-1 or 1) becomes a tap on that side of the runner.
+async function policyPoint(pg, policy) {
+  return pg.evaluate(`(() => {
+    const snap = window.__dqTest?.snapshot?.();
+    const canvas = document.querySelector('#stage canvas');
+    let next = canvas && snap && (${policy})(snap);
+    if (typeof next === 'number' && next) next = { id: 'lane', x: next < 0 ? 30 : snap.world.w - 30, y: snap.world.h * 0.8 };
+    if (!next) return null;
+    const rect = canvas.getBoundingClientRect();
+    return { id: next.id, x: rect.left + (next.x / snap.world.w) * rect.width, y: rect.top + (next.y / snap.world.h) * rect.height };
+  })()`).catch(() => null);
 }
 
 // For journey games (explore.places.v1): where on the screen the next thing
@@ -344,7 +360,11 @@ async function playGame(browser, gameId) {
   // the shorter default play window prevent longer games from reaching an ending.
   const playBudgetSeconds = resolvePlayBudgetSeconds(playSeconds, winSeconds);
   const playDeadline = Date.now() + playBudgetSeconds * 1000;
-  const isCatcher = probe?.shell?.archetype === 'catcher';
+  // Growing by eating is steered with a held finger in every direction.
+  const isGrower = probe?.shell?.archetype === 'catcher' && probe?.shell?.controlsScheme === 'drag_free';
+  const isRunner = probe?.shell?.archetype === 'runner';
+  const isSorter = probe?.shell?.archetype === 'puzzle';
+  const isCatcher = probe?.shell?.archetype === 'catcher' && !isGrower;
   // A tap-controlled dodger (Escape from the Injection) changes one lane
   // per left/right tap. Keyboard arrows do not exercise that contract and
   // made the generic bot miss every optional star reward. Drive the declared
@@ -352,8 +372,8 @@ async function playGame(browser, gameId) {
   const isTapDodger = !isCatcher && probe?.shell?.archetype === 'dodger' &&
     ['tap', 'tap_x', 'lane_tap'].includes(probe?.shell?.controlsScheme);
   // A tapper (tap genre) scores by tapping the pickups themselves.
-  const isTapper = probe?.shell?.archetype === 'tapper' ||
-    probe?.shell?.controlsScheme === 'tap_target';
+  const isTapper = !isSorter && (probe?.shell?.archetype === 'tapper' ||
+    probe?.shell?.controlsScheme === 'tap_target');
   // An explorer is led from place to place with a held finger.
   const isExplorer = probe?.shell?.archetype === 'explorer';
   let led = '';
@@ -376,6 +396,20 @@ async function playGame(browser, gameId) {
         seenPlace = target.place;
       }
       await sleep(80);
+    } else if (isGrower) {
+      const target = await policyPoint(page, growTarget);
+      if (target) {
+        await recordAfterGesture([
+          () => page.mouse.move(target.x, target.y),
+          () => (led ? true : page.mouse.down()),
+        ], () => { if (target.id !== led) recordInput('mouse_drag', { x: target.x, y: target.y }); });
+        led = target.id;
+      }
+      await sleep(40);
+    } else if (isSorter || isRunner) {
+      const target = await policyPoint(page, isSorter ? sortTarget : runnerStep);
+      if (target) await tapAt(page, target, gameId, recordInput);
+      else await sleep(60);
     } else if (isTapper) {
       const target = await tapperTargetPoint(page);
       if (target) await tapAt(page, target, gameId, recordInput);
@@ -505,7 +539,7 @@ async function playGame(browser, gameId) {
           }
         }
       }
-    } else if (!isExplorer && ki % 4 === 0) {
+    } else if (!isExplorer && !isGrower && !isSorter && !isRunner && ki % 4 === 0) {
       await recordAfterGesture([
         () => page.mouse.move(210, 450),
         () => page.mouse.down(),
