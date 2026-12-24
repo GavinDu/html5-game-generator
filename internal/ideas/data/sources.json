@@ -1,0 +1,111 @@
+[
+  {
+    "id": "wikimedia",
+    "name": "Wikipedia readership",
+    "host": "wikimedia.org",
+    "access": "api",
+    "weight": 0.5,
+    "terms": "https://wikitech.wikimedia.org/wiki/Data_Platform/AQS/Pageviews",
+    "checked": "2026-12-24",
+    "rule": "Open figures offered to programs, free to reuse. Name the client and send one request at a time."
+  },
+  {
+    "id": "appmagic",
+    "name": "AppMagic",
+    "host": "appmagic.rocks",
+    "access": "person",
+    "weight": 0.9,
+    "checked": "2026-12-24",
+    "rule": "Public research pages. Read by a person or an assistant one page at a time; only general findings are kept, in our own words."
+  },
+  {
+    "id": "gamedevreports",
+    "name": "GameDev Reports",
+    "host": "gamedevreports.substack.com",
+    "access": "person",
+    "weight": 0.8,
+    "checked": "2026-12-24",
+    "rule": "Public newsletter. Same as AppMagic."
+  },
+  {
+    "id": "pocketgamer",
+    "name": "PocketGamer.biz",
+    "host": "pocketgamer.biz",
+    "access": "person",
+    "weight": 0.8,
+    "checked": "2026-12-24",
+    "rule": "Public trade news. Same as AppMagic."
+  },
+  {
+    "id": "pcgamer",
+    "name": "PC Gamer",
+    "host": "pcgamer.com",
+    "access": "person",
+    "weight": 0.7,
+    "checked": "2026-12-24",
+    "rule": "Public news. Same as AppMagic."
+  },
+  {
+    "id": "howtomarketagame",
+    "name": "How To Market A Game",
+    "host": "howtomarketagame.com",
+    "access": "person",
+    "weight": 0.6,
+    "checked": "2026-12-24",
+    "rule": "Public articles. Same as AppMagic."
+  },
+  {
+    "id": "gamerefinery",
+    "name": "GameRefinery",
+    "host": "gamerefinery.com",
+    "access": "person",
+    "weight": 0.8,
+    "checked": "2026-12-24",
+    "rule": "Public analyst posts. Same as AppMagic."
+  },
+  {
+    "id": "thenews",
+    "name": "The News International",
+    "host": "thenews.com.pk",
+    "access": "person",
+    "weight": 0.6,
+    "checked": "2026-12-24",
+    "rule": "Public news, including monthly lists of what is popular on Poki. Same as AppMagic."
+  },
+  {
+    "id": "fastplaygames",
+    "name": "FastPlayGames",
+    "host": "fastplaygames.com",
+    "access": "person",
+    "weight": 0.4,
+    "checked": "2026-12-24",
+    "rule": "Public monthly article on its own figures. Same as AppMagic."
+  },
+  {
+    "id": "poki",
+    "name": "Poki",
+    "host": "poki.com",
+    "access": "no",
+    "terms": "https://poki.com/es/c/terms-of-use",
+    "checked": "2026-12-24",
+    "rule": "Its terms bar robots, spiders and other automatic devices, and copying or monitoring by hand. Never read."
+  },
+  {
+    "id": "crazygames",
+    "name": "CrazyGames",
+    "host": "crazygames.com",
+    "access": "no",
+    "terms": "https://www.crazygames.com/terms-and-conditions",
+    "checked": "2026-12-24",
+    "rule": "Its terms (April 2026) bar systematic or automated collection. Never read."
+  },
+  {
+    "id": "itch",
+    "name": "itch.io",
+    "host": "itch.io",
+    "access": "no",
+    "terms": "https://itch.io/docs/legal/terms",
+    "checked": "2026-12-24",
+    "rule": "Its terms do not say that collecting is allowed. Not read unless itch.io says yes."
+  }
+]

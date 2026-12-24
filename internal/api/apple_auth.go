@@ -285,6 +285,7 @@ func (s *Server) handleDeleteAccount(w http.ResponseWriter, r *http.Request) {
 		delete(s.followedAt[viewer], subject)
 	}
 	delete(s.activitySeen, subject)
+	delete(s.tasteResetAt, subject)
 	delete(s.blocks, subject)
 	for viewer := range s.blocks {
 		delete(s.blocks[viewer], subject)

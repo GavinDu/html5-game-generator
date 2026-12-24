@@ -1,0 +1,455 @@
+[
+  {
+    "id": "run-farm-cozy",
+    "title": "Bunny's Morning Run",
+    "pitch": "Bunny runs down three lanes, grabbing carrots.",
+    "theme": "theme:farm",
+    "style": "cozy",
+    "template": {
+      "play": "run",
+      "pack": "garden"
+    },
+    "why": "Runners are among the most played browser games every month",
+    "sources": [
+      {
+        "name": "The News International",
+        "url": "https://www.thenews.com.pk/latest/1426594-top-poki-games-to-play-for-free-in-december-2026",
+        "published": "2026-12-06",
+        "read": "2026-12-24"
+      },
+      {
+        "name": "The News International",
+        "url": "https://www.thenews.com.pk/latest/1418479-best-poki-games-for-october-2026-what-to-play-right-now",
+        "published": "2026-10-02",
+        "read": "2026-12-24"
+      },
+      {
+        "name": "GameDev Reports",
+        "url": "https://gamedevreports.substack.com/p/appmagic-mobile-casual-games-in-h1",
+        "published": "2026-08-06",
+        "read": "2026-12-24"
+      },
+      {
+        "name": "AppMagic",
+        "url": "https://appmagic.rocks/research/casual-report-H12026",
+        "published": "2026-07-23",
+        "read": "2026-12-24"
+      }
+    ],
+    "trend": 0.434,
+    "scored": "2026-12-24",
+    "status": "proposed",
+    "reviewed": ""
+  },
+  {
+    "id": "run-treasure-drawn",
+    "title": "Grab the Gems and Go",
+    "pitch": "Little explorer runs down three lanes, grabbing gems.",
+    "theme": "theme:treasure",
+    "style": "drawn",
+    "template": {
+      "play": "run",
+      "pack": "spooky",
+      "hero": "more/explorer",
+      "catch": [
+        "more/gem",
+        "more/coin"
+      ],
+      "dodge": "more/monster",
+      "title": "Grab the Gems and Go"
+    },
+    "why": "Runners are among the most played browser games every month",
+    "sources": [
+      {
+        "name": "The News International",
+        "url": "https://www.thenews.com.pk/latest/1426594-top-poki-games-to-play-for-free-in-december-2026",
+        "published": "2026-12-06",
+        "read": "2026-12-24"
+      }
+    ],
+    "trend": 0.364,
+    "scored": "2026-12-24",
+    "status": "proposed",
+    "reviewed": ""
+  },
+  {
+    "id": "run-winter-sticker",
+    "title": "Snow Lane Sprint",
+    "pitch": "Snow cub runs down three lanes, grabbing snowflakes.",
+    "theme": "theme:winter",
+    "style": "sticker",
+    "template": {
+      "play": "run",
+      "pack": "snow"
+    },
+    "why": "Runners are among the most played browser games every month",
+    "sources": [
+      {
+        "name": "The News International",
+        "url": "https://www.thenews.com.pk/latest/1426594-top-poki-games-to-play-for-free-in-december-2026",
+        "published": "2026-12-06",
+        "read": "2026-12-24"
+      }
+    ],
+    "trend": 0.364,
+    "scored": "2026-12-24",
+    "status": "proposed",
+    "reviewed": ""
+  },
+  {
+    "id": "grow-farm-cozy",
+    "title": "The Biggest Bunny",
+    "pitch": "Bunny eats carrots and grows until nothing is too big.",
+    "theme": "theme:farm",
+    "style": "cozy",
+    "template": {
+      "play": "grow",
+      "pack": "garden"
+    },
+    "why": "Games where you eat small things to become big keep drawing players",
+    "sources": [
+      {
+        "name": "The News International",
+        "url": "https://www.thenews.com.pk/latest/1418479-best-poki-games-for-october-2026-what-to-play-right-now",
+        "published": "2026-10-02",
+        "read": "2026-12-24"
+      },
+      {
+        "name": "AppMagic",
+        "url": "https://appmagic.rocks/research/casual-report-H12026",
+        "published": "2026-07-23",
+        "read": "2026-12-24"
+      },
+      {
+        "name": "GameDev Reports",
+        "url": "https://gamedevreports.substack.com/p/appmagic-mobile-casual-games-in-h1",
+        "published": "2026-08-06",
+        "read": "2026-12-24"
+      },
+      {
+        "name": "PC Gamer",
+        "url": "https://www.pcgamer.com/games/life-sim/the-cozy-game-boom-is-the-clearest-trend-on-steam-over-five-years-of-data",
+        "published": "2026-02-16",
+        "read": "2026-12-24"
+      }
+    ],
+    "trend": 0.351,
+    "scored": "2026-12-24",
+    "status": "proposed",
+    "reviewed": ""
+  },
+  {
+    "id": "sort-farm-cozy",
+    "title": "Market Day Baskets",
+    "pitch": "Carrots and everything else, each in the right basket.",
+    "theme": "theme:farm",
+    "style": "cozy",
+    "template": {
+      "play": "sort",
+      "pack": "garden"
+    },
+    "why": "Sorting games are growing faster than any other puzzle this year",
+    "sources": [
+      {
+        "name": "GameDev Reports",
+        "url": "https://gamedevreports.substack.com/p/appmagic-mobile-casual-games-in-h1",
+        "published": "2026-08-06",
+        "read": "2026-12-24"
+      },
+      {
+        "name": "AppMagic",
+        "url": "https://appmagic.rocks/research/casual-report-H12026",
+        "published": "2026-07-23",
+        "read": "2026-12-24"
+      },
+      {
+        "name": "PocketGamer.biz",
+        "url": "https://www.pocketgamer.biz/report-hypercasual-and-puzzle-games-dominate-the-browser-gaming-space/",
+        "published": "2026-05-21",
+        "read": "2026-12-24"
+      },
+      {
+        "name": "The News International",
+        "url": "https://www.thenews.com.pk/latest/1418479-best-poki-games-for-october-2026-what-to-play-right-now",
+        "published": "2026-10-02",
+        "read": "2026-12-24"
+      }
+    ],
+    "trend": 0.347,
+    "scored": "2026-12-24",
+    "status": "proposed",
+    "reviewed": ""
+  },
+  {
+    "id": "sort-winter-drawn",
+    "title": "The Mitten Drawer",
+    "pitch": "Snowflakes and everything else, each in the right basket.",
+    "theme": "theme:winter",
+    "style": "drawn",
+    "template": {
+      "play": "sort",
+      "pack": "snow"
+    },
+    "why": "Sorting games are growing faster than any other puzzle this year",
+    "sources": [
+      {
+        "name": "GameDev Reports",
+        "url": "https://gamedevreports.substack.com/p/appmagic-mobile-casual-games-in-h1",
+        "published": "2026-08-06",
+        "read": "2026-12-24"
+      },
+      {
+        "name": "AppMagic",
+        "url": "https://appmagic.rocks/research/casual-report-H12026",
+        "published": "2026-07-23",
+        "read": "2026-12-24"
+      },
+      {
+        "name": "PocketGamer.biz",
+        "url": "https://www.pocketgamer.biz/report-hypercasual-and-puzzle-games-dominate-the-browser-gaming-space/",
+        "published": "2026-05-21",
+        "read": "2026-12-24"
+      },
+      {
+        "name": "The News International",
+        "url": "https://www.thenews.com.pk/latest/1426594-top-poki-games-to-play-for-free-in-december-2026",
+        "published": "2026-12-06",
+        "read": "2026-12-24"
+      }
+    ],
+    "trend": 0.277,
+    "scored": "2026-12-24",
+    "status": "proposed",
+    "reviewed": ""
+  },
+  {
+    "id": "grow-food-drawn",
+    "title": "One Very Full Hamster",
+    "pitch": "Hamster eats cookies and grows until nothing is too big.",
+    "theme": "theme:food",
+    "style": "drawn",
+    "template": {
+      "play": "grow",
+      "pack": "snack"
+    },
+    "why": "Games where you eat small things to become big keep drawing players",
+    "sources": [
+      {
+        "name": "The News International",
+        "url": "https://www.thenews.com.pk/latest/1418479-best-poki-games-for-october-2026-what-to-play-right-now",
+        "published": "2026-10-02",
+        "read": "2026-12-24"
+      },
+      {
+        "name": "AppMagic",
+        "url": "https://appmagic.rocks/research/casual-report-H12026",
+        "published": "2026-07-23",
+        "read": "2026-12-24"
+      }
+    ],
+    "trend": 0.259,
+    "scored": "2026-12-24",
+    "status": "proposed",
+    "reviewed": ""
+  },
+  {
+    "id": "sort-food-sticker",
+    "title": "The Tidy Bakery",
+    "pitch": "Cookies and everything else, each in the right basket.",
+    "theme": "theme:food",
+    "style": "sticker",
+    "template": {
+      "play": "sort",
+      "pack": "snack"
+    },
+    "why": "Sorting games are growing faster than any other puzzle this year",
+    "sources": [
+      {
+        "name": "GameDev Reports",
+        "url": "https://gamedevreports.substack.com/p/appmagic-mobile-casual-games-in-h1",
+        "published": "2026-08-06",
+        "read": "2026-12-24"
+      },
+      {
+        "name": "AppMagic",
+        "url": "https://appmagic.rocks/research/casual-report-H12026",
+        "published": "2026-07-23",
+        "read": "2026-12-24"
+      },
+      {
+        "name": "PocketGamer.biz",
+        "url": "https://www.pocketgamer.biz/report-hypercasual-and-puzzle-games-dominate-the-browser-gaming-space/",
+        "published": "2026-05-21",
+        "read": "2026-12-24"
+      }
+    ],
+    "trend": 0.255,
+    "scored": "2026-12-24",
+    "status": "proposed",
+    "reviewed": ""
+  },
+  {
+    "id": "grow-dino-sticker",
+    "title": "From Egg to Giant",
+    "pitch": "Dinosaur eats apples and grows until nothing is too big.",
+    "theme": "theme:dino",
+    "style": "sticker",
+    "template": {
+      "play": "grow",
+      "pack": "garden",
+      "hero": "more/dino",
+      "catch": [
+        "more/apple",
+        "more/flower"
+      ],
+      "dodge": "more/fire",
+      "title": "From Egg to Giant"
+    },
+    "why": "Games where you eat small things to become big keep drawing players",
+    "sources": [
+      {
+        "name": "The News International",
+        "url": "https://www.thenews.com.pk/latest/1418479-best-poki-games-for-october-2026-what-to-play-right-now",
+        "published": "2026-10-02",
+        "read": "2026-12-24"
+      },
+      {
+        "name": "AppMagic",
+        "url": "https://appmagic.rocks/research/casual-report-H12026",
+        "published": "2026-07-23",
+        "read": "2026-12-24"
+      }
+    ],
+    "trend": 0.24,
+    "scored": "2026-12-24",
+    "status": "proposed",
+    "reviewed": ""
+  },
+  {
+    "id": "pop-winter-cozy",
+    "title": "Snowflake Taps",
+    "pitch": "Tap the drifting snowflake with Snow cub.",
+    "theme": "theme:winter",
+    "style": "cozy",
+    "template": {
+      "play": "pop",
+      "pack": "snow"
+    },
+    "why": "Quick arcade games are what people play most in a browser",
+    "sources": [
+      {
+        "name": "PocketGamer.biz",
+        "url": "https://www.pocketgamer.biz/inside-pokis-vision-for-the-future-of-browser-gaming/",
+        "published": "2026-07-15",
+        "read": "2026-12-24"
+      },
+      {
+        "name": "PocketGamer.biz",
+        "url": "https://www.pocketgamer.biz/report-hypercasual-and-puzzle-games-dominate-the-browser-gaming-space/",
+        "published": "2026-05-21",
+        "read": "2026-12-24"
+      },
+      {
+        "name": "The News International",
+        "url": "https://www.thenews.com.pk/latest/1426594-top-poki-games-to-play-for-free-in-december-2026",
+        "published": "2026-12-06",
+        "read": "2026-12-24"
+      },
+      {
+        "name": "AppMagic",
+        "url": "https://appmagic.rocks/research/casual-report-H12026",
+        "published": "2026-07-23",
+        "read": "2026-12-24"
+      }
+    ],
+    "trend": 0.227,
+    "scored": "2026-12-24",
+    "status": "proposed",
+    "reviewed": ""
+  },
+  {
+    "id": "whack-treasure-cozy",
+    "title": "Gems, Not Grumps",
+    "pitch": "Tap the gem for Little explorer, but never the monster.",
+    "theme": "theme:treasure",
+    "style": "cozy",
+    "template": {
+      "play": "whack",
+      "pack": "spooky",
+      "hero": "more/explorer",
+      "catch": [
+        "more/gem",
+        "more/coin"
+      ],
+      "dodge": "more/monster",
+      "title": "Gems, Not Grumps"
+    },
+    "why": "Quick arcade games are what people play most in a browser",
+    "sources": [
+      {
+        "name": "PocketGamer.biz",
+        "url": "https://www.pocketgamer.biz/inside-pokis-vision-for-the-future-of-browser-gaming/",
+        "published": "2026-07-15",
+        "read": "2026-12-24"
+      },
+      {
+        "name": "PocketGamer.biz",
+        "url": "https://www.pocketgamer.biz/report-hypercasual-and-puzzle-games-dominate-the-browser-gaming-space/",
+        "published": "2026-05-21",
+        "read": "2026-12-24"
+      },
+      {
+        "name": "The News International",
+        "url": "https://www.thenews.com.pk/latest/1426594-top-poki-games-to-play-for-free-in-december-2026",
+        "published": "2026-12-06",
+        "read": "2026-12-24"
+      },
+      {
+        "name": "AppMagic",
+        "url": "https://appmagic.rocks/research/casual-report-H12026",
+        "published": "2026-07-23",
+        "read": "2026-12-24"
+      }
+    ],
+    "trend": 0.227,
+    "scored": "2026-12-24",
+    "status": "proposed",
+    "reviewed": ""
+  },
+  {
+    "id": "pop-food-drawn",
+    "title": "Cookie Tap Party",
+    "pitch": "Tap the drifting cookie with Hamster.",
+    "theme": "theme:food",
+    "style": "drawn",
+    "template": {
+      "play": "pop",
+      "pack": "snack"
+    },
+    "why": "Quick arcade games are what people play most in a browser",
+    "sources": [
+      {
+        "name": "PocketGamer.biz",
+        "url": "https://www.pocketgamer.biz/inside-pokis-vision-for-the-future-of-browser-gaming/",
+        "published": "2026-07-15",
+        "read": "2026-12-24"
+      },
+      {
+        "name": "PocketGamer.biz",
+        "url": "https://www.pocketgamer.biz/report-hypercasual-and-puzzle-games-dominate-the-browser-gaming-space/",
+        "published": "2026-05-21",
+        "read": "2026-12-24"
+      },
+      {
+        "name": "AppMagic",
+        "url": "https://appmagic.rocks/research/casual-report-H12026",
+        "published": "2026-07-23",
+        "read": "2026-12-24"
+      }
+    ],
+    "trend": 0.158,
+    "scored": "2026-12-24",
+    "status": "proposed",
+    "reviewed": ""
+  }
+]
