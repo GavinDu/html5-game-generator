@@ -29,7 +29,7 @@ for (const [name, policy] of [['sort', sortTarget], ['grow', growTarget], ['run'
       const box = await page.evaluate(() => { const r = document.querySelector('#stage canvas').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
       // Like a person: things are dealt with once they are well on the screen.
       const low = { ...s, entities: s.entities.filter((e) => !(e.kind === 'pickup' || /^item/.test(e.def)) || e.y > (name === 'sort' ? 330 : name === 'grow' ? 260 : 0)) };
-      if (s.t > [2.2, 6, 10, 14, 18, 22][mid]) { mid++; await shot('mid' + mid); }
+      if (s.t > [1.6, 6, 10, 14, 18, 22][mid]) { mid++; await shot('mid' + mid); }
       let next = policy(low);
       if (typeof next === 'number') next = next ? { x: next < 0 ? 40 : 350, y: 700 } : null;
       if (next) {
