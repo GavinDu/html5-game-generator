@@ -73,7 +73,7 @@ func TestTemplatesServesTheShortQuestions(t *testing.T) {
 			t.Errorf("%s: default %q is not one of its answers", q.ID, q.Default)
 		}
 	}
-	if len(v.Questions) != 10 || len(steps) != 5 {
+	if len(v.Questions) != 12 || len(steps) != 5 {
 		t.Fatalf("%d questions on %d pages", len(v.Questions), len(steps))
 	}
 	art := v.Packs[0].Hero.Art

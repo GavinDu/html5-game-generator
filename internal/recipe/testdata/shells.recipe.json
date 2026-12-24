@@ -1,0 +1,23 @@
+{
+  "recipe": "1",
+  "title": "Pearl's Shell Quest",
+  "pitch": "Sail out, dive down and find the way to the shell castle!",
+  "genre": "adventure",
+  "hero": {"name": "Pearl the explorer", "sprite": "el_1"},
+  "goodies": [{"name": "pearl", "points": 1}, {"name": "shell", "points": 2}],
+  "hazards": [{"name": "crab"}, {"name": "jellyfish"}],
+  "pace": "calm",
+  "risk": "low",
+  "goal": 9,
+  "lives": 5,
+  "scene": "ocean",
+  "bonus": "golden",
+  "trail": [
+    {"scene": "ship"},
+    {"scene": "reef"},
+    {"scene": "kelp", "or": {"scene": "grotto"}},
+    {"scene": "castle"}
+  ],
+  "winText": "The shell castle is open! Party time!",
+  "loseText": "Oh bubbles! Try again?"
+}

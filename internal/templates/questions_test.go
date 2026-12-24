@@ -27,6 +27,7 @@ func made(t *testing.T, p Pick, style string) *recipe.Recipe {
 		t.Fatal(err)
 	}
 	creative.PinFeel(doc, Feel(p))
+	creative.PinJourney(doc, Journey(p), p.Length)
 	if problems := creative.ValidateDesign(doc); len(problems) > 0 {
 		t.Fatalf("%+v: %v", p, problems)
 	}
@@ -49,6 +50,10 @@ func answer(p Pick, question, id string) (Pick, string) {
 		p.Catch = []string{id}
 	case "dodge":
 		p.Dodge = id
+	case "trail":
+		p.Trail = []string{id}
+	case "meet":
+		p.Meet = []string{id}
 	case "level":
 		p.Level = id
 	case "length":
@@ -126,7 +131,9 @@ func TestCreatorsCanMixACast(t *testing.T) {
 		t.Errorf("words left open: %q", told)
 	}
 	for _, bad := range []Pick{{Hero: "ocean/shell"}, {Hero: "more/car", Catch: []string{"more/robot"}}, {Dodge: "nope/nope"},
-		{Catch: []string{"more/coin", "more/gem", "more/heart", "more/apple"}}, {Level: "brutal"}, {Length: "forever"}, {Surprise: "cash"}, {Progress: "bar"}} {
+		{Catch: []string{"more/coin", "more/gem", "more/heart", "more/apple"}}, {Level: "brutal"}, {Length: "forever"}, {Surprise: "cash"}, {Progress: "bar"},
+		{Trail: []string{"volcano"}}, {Trail: []string{"reef", "reef"}}, {Trail: []string{"ship", "reef", "kelp", "grotto", "castle", "moon"}},
+		{Meet: []string{"ocean/shell"}}, {Meet: []string{"more/cat", "more/dog", "more/bear", "more/frog"}}} {
 		if _, _, problem := Resolve(bad, ""); problem == "" {
 			t.Errorf("%+v should be refused", bad)
 		}
@@ -144,5 +151,33 @@ func TestArtForMatchesWholeWords(t *testing.T) {
 		if ok != (want != "") || ok && c.Name != want {
 			t.Errorf("%q matched %q (%v), want %q", name, c.Name, ok, want)
 		}
+	}
+}
+
+// Places are gone through in the order they were picked, friends are met
+// in the first that has room for them, and neither means anything for a
+// game that goes nowhere.
+func TestAJourneyGoesWhereItWasPicked(t *testing.T) {
+	r := made(t, Pick{Play: "quest", Pack: "ocean", Hero: "more/explorer", Length: "quick",
+		Trail: []string{"ship", "reef", "kelp", "grotto", "castle"}, Meet: []string{"more/explorer", "more/octopus", "more/dragon"}}, "")
+	var got []string
+	for _, p := range r.Trail {
+		stop := p.Scene
+		if p.Or != nil {
+			stop += "|" + p.Or.Scene
+		}
+		if p.Keeper != nil {
+			stop += " " + p.Keeper.Name
+		}
+		got = append(got, stop)
+	}
+	if want := "ship, reef octopus, kelp|grotto dragon, castle"; strings.Join(got, ", ") != want {
+		t.Errorf("went through %q, want %q", strings.Join(got, ", "), want)
+	}
+	if r.Goal != 6 || r.Title != "Little Explorer's Big Adventure" {
+		t.Errorf("goal %d, title %q", r.Goal, r.Title)
+	}
+	if p, _, _ := Resolve(Pick{Play: "catch", Pack: "ocean", Trail: []string{"reef"}, Meet: []string{"more/cat"}}, ""); p.Trail != nil || p.Meet != nil {
+		t.Errorf("a catching game kept a journey: %+v", p)
 	}
 }

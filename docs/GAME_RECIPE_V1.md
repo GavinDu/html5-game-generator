@@ -51,7 +51,10 @@ A recipe states only creative decisions. Everything else is derived.
   hazards is **dodge** (dodger, lives), hazards only is **survive** (win
   after `goal` seconds). **tap**: goodies only is **pop** (tap goodies as
   they drift, no-fail), goodies and hazards is **whack** (tap goodies,
-  tapping a hazard costs a life).
+  tapping a hazard costs a life). **adventure**: goodies only is
+  **wander** (no-fail), goodies and hazards is **quest** (lives).
+- `trail` (optional, adventures only) is the 2 to 6 places the journey goes
+  through ([Adventures](ADVENTURE.md)).
 - Only `title`, `hero` and one goodie or hazard are required.
 - `story` (optional, up to 6 lines of 120 characters) is told while the game
   plays: the first line at the start, the rest as the goal fills (or over

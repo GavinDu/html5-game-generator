@@ -26,7 +26,8 @@ type Question struct {
 // Answer is one choice.
 type Answer struct {
 	creative.Choice
-	// Art is the CastItem ref whose picture shows it, for casting answers.
+	// Art is the CastItem ref whose picture shows it, for casting answers,
+	// or a place's ("place/reef").
 	Art   string
 	Plays []string
 }
@@ -65,12 +66,22 @@ func Questions() []Question {
 	// The path has no place in every catching game, and one answer is no
 	// question.
 	progress := with(func(m recipe.GenreMechanic) bool { return creative.Suits(m.ID, "path") })
+	var places []Answer
+	for _, k := range recipe.PlaceKinds() {
+		places = append(places, Answer{Choice: creative.Choice{ID: k.ID, Name: k.Name}, Art: PlaceArt + "/" + k.ID})
+	}
+	exploring := with(func(m recipe.GenreMechanic) bool {
+		g, _, _ := recipe.LookupMechanic(m.ID)
+		return g.ID == recipe.GenreAdventure
+	})
 	return []Question{
 		{ID: "play", Step: "play", Prompt: "How do you play?", Default: Plays[0], Choices: plays, Max: 1},
 		{ID: "pack", Step: "world", Prompt: "Where does it happen?", Default: packs[0].ID, Choices: worlds, Max: 1},
 		{ID: "hero", Step: "cast", Prompt: "Who is the hero?", Choices: castAnswers("hero"), Max: 1},
 		{ID: "catch", Step: "cast", Prompt: "What do you collect?", Choices: castAnswers("goodie"), Plays: catching, Max: 2},
 		{ID: "dodge", Step: "cast", Prompt: "What gets in the way?", Choices: castAnswers("hazard"), Plays: dodging, Max: 1},
+		{ID: "trail", Step: "cast", Prompt: "Where does the adventure go?", Choices: places, Plays: exploring, Max: MaxTrail},
+		{ID: "meet", Step: "cast", Prompt: "Who do you meet?", Choices: castAnswers("hero"), Plays: exploring, Max: MaxMeet},
 		{ID: "level", Step: "feel", Prompt: "How hard is it?", Default: "normal", Choices: answers(creative.Levels), Max: 1},
 		{ID: "length", Step: "feel", Prompt: "How long is a round?", Default: "regular", Choices: answers(creative.Lengths), Max: 1},
 		{ID: "surprise", Step: "feel", Prompt: "Any surprises?", Default: "golden", Choices: answers(creative.BonusChoices), Max: 1},
@@ -79,6 +90,10 @@ func Questions() []Question {
 		{ID: "style", Step: "look", Prompt: "How does it look?", Default: recipe.StyleIDs[0], Choices: looks, Max: 1},
 	}
 }
+
+// PlaceArt is the art directory of the places an adventure goes through,
+// whose pictures are painted (media.PlacePNG), not drawn.
+const PlaceArt = "place"
 
 func answers(cs []creative.Choice) []Answer {
 	out := make([]Answer, len(cs))

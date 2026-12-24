@@ -145,7 +145,7 @@ report `pixijs-rapier-capability-inventory`).
   animation_complete) and actions (change_health, apply_impulse,
   set_velocity, set_angular_velocity, add_force, set_gravity,
   teleport_entity, set_alpha, set_tint, set_visible, set_asset,
-  emit_particles, camera_shake, camera_follow). `spawn_entity` now
+  emit_particles, camera_shake, camera_follow, enter_place). `spawn_entity` now
   instantiates a scene template for real; `play_sound` and
   `change_scene` execute. Rule `conditions` are evaluated against
   score/health/elapsed time/variables. `timer_elapsed` rules fire on
@@ -154,6 +154,11 @@ report `pixijs-rapier-capability-inventory`).
   carry an optional `key` (KeyboardEvent key value); the runtime owns
   keyboard, tween, and particle-emitter behavior because Pixi core
   ships none of them.
+- **Places** (`explore.places.v1`): `scene.places` divides one world into
+  the places of a journey. The camera and the player stay in the place the
+  run is in, touches are read in world space, the player walks to them at
+  `experience.controls.moveSpeed`, and `enter_place` moves the run on with
+  score, lives and variables intact ([Adventures](ADVENTURE.md)).
 - **Recycling**: an entity with `properties.recycle: true` that is
   destroyed or leaves the bottom of the stage respawns at the top in a
   fresh column — the renewable-rain pattern from v1.0, generalized to

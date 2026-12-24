@@ -20,10 +20,11 @@
       "type": "string"
     },
     "genre": {
-      "description": "how the game is played. falling: The hero slides along the bottom of the screen and catches or dodges things that fall from the sky. Suits styles drawn, sticker, pixel. tap: Things drift down the screen and the player taps them directly; the hero dashes to each tap. Suits styles drawn, sticker, neon.",
+      "description": "how the game is played. falling: The hero slides along the bottom of the screen and catches or dodges things that fall from the sky. Suits styles drawn, sticker, pixel. tap: Things drift down the screen and the player taps them directly; the hero dashes to each tap. Suits styles drawn, sticker, neon. adventure: The hero travels from place to place, finds what someone there needs, and picks the way on. Suits styles drawn, sticker, neon, pixel.",
       "enum": [
         "falling",
-        "tap"
+        "tap",
+        "adventure"
       ],
       "type": "string"
     },
@@ -185,6 +186,98 @@
     "title": {
       "description": "game title, at most 60 characters",
       "type": "string"
+    },
+    "trail": {
+      "description": "adventure only: the 2 to 6 places the journey goes through, in order; leave out for the default journey",
+      "items": {
+        "additionalProperties": false,
+        "description": "a place on the way",
+        "properties": {
+          "keeper": {
+            "additionalProperties": false,
+            "description": "who the hero meets and helps here; leave out for the place's own",
+            "properties": {
+              "name": {
+                "description": "short noun shown to players, e.g. \"penguin\"",
+                "type": "string"
+              },
+              "sprite": {
+                "description": "image ID from the creator's drawing; empty string for drawn-for-you art",
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "sprite"
+            ],
+            "type": "object"
+          },
+          "or": {
+            "additionalProperties": false,
+            "description": "another place the player can choose instead; never for the first or the last",
+            "properties": {
+              "keeper": {
+                "additionalProperties": false,
+                "description": "who the hero meets and helps here; leave out for the place's own",
+                "properties": {
+                  "name": {
+                    "description": "short noun shown to players, e.g. \"penguin\"",
+                    "type": "string"
+                  },
+                  "sprite": {
+                    "description": "image ID from the creator's drawing; empty string for drawn-for-you art",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "sprite"
+                ],
+                "type": "object"
+              },
+              "scene": {
+                "enum": [
+                  "ship",
+                  "reef",
+                  "kelp",
+                  "grotto",
+                  "castle",
+                  "moon",
+                  "meadow",
+                  "sweets",
+                  "hollow",
+                  "snowfield"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "scene"
+            ],
+            "type": "object"
+          },
+          "scene": {
+            "enum": [
+              "ship",
+              "reef",
+              "kelp",
+              "grotto",
+              "castle",
+              "moon",
+              "meadow",
+              "sweets",
+              "hollow",
+              "snowfield"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "scene"
+        ],
+        "type": "object"
+      },
+      "type": "array"
     },
     "winText": {
       "description": "short message when the player wins, or empty",

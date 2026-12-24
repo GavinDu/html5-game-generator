@@ -72,6 +72,10 @@ func RequiredCapabilities(d *Document) []string {
 		if len(s.Layers) > 0 {
 			need["render.parallax"] = true
 		}
+		if len(s.Places) > 0 {
+			need[CapabilityPlaces] = true
+			need["fx.camera"] = true
+		}
 		if len(s.Joints) > 0 {
 			need["physics.joints"] = true
 		}

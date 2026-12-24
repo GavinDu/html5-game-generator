@@ -43,6 +43,8 @@ type SpecRequest struct {
 	// picture, and Scene the place they picked; empty fields are open.
 	Feel  Feel
 	Scene string
+	// Journey is where an adventure goes and who is met there.
+	Journey Journey
 	// Gist is set when the game is made from the creator's own content
 	// (a ContentKit): the specifier must keep it and fill only what it
 	// leaves open. Elements then hold the content's pictures and named
@@ -173,6 +175,9 @@ func ValidateDesign(doc *model.DesignDoc) []string {
 	for i, h := range r.Hazards {
 		use(fmt.Sprintf("hazards[%d]", i), h.Sprite)
 	}
+	for i, k := range r.Keepers() {
+		use(fmt.Sprintf("keeper %d", i+1), k.Sprite)
+	}
 	return p
 }
 
@@ -208,6 +213,8 @@ func Describe(doc *model.DesignDoc) {
 		doc.Mechanics = fmt.Sprintf("Tap the drifting %s but never the %s; %s dashes to each tap.", nameList(r.Goodies), nameList(r.Hazards), r.Hero.Name)
 	case "catch":
 		doc.Mechanics = fmt.Sprintf("%s to move %s and catch falling %s.", verb, r.Hero.Name, nameList(r.Goodies))
+	case "quest", "wander":
+		doc.Mechanics = fmt.Sprintf("Touch where %s should go. Find %s for whoever is there, and the way to the next place opens.", r.Hero.Name, nameList(r.Goodies))
 	case "dodge":
 		doc.Mechanics = fmt.Sprintf("%s to move %s, catch falling %s and dodge falling %s.", verb, r.Hero.Name, nameList(r.Goodies), nameList(r.Hazards))
 	default:

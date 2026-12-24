@@ -42,9 +42,14 @@ var (
 		"get": true, "gets": true, "getting": true, "go": true, "goes": true, "out": true,
 		"up": true, "down": true, "around": true, "away": true, "stay": true, "stays": true,
 		"run": true, "runs": true, "running": true, "jump": true, "jumps": true, "jumping": true,
-		"swim": true, "swims": true, "swimming": true,
+		"swim": true, "swims": true, "swimming": true, "small": true, "short": true,
 	}
-	ideaBreak = map[string]bool{
+	// Words for the journey itself, and for making one.
+	ideaTrip = map[string]bool{
+		"adventure": true, "adventures": true, "quest": true, "journey": true, "expedition": true, "voyage": true,
+	}
+	ideaExplore = map[string]bool{"explore": true, "explores": true, "exploring": true}
+	ideaBreak   = map[string]bool{
 		"and": true, "while": true, "but": true, "from": true, "in": true, "on": true, "with": true,
 		"without": true, "at": true, "into": true, "under": true, "over": true, "before": true,
 		"after": true, "then": true, "or": true, "for": true, "by": true, "so": true, "until": true,
@@ -59,7 +64,7 @@ var (
 // made from words alone with every paid model switched off. Labels are
 // the creator's own words; ART draws them as procedural sprites.
 func IdeaElements(idea string) []model.Element {
-	words := ideaWords(idea)
+	words := ideaCast(ideaWords(idea))
 	hero, goodie, hazard := "", "", ""
 	firstVerb := -1
 	for i, w := range words {
@@ -126,6 +131,33 @@ func IdeaElements(idea string) []model.Element {
 		els = append(els, ideaElement(len(els)+1, hazard, "prop"))
 	}
 	return els
+}
+
+// ideaCast leaves out the words that say where an adventure goes and not
+// who is in it: "a fox on a snowy adventure" is about a fox, and "a girl
+// explores the sea" about a girl. They still choose the genre and the place.
+func ideaCast(words []string) []string {
+	ends := func(w string) bool { return w == "," || ideaBreak[w] || ideaCatchVerbs[w] || ideaDodgeVerbs[w] }
+	var out []string
+	for i := 0; i < len(words); i++ {
+		switch w := words[i]; {
+		case ideaTrip[w]:
+			from := len(out)
+			for from > 0 && !ends(out[from-1]) {
+				from--
+			}
+			if from > 1 && (out[from-1] == "on" || out[from-1] == "in" || out[from-1] == "for") {
+				out = out[:from-1]
+			}
+		case ideaExplore[w] && len(out) > 0:
+			for i+1 < len(words) && !ends(words[i+1]) {
+				i++
+			}
+		default:
+			out = append(out, w)
+		}
+	}
+	return out
 }
 
 func ideaElement(n int, label, kind string) model.Element {

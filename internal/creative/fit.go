@@ -18,6 +18,9 @@ var (
 	fitPathWords = words("escape", "escapes", "escaping", "flee", "flees", "fleeing", "chase",
 		"chased", "chasing", "race", "races", "racing", "run", "runs", "running", "journey",
 		"home", "exit", "door", "rescue", "rescues", "trip", "adventure", "quest", "away", "getaway")
+	// Going places: the adventure genre.
+	fitAdventureWords = words("adventure", "adventures", "explore", "explores", "exploring", "explorer",
+		"quest", "journey", "expedition", "voyage")
 	// Asking for a challenge keeps hazards at full strength.
 	fitHardWords = words("hard", "harder", "challenge", "challenging", "tough", "danger",
 		"dangerous", "scary", "battle", "fight", "boss", "extreme", "impossible")
@@ -38,7 +41,8 @@ func words(ws ...string) map[string]bool {
 // FitToWords sets the recipe fields a creator's words decide, leaving any
 // field the creator (or a pinned pick) already set alone:
 //
-//   - genre: tap when the idea is about tapping or popping things;
+//   - genre: tap when the idea is about tapping or popping things, and an
+//     adventure when it is about one or about exploring;
 //   - progress: a path to an exit for escapes, chases, races and journeys;
 //   - risk: low unless the idea asks for a challenge, because hazards are
 //     a side risk to catching for the young players most games are made
@@ -65,7 +69,10 @@ func FitToWords(r *recipe.Recipe, text ...string) {
 	if r.Genre == "" && any(fitTapWords) {
 		r.Genre = "tap"
 	}
-	if r.Progress == "" && r.Genre != "tap" && any(fitPathWords) && len(r.Hazards) > 0 {
+	if r.Genre == "" && any(fitAdventureWords) && len(r.Goodies) > 0 {
+		r.Genre = recipe.GenreAdventure
+	}
+	if r.Progress == "" && (r.Genre == "" || r.Genre == recipe.DefaultGenre) && any(fitPathWords) && len(r.Hazards) > 0 {
 		r.Progress = "path"
 	}
 	if r.Risk == "" {

@@ -24,6 +24,9 @@
 //	tap
 //	  goodies only        -> pop     (archetype tapper, no-fail)
 //	  goodies and hazards -> whack   (archetype tapper, lives)
+//	adventure
+//	  goodies only        -> wander  (archetype explorer, no-fail)
+//	  goodies and hazards -> quest   (archetype explorer, lives)
 //
 // The optional style picks the look from the styles the genre lists. New
 // genres and styles are added as catalog entries with defaults, never by
@@ -84,6 +87,9 @@ type Recipe struct {
 	// Bonus is a surprise that drops in now and then: "golden" (a swaying
 	// golden star worth BonusPoints) or "heart" (gives a life back).
 	Bonus string `json:"bonus,omitempty"`
+	// Trail is where an adventure goes, place by place (places.go). Empty
+	// is the default journey for the scene.
+	Trail []Place `json:"trail,omitempty"`
 }
 
 // Actor is one character or object. Sprite names an image the art stage
@@ -231,6 +237,9 @@ func (r *Recipe) Check() []string {
 	if r.Bonus != "" && !contains(Bonuses, r.Bonus) {
 		add("bonus must be one of %s", strings.Join(Bonuses, ", "))
 	}
+	if genreOK {
+		r.checkTrail(genre, add, checkActor)
+	}
 	if len(r.Story) > MaxStory {
 		add("at most %d story lines", MaxStory)
 	}
@@ -276,6 +285,10 @@ type Sprite struct {
 	// (media.PathPNG), "backdrop" is the painted scene (media.BackdropPNG)
 	// and "bonus" is the surprise (media.BonusPNG).
 	Band int `json:"band,omitempty"`
+	// Scene is the place a "backdrop" sprite shows when a game has several.
+	// A "prop" or "keeper" sprite that is not FromDrawing is ready-made art
+	// called Name.
+	Scene string `json:"scene,omitempty"`
 }
 
 // Result is the compiled game: canonical IR plus the art it references.
@@ -430,6 +443,10 @@ func normalize(in *Recipe) normalized {
 	if (n.Bonus == "golden" && len(n.Goodies) == 0) || (n.Bonus == "heart" && n.Lives == 0) {
 		n.Bonus = ""
 	}
+	if n.Genre == GenreAdventure {
+		n.FillTrail()
+		n.Trail = cleanTrail(n.Trail)
+	}
 	n.Story = append([]string(nil), n.Story...)
 	for i := range n.Story {
 		n.Story[i] = clip(strings.TrimSpace(n.Story[i]), MaxStoryLine)
@@ -534,7 +551,7 @@ func (c *compiler) compile() *Result {
 	// Scenery: still decorations, no physics and no rules, so they can
 	// never change play or balance.
 	for i, s := range c.opts.Scenery {
-		if c.assets[s.Sprite] {
+		if c.assets[s.Sprite] || play.world != nil {
 			continue
 		}
 		art := c.sprite(cleanActor(s, false), s.Sprite, "scenery")
@@ -558,12 +575,15 @@ func (c *compiler) compile() *Result {
 		ID: themeAsset, Kind: "audio", URI: "audio/theme.wav", MIMEType: "audio/wav", Source: "generated", AltText: "background music",
 	})
 	scene := gameir.Scene{ID: "main", WorldSize: []float64{worldW, worldH}, Entities: c.entities}
-	if n.Scene != "" {
+	if play.world != nil {
+		// A journey paints each of its places itself.
+		scene.WorldSize, scene.Places, scene.BackgroundColor = play.world, play.places, play.ground
+	} else if n.Scene != "" {
 		scene.BackgroundAssetID = c.progressArt("backdrop", n.Scene+" scene", "backdrop", 0)
 		scene.BackgroundColor = media.SceneColor(n.Scene, n.style.ID)
 	}
 	switch {
-	case n.Scene != "":
+	case n.Scene != "" || play.world != nil:
 	case n.Sky != "":
 		scene.BackgroundColor = strings.ToLower(n.Sky)
 	case n.style.Sky != "":
@@ -1029,5 +1049,6 @@ func (r *Recipe) Clone() *Recipe {
 	out := *r
 	out.Goodies = append([]Actor(nil), r.Goodies...)
 	out.Hazards = append([]Actor(nil), r.Hazards...)
+	out.Trail = cloneTrail(r.Trail)
 	return &out
 }

@@ -32,6 +32,9 @@ type ExpControls struct {
 	Scheme       string `json:"scheme"`
 	Hint         string `json:"hint,omitempty"`
 	MovementAxes string `json:"movementAxes,omitempty"` // input.movement_axes.v1: x | xy
+	// MoveSpeed is how fast the hero walks to where the player points, in
+	// px/s (explore.places.v1).
+	MoveSpeed float64 `json:"moveSpeed,omitempty"`
 }
 
 type ExpChaserGap struct {
@@ -103,7 +106,7 @@ type ExpFeedback struct {
 }
 
 var (
-	expArchetypes = enum("catcher", "dodger", "tapper", "runner", "physics", "puzzle")
+	expArchetypes = enum("catcher", "dodger", "tapper", "runner", "physics", "puzzle", "explorer")
 	// Schemes are the control gestures the character controller really
 	// performs; swipe and stick_button were removed 2026-10-23 with the
 	// rest of the unimplemented vocabulary (see ir.go assetKinds).
