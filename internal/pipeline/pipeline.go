@@ -1,6 +1,7 @@
 // Package pipeline runs the async generation job: spec -> (user confirm) ->
-// art -> codegen -> validate -> publish. ANALYZE and SPEC call a
-// creative.Analyzer/Specifier (a model provider, or the Stub); ART cuts
+// art -> codegen -> validate -> publish. ANALYZE and SPEC are rules
+// (package creative); a model, when one is configured, is asked at most
+// once per game, during SPEC, for what the creator left open. ART cuts
 // sprites out of the creator's drawing; CODEGEN compiles the design's game
 // recipe to Game IR. Every stage records latency/tokens/cost.
 package pipeline
@@ -22,7 +23,6 @@ import (
 	"doodlequest/internal/gameir"
 	"doodlequest/internal/media"
 	"doodlequest/internal/model"
-	"doodlequest/internal/recipe"
 	"doodlequest/internal/restyle"
 	"doodlequest/internal/store"
 	"doodlequest/internal/templates"
@@ -60,6 +60,10 @@ type Runner struct {
 	browserGateMu       sync.RWMutex
 	browserGate         BrowserGate
 	browserGateRequired bool
+	// gapFiller is the model asked for what a creator left open; nil keeps
+	// the rules' own names and words.
+	gapFiller  creative.GapFiller
+	gapTimeout time.Duration
 	// restyleEditor is the image model ART restyles with before the
 	// procedural restylers; nil draws styles procedurally only.
 	restyleEditor  restyle.ImageEditor
@@ -93,9 +97,8 @@ func runBrowserGate(ctx context.Context, gate BrowserGate, gameID string, ir *ga
 	}
 }
 
-// NewRunner uses the model-free Heuristic for ANALYZE and SPEC until a
-// model provider is configured: it cuts shapes out of the drawing and
-// reads the creator's words for the kind of game.
+// NewRunner designs games by rule (creative.Heuristic): it cuts shapes out
+// of the drawing and reads the creator's words for the kind of game.
 func NewRunner(st store.Store) *Runner {
 	return &Runner{store: st, analyzer: creative.Heuristic{}, specifier: creative.Heuristic{}, providerName: "heuristic"}
 }
@@ -111,8 +114,8 @@ func (r *Runner) ConfigureRestyle(editor restyle.ImageEditor, timeout time.Durat
 	r.restyleTimeout = timeout
 }
 
-// ConfigureCreative installs the model provider for ANALYZE and SPEC.
-// Call before serving; nil arguments keep the Stub.
+// ConfigureCreative replaces the rules that read pictures and design
+// games. Call before serving; nil arguments keep the Heuristic.
 func (r *Runner) ConfigureCreative(name string, a creative.Analyzer, s creative.Specifier) {
 	if a != nil {
 		r.analyzer = a
@@ -125,18 +128,26 @@ func (r *Runner) ConfigureCreative(name string, a creative.Analyzer, s creative.
 	}
 }
 
+// ConfigureGapFiller installs the model that names and words what a creator
+// left open. It is called at most once per game, never for a game made of
+// picks alone, and a game never depends on its answer. timeout 0 is
+// DefaultGapTimeout. Call before serving.
+func (r *Runner) ConfigureGapFiller(name string, f creative.GapFiller, timeout time.Duration) {
+	r.gapFiller, r.gapTimeout = f, timeout
+	if name != "" {
+		r.providerName = "heuristic + " + name
+	}
+}
+
 // Provider names the configured creative provider ("heuristic" by default).
 func (r *Runner) Provider() string { return r.providerName }
-
-// MaxSpecRevisions bounds the generate -> validate -> revise loop.
-const MaxSpecRevisions = 2
 
 // SourceArtifact is where a game's downscaled source drawing is kept. It is
 // never declared in Game IR, so delivery endpoints cannot serve it.
 const SourceArtifact = "source/drawing.jpg"
 
 // AnalyzeImage runs ANALYZE on an uploaded image: decode (bounded),
-// downscale, and ask the analyzer for elements. It returns the downscaled
+// downscale, and find the elements in it. It returns the downscaled
 // JPEG so the caller can keep it for ART. With no image, keywords become
 // elements and no model is called.
 func (r *Runner) AnalyzeImage(ctx context.Context, images []model.ImageInput, keywords []string) (*creative.Analysis, []byte, *model.LLMUsage, error) {
@@ -225,11 +236,11 @@ type StartOptions struct {
 	// empty lets the specifier choose.
 	Genre string
 	Style string
-	// Template is the creator's picks on the short questions, resolved
+	// Template is the creator's answers to the guided questions, resolved
 	// (templates.Resolve).
 	Template templates.Pick
-	// ReadyMade is a game made of the template alone: its elements are the
-	// pack's art and no model is asked to design it.
+	// ReadyMade is a game made of the answers alone: its elements are
+	// ready-made art, nothing is left open and no model is asked.
 	ReadyMade bool
 	// RecipeChanges edits the parent's recipe when the game is a remix of
 	// a game that kept its recipe.
@@ -326,9 +337,9 @@ func (r *Runner) runSpec(jobID string, elements []model.Element, intent string, 
 			return nil
 		}
 		req := creative.SpecRequest{Elements: elements, Intent: intent, Keywords: keywords, Genre: opts.Genre, Style: opts.Style,
-			Play: opts.Template.Play, Title: opts.Template.Title}
+			Play: opts.Template.Play, Title: opts.Template.Title, Feel: templates.Feel(opts.Template), Scene: opts.Template.Pack}
 		if req.Play != "" {
-			req.Spare = templates.Spare(opts.Template.Pack)
+			req.Spare = templates.Spare(opts.Template)
 		}
 		specifier := r.specifier
 		if opts.ReadyMade {
@@ -341,7 +352,7 @@ func (r *Runner) runSpec(jobID string, elements []model.Element, intent string, 
 			}
 			req.Elements, req.Gist = els, gist
 		}
-		doc, err := r.specifyWithRevisions(specifier, job.GameID, req, record)
+		doc, err := r.design(specifier, job.GameID, req, opts.ReadyMade, record)
 		job.DesignDoc = doc
 		if game, ok := r.store.GetGame(job.GameID); ok && doc != nil {
 			// What a kit's pictures hold and any ready-made art that filled
@@ -409,6 +420,7 @@ func (r *Runner) Confirm(gameID string, doc *model.DesignDoc) (*model.Job, error
 				// The gist is the server's reading of the creator's
 				// content, never part of an edit.
 				doc.Gist = job.DesignDoc.Gist
+				keepReadyMadeArt(doc, job.DesignDoc)
 			}
 			creative.Describe(doc)
 			job.DesignDoc = doc
@@ -463,16 +475,15 @@ func (r *Runner) runRemaining(jobID string) {
 	// remix copies every asset its parent's IR declares, so the child
 	// package cannot reference a file that was not copied.
 	r.runStage(job, model.StageArt, func() error {
-		if recipeRemix {
-			r.renderRemixArt(job.GameID, parent, doc, cut)
-			return nil
-		}
-		if parent == nil {
-			r.renderPlannedArt(job.GameID, doc, cut)
-			r.store.PutArtifact(job.GameID, "audio/theme.wav", media.MusicWAV(doc.MusicMood), "audio/wav")
-			for _, id := range plannedSounds(doc, job.GameID) {
-				r.store.PutArtifact(job.GameID, recipe.SoundURI(id), media.SFXWAV(id), "audio/wav")
+		files := artFiles{}
+		if recipeRemix || parent == nil {
+			if recipeRemix {
+				r.renderRemixArt(job.GameID, parent, doc, cut, files)
+			} else {
+				r.renderPlannedArt(job.GameID, doc, cut, files)
 			}
+			files.putSounds(doc, job.GameID)
+			r.store.PutArtifacts(job.GameID, files)
 			return nil
 		}
 		for _, asset := range parent.GameIR.Assets {
@@ -483,8 +494,9 @@ func (r *Runner) runRemaining(jobID string) {
 			if !exists {
 				return fmt.Errorf("remix parent asset %q (%s) is missing", asset.ID, asset.URI)
 			}
-			r.store.PutArtifact(job.GameID, asset.URI, data, contentType)
+			files.put(asset.URI, data, contentType)
 		}
+		r.store.PutArtifacts(job.GameID, files)
 		return nil
 	})
 	if r.stopOnStageFailure(job) {
@@ -607,7 +619,7 @@ func (r *Runner) runRemaining(jobID string) {
 					source = "library"
 				case cut[ref.AssetID]:
 					source = "user_drawing"
-				case ref.Procedure == "star":
+				case ref.Procedure == "backdrop" || ref.Procedure == "bonus":
 					source = "procedural"
 				}
 				m.Assets.Sprites = append(m.Assets.Sprites, model.SpriteAsset{ID: ref.AssetID, Src: ref.URI, Source: source, Label: ref.Alt})
@@ -691,6 +703,7 @@ func (r *Runner) runStageUsage(job *model.Job, name model.StageName, fn func(rec
 		}
 		switch {
 		case u.Provider == "" || u.Provider == "stub":
+		case u.Model == "" && st.TokensIn+st.TokensOut > 0: // a model already named the stage
 		case u.Model == "":
 			st.Provider = u.Provider
 		default:

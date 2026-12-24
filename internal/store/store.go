@@ -67,6 +67,8 @@ type Store interface {
 	GetGroupByInvite(code string) (*model.Group, bool)
 
 	PutArtifact(gameID, name string, data []byte, contentType string)
+	// PutArtifacts stores several of a game's files as one save.
+	PutArtifacts(gameID string, files map[string]Artifact)
 	GetArtifact(gameID, name string) ([]byte, string, bool)
 
 	// (The v1 SubmitScore/Leaderboard pair was removed 2026-10-23: it
@@ -95,6 +97,8 @@ type MemoryStore struct {
 	persistenceTargetPath string
 	persistenceConfigured bool
 	persistenceErr        string
+	// batches is how many Batch calls are running; saves wait for them.
+	batches int
 }
 
 func NewMemoryStore() *MemoryStore {
@@ -294,7 +298,7 @@ func writeAtomicFile(path string, data []byte) error {
 // swallowed by design (same posture as the social state file): a disk
 // problem must not take request handling down with it.
 func (s *MemoryStore) persistLocked() {
-	if s.persistPath == "" {
+	if s.persistPath == "" || s.batches > 0 {
 		return
 	}
 	data, err := json.Marshal(storeSnapshot{
@@ -319,6 +323,23 @@ func (s *MemoryStore) persistLocked() {
 		return
 	}
 	s.persistenceErr = ""
+}
+
+// Batch runs fn and saves once when it returns, not once per change. The
+// snapshot is the whole store, so loading games at startup one save at a
+// time takes minutes when there are many. Use it only before serving: a
+// crash inside fn loses what fn did, which the next start does again.
+func (s *MemoryStore) Batch(fn func()) {
+	s.mu.Lock()
+	s.batches++
+	s.mu.Unlock()
+	defer func() {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		s.batches--
+		s.persistLocked()
+	}()
+	fn()
 }
 
 func (s *MemoryStore) CreateIngest(r *model.IngestResult) {
@@ -451,12 +472,21 @@ func (s *MemoryStore) GetGroupByInvite(code string) (*model.Group, bool) {
 }
 
 func (s *MemoryStore) PutArtifact(gameID, name string, data []byte, contentType string) {
+	s.PutArtifacts(gameID, map[string]Artifact{name: {Data: data, ContentType: contentType}})
+}
+
+func (s *MemoryStore) PutArtifacts(gameID string, files map[string]Artifact) {
+	if len(files) == 0 {
+		return
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.artifacts[gameID] == nil {
 		s.artifacts[gameID] = make(map[string]Artifact)
 	}
-	s.artifacts[gameID][name] = Artifact{Data: data, ContentType: contentType}
+	for name, f := range files {
+		s.artifacts[gameID][name] = f
+	}
 	s.persistLocked()
 }
 

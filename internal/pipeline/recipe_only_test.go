@@ -9,16 +9,16 @@ import (
 	"doodlequest/internal/store"
 )
 
-// Every new game compiles from a game recipe. A design without one is
-// sent back to the specifier like any other oracle problem.
-func TestDesignWithoutRecipeIsRevisedThenFails(t *testing.T) {
+// Every new game compiles from a game recipe. A design without one fails
+// like any other oracle problem.
+func TestDesignWithoutRecipeFails(t *testing.T) {
 	st := store.NewMemoryStore()
 	noRecipe := &model.DesignDoc{Title: "Just a title", MusicMood: "calm"}
 	spec := &scriptedSpecifier{designs: []*model.DesignDoc{noRecipe}}
 	_, game, job := newRecipeGame(t, st, spec)
 	failed := waitPipelineStatus(t, st, job.ID, model.JobFailed)
-	if len(spec.calls) != MaxSpecRevisions+1 || !strings.Contains(failed.Error, "design has no game recipe") {
-		t.Fatalf("calls=%d error=%q", len(spec.calls), failed.Error)
+	if !strings.Contains(failed.Error, "design has no game recipe") {
+		t.Fatalf("error=%q", failed.Error)
 	}
 	if g, _ := st.GetGame(game.ID); g.GameIR != nil {
 		t.Fatal("a design without a recipe must never publish")

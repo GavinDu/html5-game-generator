@@ -43,28 +43,38 @@ func TestTemplatesServesTheShortQuestions(t *testing.T) {
 	}
 	var v templatesView
 	decode(t, rec, &v)
-	options := map[string]map[string]bool{"play": {}, "pack": {}, "style": {}}
-	for _, p := range v.Plays {
-		options["play"][p.ID] = true
-	}
 	for _, p := range v.Packs {
-		options["pack"][p.ID] = true
 		if len(p.Titles) != len(v.Plays) {
 			t.Errorf("%s has %d names for %d ways to play", p.ID, len(p.Titles), len(v.Plays))
 		}
+		if rec := do(t, srv, "GET", strings.ReplaceAll(p.Backdrop, "{style}", "neon"), nil, ""); rec.Code != http.StatusOK {
+			t.Errorf("%s has no painted scene: %d", p.ID, rec.Code)
+		}
 	}
-	for _, s := range v.Styles {
-		options["style"][s.ID] = true
-	}
-	if len(v.Questions) != 3 {
-		t.Fatalf("questions: %+v", v.Questions)
-	}
+	steps := map[string]bool{}
 	for _, q := range v.Questions {
-		for _, o := range append([]string{q.Default}, q.Options...) {
-			if !options[q.ID][o] || q.Prompt == "" {
-				t.Errorf("question %s offers %q, which is not in the catalog", q.ID, o)
+		steps[q.Step] = true
+		if q.Prompt == "" || q.Max < 1 || len(q.Choices) < 2 || len(q.Options) != len(q.Choices) {
+			t.Errorf("question %+v", q)
+		}
+		known := q.Default == "" && q.Step == "cast"
+		for i, c := range q.Choices {
+			known = known || c.ID == q.Default
+			if q.Options[i] != c.ID || c.Name == "" {
+				t.Errorf("%s offers %+v", q.ID, c)
+			}
+			if c.Art != "" {
+				if rec := do(t, srv, "GET", strings.ReplaceAll(c.Art, "{style}", "drawn"), nil, ""); rec.Code != http.StatusOK {
+					t.Errorf("%s/%s has no picture: %d", q.ID, c.ID, rec.Code)
+				}
 			}
 		}
+		if !known {
+			t.Errorf("%s: default %q is not one of its answers", q.ID, q.Default)
+		}
+	}
+	if len(v.Questions) != 10 || len(steps) != 5 {
+		t.Fatalf("%d questions on %d pages", len(v.Questions), len(steps))
 	}
 	art := v.Packs[0].Hero.Art
 	for _, s := range v.Styles {
@@ -116,6 +126,18 @@ func TestPicksAloneMakeAGame(t *testing.T) {
 	game, _ = makeFrom(t, srv, st, map[string]any{"template": map[string]any{"pack": "ocean", "title": "  Sheldon's   Swim "}})
 	if game.Recipe.Mechanic() != "dodge" || game.Title != "Sheldon's Swim" {
 		t.Fatalf("%s / %q", game.Recipe.Mechanic(), game.Title)
+	}
+
+	// Every other question reaches the game too.
+	mixed, _ := makeFrom(t, srv, st, map[string]any{"style": "sticker", "template": map[string]any{"play": "catch", "pack": "snow",
+		"hero": "more/robot", "catch": []string{"more/coin", "more/gem"}, "level": "tricky", "length": "quick", "surprise": "none", "progress": "path"}})
+	if r := mixed.Recipe; r.Hero.Sprite != "art_more_robot" || len(r.Goodies) != 2 || r.Pace != "fast" || r.Goal != 8 || r.Bonus != "" ||
+		r.Progress != "path" || r.Scene != "snow" || mixed.Title == "" {
+		t.Fatalf("answers: %+v", r)
+	}
+	shown = do(t, srv, "GET", "/v1/templates/art/sticker/snow/backdrop.png", nil, "").Body.Bytes()
+	if inGame, _, _ := st.GetArtifact(mixed.ID, "sprites/backdrop.png"); len(shown) == 0 || !bytes.Equal(shown, inGame) {
+		t.Error("the game does not happen in the place the creator saw")
 	}
 
 	// It remixes like any other game, and a new look redraws its art.
@@ -207,6 +229,8 @@ func TestTemplatePicksAreChecked(t *testing.T) {
 	for _, c := range []struct{ body, code string }{
 		{`{"template":{"play":"runner","pack":"space"}}`, "invalid_template"},
 		{`{"template":{"pack":"castle"}}`, "invalid_template"},
+		{`{"template":{"pack":"space","hero":"more/apple"}}`, "invalid_template"},
+		{`{"template":{"pack":"space","level":"brutal"}}`, "invalid_template"},
 		{`{"template":{"play":"pop","pack":"space"},"genre":"falling"}`, "invalid_template"},
 		{`{"template":{"play":"pop","pack":"space"},"style":"pixel"}`, "invalid_genre_or_style"},
 		{`{"template":{"pack":"space"},"parent_game_id":"x"}`, "invalid_template"},

@@ -49,7 +49,8 @@ func Run() {
 	if invDir == "" {
 		invDir = "inventory"
 	}
-	if err := inventory.Load(st, invDir); err != nil {
+	st.Batch(func() { err = inventory.Load(st, invDir) })
+	if err != nil {
 		log.Fatalf("inventory: %v", err)
 	}
 	// Persisted goroutines cannot resume across restarts. Retire orphaned
@@ -59,17 +60,17 @@ func Run() {
 		log.Printf("recovered %d interrupted generation job(s) as failed", interrupted)
 	}
 	runner := pipeline.NewRunner(st)
-	// Creative provider for ANALYZE + SPEC: DQ_LLM_PROVIDER=anthropic
-	// (model: DQ_LLM_MODEL, default claude-opus-5-5), or unset/heuristic for
-	// the model-free default (shapes cut from the drawing, the creator's
-	// words choose the game).
+	// Games are designed by rule from the creator's answers.
+	// DQ_LLM_PROVIDER=anthropic (model: DQ_LLM_MODEL, default
+	// claude-opus-5-5) adds one optional call per game that names and words
+	// what the creator left open; unset or "heuristic" leaves it out.
 	if p := strings.ToLower(strings.TrimSpace(os.Getenv("DQ_LLM_PROVIDER"))); p != "" && p != "heuristic" {
 		provider, err := llm.FromEnv()
 		if err != nil {
 			log.Fatalf("creative provider: %v", err)
 		}
 		if provider != nil {
-			runner.ConfigureCreative("anthropic:"+provider.Model(), provider, provider)
+			runner.ConfigureGapFiller("anthropic:"+provider.Model(), provider, 0)
 		}
 	}
 	log.Printf("creative provider: %s", runner.Provider())
@@ -96,7 +97,9 @@ func Run() {
 	// (older posts, shipped samples whose gameplay changed). No model or
 	// paid service is used. DQ_POSTER_BACKFILL=false turns this off.
 	if !strings.EqualFold(strings.TrimSpace(os.Getenv("DQ_POSTER_BACKFILL")), "false") {
-		log.Printf("poster backfill: %d game(s) got a poster", srv.BackfillPublishPosters(context.Background()))
+		n := 0
+		st.Batch(func() { n = srv.BackfillPublishPosters(context.Background()) })
+		log.Printf("poster backfill: %d game(s) got a poster", n)
 	}
 
 	port := os.Getenv("PORT")

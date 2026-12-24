@@ -728,9 +728,9 @@ func (s *Server) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 	}
 	readyMade := false
 	if pack, ok := templates.LookupPack(pick.Pack); ok && len(elements) == 0 && content == nil {
-		// Nothing but picks: the ready-made world is the whole cast.
+		// Nothing but answers: ready-made art is the whole cast.
 		readyMade = true
-		elements = pack.Elements(pick.Play)
+		elements = pack.Elements(pick)
 	}
 	if len(elements) == 0 && content == nil {
 		writeErr(w, http.StatusBadRequest, "need elements, an intent, content, a template pack, or a valid ingest_id")

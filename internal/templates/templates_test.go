@@ -38,7 +38,7 @@ func TestEveryPackPlaysEveryWayInEveryStyle(t *testing.T) {
 		for _, play := range Plays {
 			g, _, _ := recipe.LookupMechanic(play)
 			for _, style := range append([]string{""}, g.Styles...) {
-				els := p.Elements(play)
+				els := p.Elements(Pick{Play: play})
 				doc, usage, err := Specifier{Pick{Pack: p.ID, Play: play}}.Specify(context.Background(), creative.SpecRequest{Elements: els, Style: style})
 				if err != nil || usage.CostUSD != 0 {
 					t.Fatalf("%s/%s/%s: %v %+v", p.ID, play, style, err, usage)

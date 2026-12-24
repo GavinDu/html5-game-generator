@@ -1,15 +1,16 @@
-// Package creative is the provider-neutral contract for the creative
-// stages of generation: ANALYZE (image → elements) and SPEC (elements →
-// a design built around a game recipe). The pipeline depends only on these
-// interfaces; model providers live in their own packages. The model-free
-// Heuristic is the default, so the pipeline runs with no provider
-// configured.
+// Package creative designs a game from what a creator gave: ANALYZE
+// (picture → elements) and SPEC (elements and answers → a design built
+// around a game recipe) are rules (Heuristic) and always produce a playable
+// game. A model, when one is configured, only fills the gaps in a finished
+// design (GapFiller, gaps.go); providers live in their own packages.
 package creative
 
 import (
 	"context"
 	"fmt"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"doodlequest/internal/model"
 	"doodlequest/internal/recipe"
@@ -21,8 +22,7 @@ type Analysis struct {
 	Intent   string
 }
 
-// SpecRequest is the SPEC stage input. Previous and Problems are set when
-// a design is being revised after failing validation.
+// SpecRequest is the SPEC stage input.
 type SpecRequest struct {
 	Elements []model.Element
 	Intent   string
@@ -38,9 +38,11 @@ type SpecRequest struct {
 	Title string
 	// Spare is ready-made art for a role Play needs and the creator's
 	// content leaves empty.
-	Spare    Spare
-	Previous *model.DesignDoc
-	Problems []string
+	Spare Spare
+	// Feel is the creator's answers on level, length, surprise and progress
+	// picture, and Scene the place they picked; empty fields are open.
+	Feel  Feel
+	Scene string
 	// Gist is set when the game is made from the creator's own content
 	// (a ContentKit): the specifier must keep it and fill only what it
 	// leaves open. Elements then hold the content's pictures and named
@@ -117,10 +119,11 @@ func RemixDesignDoc(elements []model.Element, keywords []string) *model.DesignDo
 }
 
 func upperFirst(s string) string {
-	if s == "" {
+	first, n := utf8.DecodeRuneInString(s)
+	if n == 0 {
 		return s
 	}
-	return strings.ToUpper(s[:1]) + s[1:]
+	return string(unicode.ToUpper(first)) + s[n:]
 }
 
 // MusicMoods are the moods media.MusicWAV understands.

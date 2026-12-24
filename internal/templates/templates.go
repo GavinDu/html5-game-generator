@@ -1,7 +1,8 @@
-// Package templates is the ready-made half of making a game: the short
-// questions a new creator answers, the ways to play, and the art packs
+// Package templates is the ready-made half of making a game: the guided
+// questions a creator answers, the ways to play, and the art packs
 // ("worlds") that fill a game when the creator brings nothing of their
-// own. Two picks, a way to play and a world, are a whole game.
+// own. Two picks, a way to play and a world, are a whole game; every other
+// question has a default.
 //
 // It adds no second generator. Ways to play are the recipe's mechanics
 // (internal/recipe), looks are the styles a genre lists, and a template
@@ -12,7 +13,9 @@ package templates
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"doodlequest/internal/creative"
@@ -43,12 +46,26 @@ type Pack struct {
 	Goodies []Item
 	Hazard  Item
 	Scenery Item
-	// Sky is the background behind the art as drawn; every other style
-	// brings its own.
+	// Sky is the color behind the art on a card; the game itself plays in
+	// the world's painted scene (media.BackdropPNG).
 	Sky  string
 	Mood string
 	// Titles names the game for each way to play.
 	Titles map[string]string
+	// Words tell the world's small story while it plays: how it opens, the
+	// line near the end, and what winning and losing say. {hero},
+	// {goodies} and {hazards} stand for the cast, so they fit whoever the
+	// creator put in it.
+	Words Words
+}
+
+// Words are the lines a ready-made game says.
+type Words struct {
+	Open  string // with something to catch or tap
+	Dodge string // when dodging is all there is
+	Near  string
+	Win   string
+	Lose  string
 }
 
 var packs = []Pack{
@@ -60,6 +77,10 @@ var packs = []Pack{
 			"dodge": "Rocket Through the Rocks", "catch": "Star Catcher Rocket", "survive": "Asteroid Rush",
 			"pop": "Tap the Night Sky", "whack": "Stars, Not Asteroids",
 		},
+		Words: Words{
+			Open: "Three, two, one, lift-off! {hero} needs those {goodies}.", Dodge: "Hold on tight, {hero}! {hazards} ahead!",
+			Near: "Home planet in sight. Keep going!", Win: "Mission complete, {hero}!", Lose: "Bumpy landing! Ready for another launch?",
+		},
 	},
 	{
 		ID: "ocean", Name: "Ocean", Sky: "#0f5e8c", Mood: "calm",
@@ -68,6 +89,10 @@ var packs = []Pack{
 		Titles: map[string]string{
 			"dodge": "Turtle's Treasure Swim", "catch": "The Shell Collector", "survive": "Jellyfish Current",
 			"pop": "Tide Pool Taps", "whack": "Mind the Jellyfish",
+		},
+		Words: Words{
+			Open: "Splash! {hero} is off to find {goodies}.", Dodge: "Swim, {hero}! Here come the {hazards}!",
+			Near: "The reef is glowing. Nearly there!", Win: "{hero} is the star of the sea!", Lose: "Washed back to shore. Dive in again?",
 		},
 	},
 	{
@@ -78,6 +103,10 @@ var packs = []Pack{
 			"dodge": "Harvest Before the Rain", "catch": "Bunny's Big Harvest", "survive": "Stay Dry, Bunny",
 			"pop": "Garden Pick and Tap", "whack": "Pick the Ripe Ones",
 		},
+		Words: Words{
+			Open: "Good morning! {hero} is filling a basket with {goodies}.", Dodge: "Quick, {hero}! {hazards} are on the way!",
+			Near: "The basket is almost full!", Win: "What a harvest, {hero}!", Lose: "Oh, soggy socks! Try once more?",
+		},
 	},
 	{
 		ID: "snack", Name: "Snacks", Sky: "#7a4fb5", Mood: "playful",
@@ -86,6 +115,10 @@ var packs = []Pack{
 		Titles: map[string]string{
 			"dodge": "Sweets, Hold the Spice", "catch": "Hamster Snack Time", "survive": "Hot Pepper Storm",
 			"pop": "Cookie Tap Party", "whack": "Too Hot to Tap",
+		},
+		Words: Words{
+			Open: "Snack time! {hero} smells {goodies}.", Dodge: "Watch your plate, {hero}! {hazards} everywhere!",
+			Near: "One more bite to go!", Win: "Yum! {hero} is happily full.", Lose: "Too much! Take a sip and try again.",
 		},
 	},
 	{
@@ -96,6 +129,10 @@ var packs = []Pack{
 			"dodge": "Candy Under the Bats", "catch": "Little Ghost's Treats", "survive": "Night of the Bats",
 			"pop": "Tap or Treat", "whack": "Treats, Not Bats",
 		},
+		Words: Words{
+			Open: "The moon is up. {hero} is out for {goodies}.", Dodge: "Shh, {hero}! The {hazards} are awake!",
+			Near: "The sun is almost up!", Win: "{hero} rules the night!", Lose: "Boo! Got you. Go again?",
+		},
 	},
 	{
 		ID: "snow", Name: "Snow day", Sky: "#3a78b0", Mood: "calm",
@@ -104,6 +141,10 @@ var packs = []Pack{
 		Titles: map[string]string{
 			"dodge": "Mittens and Icicles", "catch": "The First Snowfall", "survive": "Icicle Season",
 			"pop": "Snowflake Taps", "whack": "Careful, Icicles",
+		},
+		Words: Words{
+			Open: "First snow! {hero} is collecting {goodies}.", Dodge: "Careful, {hero}! {hazards} up above!",
+			Near: "Hot cocoa is waiting. Nearly done!", Win: "{hero} wins the snow day!", Lose: "Brrr! Warm up and try again.",
 		},
 	},
 }
@@ -126,45 +167,105 @@ func (p Pack) Items() []Item {
 	return append(append([]Item{p.Hero}, p.Goodies...), p.Hazard, p.Scenery)
 }
 
-// element is one item as a design element: its SourceRef tells ART to take
-// the sprite from the pack instead of cutting it out of a picture.
-func (p Pack) element(it Item, kind string) model.Element {
-	return model.Element{
-		ID: "art_" + p.ID + "_" + it.ID, Label: it.Name, Kind: kind,
-		Description: "ready-made art from the " + p.Name + " world", SourceRef: refPrefix + p.ID + "/" + it.ID,
-	}
+// piece returns one of the pack's items as part of the cast.
+func (p Pack) piece(it Item) CastItem { return byRef[p.ID+"/"+it.ID] }
+
+func (p Pack) element(it Item) model.Element { return p.piece(it).Element(it.Name) }
+
+// casting is who plays a ready-made game once the creator's picks are in.
+type casting struct {
+	hero    CastItem
+	goodies []CastItem
+	hazard  CastItem
+	mixed   bool // the creator recast it, so the world's own names don't fit
 }
 
-// Elements is the pack's cast for one way to play, in role order: only the
-// roles the mechanic uses, then the scenery.
-func (p Pack) Elements(play string) []model.Element {
-	_, m, ok := recipe.LookupMechanic(play)
+func (p Pack) casting(pick Pick) casting {
+	c := casting{hero: p.piece(p.Hero), hazard: p.piece(p.Hazard)}
+	if h, ok := byRef[pick.Hero]; ok && h.Ref() != c.hero.Ref() {
+		c.hero, c.mixed = h, true
+	}
+	for _, ref := range pick.Catch {
+		if g, ok := byRef[ref]; ok {
+			c.goodies = append(c.goodies, g)
+			c.mixed = c.mixed || g.Dir != p.ID
+		}
+	}
+	if len(c.goodies) == 0 {
+		for _, g := range p.Goodies {
+			c.goodies = append(c.goodies, p.piece(g))
+		}
+	}
+	if h, ok := byRef[pick.Dodge]; ok && h.Ref() != c.hazard.Ref() {
+		c.hazard, c.mixed = h, true
+	}
+	return c
+}
+
+// Elements is the cast for a pick, in role order: only the roles the way
+// to play uses, then the world's scenery.
+func (p Pack) Elements(pick Pick) []model.Element {
+	_, m, ok := recipe.LookupMechanic(pick.Play)
 	if !ok {
 		return nil
 	}
-	out := []model.Element{p.element(p.Hero, "character")}
+	c := p.casting(pick)
+	out := []model.Element{c.hero.Element(c.hero.Name)}
 	if m.Goodies {
-		for _, g := range p.Goodies {
-			out = append(out, p.element(g, "prop"))
+		for _, g := range c.goodies {
+			out = append(out, g.Element(g.Name))
 		}
 	}
 	if m.Hazards {
-		out = append(out, p.element(p.Hazard, "prop"))
+		out = append(out, c.hazard.Element(c.hazard.Name))
 	}
-	return append(out, p.element(p.Scenery, "prop"))
+	return append(out, p.element(p.Scenery))
 }
 
-// Pick is what a creator chose on the short questions.
+// Pick is a creator's answers to the guided questions.
 type Pick = model.TemplatePick
 
+// Feel is the part of a pick that says how the game feels.
+func Feel(p Pick) creative.Feel {
+	return creative.Feel{Level: p.Level, Length: p.Length, Bonus: p.Surprise, Progress: p.Progress}
+}
+
 // Resolve checks a pick together with the request's genre and fills what
-// it leaves open: the way to play names its genre, and a world with no way
-// to play gets the first one its genre has. It returns the pick, the genre
-// to build in, and a problem worded for the creator ("" when it is fine).
+// it leaves open: the way to play names its genre, a world with no way to
+// play gets the first one its genre has, and casting with no world happens
+// in the first world. An answer the way to play has no use for is dropped.
+// It returns the pick, the genre to build in, and a problem worded for the
+// creator ("" when it is fine).
 func Resolve(p Pick, genre string) (Pick, string, string) {
 	p.Title = strings.Join(strings.Fields(p.Title), " ")
 	if utf8.RuneCountInString(p.Title) > MaxTitleRunes {
 		return p, genre, fmt.Sprintf("title can be at most %d characters", MaxTitleRunes)
+	}
+	for _, q := range []struct {
+		name, answer string
+		choices      []creative.Choice
+	}{
+		{"level", p.Level, creative.Levels}, {"length", p.Length, creative.Lengths},
+		{"surprise", p.Surprise, creative.BonusChoices}, {"progress", p.Progress, creative.ProgressChoices},
+	} {
+		var ids []string
+		for _, c := range q.choices {
+			ids = append(ids, c.ID)
+		}
+		if q.answer != "" && !slices.Contains(ids, q.answer) {
+			return p, genre, q.name + " must be one of " + strings.Join(ids, ", ")
+		}
+	}
+	for _, c := range append([][2]string{{"hero", p.Hero}, {"hazard", p.Dodge}}, pairs("goodie", p.Catch)...) {
+		if it, ok := byRef[c[1]]; c[1] != "" && (!ok || it.Role != c[0]) {
+			return p, genre, fmt.Sprintf("there is no ready-made %s called %q", c[0], c[1])
+		}
+	}
+	if len(p.Catch) > recipe.MaxGoodies {
+		return p, genre, fmt.Sprintf("pick at most %d things to catch", recipe.MaxGoodies)
+	}
+	if p.Pack == "" && (p.Hero != "" || len(p.Catch) > 0 || p.Dodge != "") {
+		p.Pack = packs[0].ID
 	}
 	if p.Pack != "" {
 		if _, ok := LookupPack(p.Pack); !ok {
@@ -190,24 +291,38 @@ func Resolve(p Pick, genre string) (Pick, string, string) {
 	if genre != "" && genre != g.ID {
 		return p, genre, fmt.Sprintf("play %q belongs to the %s genre, not %s", p.Play, g.ID, genre)
 	}
+	if !creative.Suits(p.Play, p.Surprise) {
+		p.Surprise = ""
+	}
+	if !creative.Suits(p.Play, p.Progress) {
+		p.Progress = ""
+	}
 	return p, g.ID, ""
 }
 
-// Spare is the ready-made art that fills a role the way to play needs and
-// the creator's own content leaves empty: from the pack they picked, or a
-// star and a rain cloud, which suit any game.
-func Spare(pack string) creative.Spare {
-	if p, ok := LookupPack(pack); ok {
-		return creative.Spare{Goodie: p.element(p.Goodies[0], "prop"), Hazard: p.element(p.Hazard, "prop")}
+func pairs(role string, refs []string) [][2]string {
+	out := make([][2]string, len(refs))
+	for i, r := range refs {
+		out[i] = [2]string{role, r}
 	}
-	space, _ := LookupPack("space")
-	garden, _ := LookupPack("garden")
-	return creative.Spare{Goodie: space.element(space.Goodies[0], "prop"), Hazard: garden.element(garden.Hazard, "prop")}
+	return out
+}
+
+// Spare is the ready-made art that fills a role the way to play needs and
+// the creator's own content leaves empty: what they picked for it, then
+// their world's, then a star and a rain cloud, which suit any game.
+func Spare(pick Pick) creative.Spare {
+	goodie, hazard := byRef["space/star"], byRef["garden/cloud"]
+	if p, ok := LookupPack(pick.Pack); ok {
+		c := p.casting(pick)
+		goodie, hazard = c.goodies[0], c.hazard
+	}
+	return creative.Spare{Goodie: goodie.Element(goodie.Name), Hazard: hazard.Element(hazard.Name)}
 }
 
 // Specifier designs a game made of picks alone. It is deterministic and
-// calls no model, and its design goes through the same checks as one a
-// model wrote.
+// calls no model, and its design goes through the same checks as every
+// other.
 type Specifier struct{ Pick Pick }
 
 var _ creative.Specifier = Specifier{}
@@ -221,32 +336,81 @@ func (s Specifier) Specify(_ context.Context, req creative.SpecRequest) (*model.
 	if !ok {
 		return nil, nil, fmt.Errorf("unknown way to play %q", s.Pick.Play)
 	}
-	actor := func(it Item, points int) recipe.Actor {
-		e := p.element(it, "prop")
-		return recipe.Actor{Name: e.Label, Sprite: e.ID, Points: points}
+	actor := func(c CastItem, points int) recipe.Actor {
+		return recipe.Actor{Name: c.Name, Sprite: c.Element(c.Name).ID, Points: points}
 	}
-	// The defaults a beginner is not asked about: a gentle game of about
-	// half a minute to a minute that a first try can win.
+	c := p.casting(s.Pick)
+	// The defaults behind every question: a gentle game of about a minute
+	// that a first try can win, with a surprise in it.
 	r := &recipe.Recipe{
-		Recipe: recipe.Version, Title: p.Titles[m.ID], Hero: actor(p.Hero, 0),
-		Genre: g.ID, Style: req.Style, Pace: "normal", Goal: 12,
+		Recipe: recipe.Version, Hero: actor(c.hero, 0),
+		Genre: g.ID, Style: req.Style, Scene: p.ID,
 	}
 	if m.Goodies {
-		for _, it := range p.Goodies {
+		for _, it := range c.goodies {
 			r.Goodies = append(r.Goodies, actor(it, 1))
 		}
 	}
 	if m.Hazards {
-		r.Hazards = []recipe.Actor{actor(p.Hazard, 0)}
-		r.Lives, r.Risk = 3, "low"
+		r.Hazards = []recipe.Actor{actor(c.hazard, 0)}
 	}
-	if m.ID == "survive" {
-		// Hazards are all there is, so they come sooner but slower.
-		r.Goal, r.Risk, r.Pace = 30, "normal", "calm"
-	}
-	if req.Style == "" || req.Style == "drawn" {
-		r.Sky = p.Sky
+	doc := &model.DesignDoc{Elements: req.Elements, MusicMood: p.Mood, Recipe: r}
+	creative.PinFeel(doc, creative.Feel{Level: Default("level", m.ID), Length: Default("length", m.ID),
+		Bonus: Default("surprise", m.ID), Progress: Default("progress", m.ID)})
+	r.Title = p.Titles[m.ID]
+	if c.mixed {
+		r.Title = mixedTitle(m.ID, c)
 	}
 	r.Pitch = creative.PitchFor(r)
-	return &model.DesignDoc{Elements: req.Elements, MusicMood: p.Mood, Recipe: r}, &model.LLMUsage{Provider: "template"}, nil
+	open := p.Words.Open
+	if !m.Goodies {
+		open = p.Words.Dodge
+	}
+	r.Story = []string{c.say(open), c.say(p.Words.Near)}
+	r.WinText, r.LoseText = c.say(p.Words.Win), c.say(p.Words.Lose)
+	return doc, &model.LLMUsage{Provider: "template"}, nil
+}
+
+// say puts the cast into a world's words.
+func (c casting) say(line string) string {
+	line = strings.NewReplacer("{hero}", titleCase(c.hero.Name), "{goodies}", recipe.Plural(c.goodies[0].Name),
+		"{hazards}", recipe.Plural(c.hazard.Name)).Replace(line)
+	r, n := utf8.DecodeRuneInString(line)
+	out := string(unicode.ToUpper(r)) + line[n:]
+	// A sentence that starts with the cast starts with a capital.
+	for _, end := range []string{"! ", ". "} {
+		parts := strings.Split(out, end)
+		for i, part := range parts {
+			if r, n := utf8.DecodeRuneInString(part); n > 0 {
+				parts[i] = string(unicode.ToUpper(r)) + part[n:]
+			}
+		}
+		out = strings.Join(parts, end)
+	}
+	return out
+}
+
+// mixedTitle names a game whose cast the creator put together.
+func mixedTitle(play string, c casting) string {
+	hero, goodie, hazard := titleCase(c.hero.Name), titleCase(c.goodies[0].Name), titleCase(c.hazard.Name)
+	switch play {
+	case "catch":
+		return hero + "'s " + goodie + " Hunt"
+	case "survive":
+		return hero + " Against the " + recipe.Plural(hazard)
+	case "pop":
+		return "Tap Tap " + goodie
+	case "whack":
+		return recipe.Plural(goodie) + ", Not " + recipe.Plural(hazard)
+	}
+	return hero + " and the " + recipe.Plural(goodie)
+}
+
+func titleCase(s string) string {
+	words := strings.Fields(s)
+	for i, w := range words {
+		r, n := utf8.DecodeRuneInString(w)
+		words[i] = string(unicode.ToUpper(r)) + w[n:]
+	}
+	return strings.Join(words, " ")
 }

@@ -39,6 +39,7 @@ import (
 	"strings"
 
 	"doodlequest/internal/gameir"
+	"doodlequest/internal/media"
 )
 
 // Version is the recipe format version a document must declare.
@@ -77,6 +78,12 @@ type Recipe struct {
 	// A game made from a creator's own content keeps their story beats
 	// here word for word; generated lines connect them.
 	Story []string `json:"story,omitempty"`
+	// Scene is the painted place behind play (Scenes). Empty keeps the
+	// plain background color games had before places existed.
+	Scene string `json:"scene,omitempty"`
+	// Bonus is a surprise that drops in now and then: "golden" (a swaying
+	// golden star worth BonusPoints) or "heart" (gives a life back).
+	Bonus string `json:"bonus,omitempty"`
 }
 
 // Actor is one character or object. Sprite names an image the art stage
@@ -94,6 +101,8 @@ var (
 	Controls = []string{"drag", "tap"}
 	Risks    = []string{"low", "normal"}
 	Progress = []string{"rainbow", "path"}
+	Scenes   = media.Scenes
+	Bonuses  = []string{"golden", "heart"}
 )
 
 // Limits. Values outside the numeric ranges are clamped, not rejected,
@@ -216,6 +225,12 @@ func (r *Recipe) Check() []string {
 	if r.Sky != "" && !validColor(r.Sky) {
 		add("sky must be a hex color like #1e3a8a")
 	}
+	if r.Scene != "" && !contains(Scenes, r.Scene) {
+		add("scene must be one of %s", strings.Join(Scenes, ", "))
+	}
+	if r.Bonus != "" && !contains(Bonuses, r.Bonus) {
+		add("bonus must be one of %s", strings.Join(Bonuses, ", "))
+	}
 	if len(r.Story) > MaxStory {
 		add("at most %d story lines", MaxStory)
 	}
@@ -258,7 +273,8 @@ type Sprite struct {
 	// sprite shows. The art stage paints it with media.RainbowBandPNG, and
 	// a "progress-arch" sprite (the faint whole arch) with
 	// media.RainbowArchPNG. A "progress-path" sprite is the escape track
-	// (media.PathPNG).
+	// (media.PathPNG), "backdrop" is the painted scene (media.BackdropPNG)
+	// and "bonus" is the surprise (media.BonusPNG).
 	Band int `json:"band,omitempty"`
 }
 
@@ -294,6 +310,7 @@ const (
 	heroSize     = 80.0
 	goodieSize   = 44.0
 	hazardSize   = 56.0
+	bonusSize    = 54.0
 	heroY        = 720.0
 	respawnY     = -40.0
 	scenerySize  = 52.0
@@ -408,6 +425,11 @@ func normalize(in *Recipe) normalized {
 	} else {
 		n.Lives = 0
 	}
+	// A surprise needs the thing it gives: a star needs catching, and a
+	// heart needs a life to give back.
+	if (n.Bonus == "golden" && len(n.Goodies) == 0) || (n.Bonus == "heart" && n.Lives == 0) {
+		n.Bonus = ""
+	}
 	n.Story = append([]string(nil), n.Story...)
 	for i := range n.Story {
 		n.Story[i] = clip(strings.TrimSpace(n.Story[i]), MaxStoryLine)
@@ -519,6 +541,7 @@ func (c *compiler) compile() *Result {
 		c.entities = append(c.entities, gameir.Entity{
 			ID: fmt.Sprintf("scenery-%d", i+1), Kind: "decoration", AssetID: art,
 			Position: []float64{float64(40 + i*310), sceneryY}, Size: []float64{scenerySize, scenerySize},
+			Tweens: []gameir.Tween{wobble("rotation", -4, 4, 1400, i*300)},
 		})
 	}
 
@@ -535,7 +558,12 @@ func (c *compiler) compile() *Result {
 		ID: themeAsset, Kind: "audio", URI: "audio/theme.wav", MIMEType: "audio/wav", Source: "generated", AltText: "background music",
 	})
 	scene := gameir.Scene{ID: "main", WorldSize: []float64{worldW, worldH}, Entities: c.entities}
+	if n.Scene != "" {
+		scene.BackgroundAssetID = c.progressArt("backdrop", n.Scene+" scene", "backdrop", 0)
+		scene.BackgroundColor = media.SceneColor(n.Scene, n.style.ID)
+	}
 	switch {
+	case n.Scene != "":
 	case n.Sky != "":
 		scene.BackgroundColor = strings.ToLower(n.Sky)
 	case n.style.Sky != "":
@@ -764,6 +792,79 @@ func (c *compiler) sound(id string) string {
 		ID: asset, Kind: "audio", URI: SoundURI(id), MIMEType: "audio/wav", Source: "generated", AltText: id + " sound",
 	})
 	return asset
+}
+
+// wobble is a gentle motion that never stops: life for things that would
+// otherwise sit still. It moves only the picture, never the body, so it
+// cannot change play.
+func wobble(property string, from, to float64, ms, delay int) gameir.Tween {
+	return gameir.Tween{Property: property, From: from, To: to, DurationMS: ms, DelayMS: delay, Repeat: -1, Yoyo: true, Easing: "sine"}
+}
+
+// breathe is the hero's idle motion.
+func breathe() []gameir.Tween {
+	return []gameir.Tween{wobble("scale_y", 1, 1.06, 620, 0), wobble("scale_x", 1, 0.96, 620, 0)}
+}
+
+// bob is the i-th falling thing's motion, out of step with the others.
+func bob(i int) []gameir.Tween {
+	return []gameir.Tween{wobble("scale", 0.96, 1.08, 540, i*170)}
+}
+
+// Surprises: how often one drops in, how fast it falls and what a golden
+// star is worth.
+const (
+	BonusPoints    = 5
+	goldenEverySec = 10.0
+	heartEverySec  = 16.0
+	bonusSpeedMul  = 1.25
+	bonusSway      = 70
+	bonusParkY     = -3000.0
+)
+
+// bonus adds the recipe's surprise. It waits far above the screen, and a
+// timer sends it down from the top; caught or missed, it is back above
+// the screen before the next one. trigger is how the genre takes a thing
+// (a touch by the hero, or a tap).
+func (c *compiler) bonus(size float64, member int, trigger func(id string) gameir.Condition) {
+	kind := c.n.Bonus
+	if kind == "" {
+		return
+	}
+	art := c.progressArt("bonus-"+kind, map[string]string{"golden": "golden star", "heart": "extra heart"}[kind], "bonus", 0)
+	const id = "bonus"
+	v := math.Round(c.n.speeds[0] * bonusSpeedMul)
+	still := sensorBody(0, member)
+	c.entities = append(c.entities, gameir.Entity{
+		ID: id, Kind: "pickup", AssetID: art, Position: []float64{worldW / 2, bonusParkY},
+		Size: []float64{size, size}, Components: []string{"collider", "collectible", "physics_body"},
+		Physics: still, Properties: map[string]any{"sway": bonusSway},
+		Tweens: []gameir.Tween{wobble("scale", 0.92, 1.14, 380, 0)},
+	})
+	every := goldenEverySec
+	gain := []gameir.Action{
+		{Type: "add_score", Target: "hero", Value: BonusPoints},
+		{Type: "add_variable", Variable: progressVar, Value: 1},
+	}
+	if kind == "heart" {
+		every = heartEverySec
+		gain = []gameir.Action{{Type: "change_health", Value: 1}}
+	}
+	actions := append([]gameir.Action{
+		{Type: "emit_particles", Target: id, Value: 26},
+		{Type: "play_sound", AssetID: c.sound(sfxChime)},
+	}, gain...)
+	actions = append(actions,
+		gameir.Action{Type: "teleport_entity", Target: id, Value: []any{worldW / 2, bonusParkY}},
+		gameir.Action{Type: "set_velocity", Target: id, Value: []any{0, 0}},
+	)
+	c.rules = append(c.rules,
+		gameir.Rule{ID: "bonus-drop", When: gameir.Condition{Event: "timer_elapsed", Value: &every}, Actions: []gameir.Action{
+			{Type: "teleport_entity", Target: id, Value: []any{worldW / 2, respawnY}},
+			{Type: "set_velocity", Target: id, Value: []any{0, v}},
+		}},
+		gameir.Rule{ID: "bonus-take", When: trigger(id), Actions: actions},
+	)
 }
 
 // catchFX is the feedback for a caught or tapped goodie: a sparkle burst

@@ -826,19 +826,20 @@ func specifyContent(req SpecRequest) *model.DesignDoc {
 	FitToWords(r, append(text, req.Keywords...)...)
 	r.Title = g.Title
 	if r.Title == "" {
-		r.Title = heuristicTitle(r, upperFirst(heroName))
+		r.Title = heuristicTitle(r, called(heroName))
 	}
-	r.Pitch = clipText(heuristicPitch(r, upperFirst(heroName)), 200)
-	r.Story = withBeats(append([]string{openingLine(r, upperFirst(heroName))}, g.Story...), g.Story)
+	r.Pitch = clipText(heuristicPitch(r, called(heroName)), 200)
+	r.Story = withBeats(append([]string{openingLine(r, called(heroName))}, g.Story...), g.Story)
 	if len(g.Story) == 0 {
-		r.Story = append(r.Story, fmt.Sprintf("Almost there, %s!", upperFirst(heroName)))
+		r.Story = append(r.Story, almostLine(called(heroName)))
 	}
-	r.WinText = clipText(fmt.Sprintf("Hooray for %s!", upperFirst(heroName)), 80)
+	r.WinText = winLine(called(heroName))
 	mood := g.Mood
 	if mood == "" {
 		mood = musicMood(r, strings.Join(text, " "), req.Keywords)
 	}
 	doc.MusicMood = mood
+	r.Scene = SceneFor(mood, append(text, req.Keywords...)...)
 	return doc
 }
 
@@ -870,25 +871,57 @@ func openingLine(r *recipe.Recipe, hero string) string {
 
 // heuristicTitle and heuristicPitch name a Heuristic game from its roles.
 func heuristicTitle(r *recipe.Recipe, name string) string {
-	tap := r.Genre == "tap"
-	collectible := "stars"
-	if len(r.Goodies) > 0 {
-		collectible = r.Goodies[0].Name
+	first := func(actors []recipe.Actor) string {
+		if len(actors) == 0 {
+			return "Stars"
+		}
+		return titleWords(recipe.Plural(actors[0].Name))
 	}
-	switch {
-	case len(r.Hazards) > 0 && len(r.Goodies) > 0 && tap:
-		return capWords(fmt.Sprintf("%s Taps the %s", name, collectible), 60)
+	goods, bads := first(r.Goodies), first(r.Hazards)
+	if name == unnamedHero {
+		switch r.Mechanic() {
+		case "dodge":
+			return "Dash and Dodge"
+		case "survive":
+			return "Hold On Tight"
+		case "whack":
+			return "Tap the Good Ones"
+		case "pop":
+			return "Tap Party"
+		}
+		return "The Big Catch"
+	}
+	name = titleWords(name)
+	var title string
+	switch m := r.Mechanic(); {
+	case m == "whack":
+		title = fmt.Sprintf("%s Taps the %s", name, goods)
+	case m == "pop":
+		title = name + "'s Tap Party"
 	case len(r.Hazards) > 0 && r.Progress == "path":
-		return capWords(fmt.Sprintf("%s Gets Away", name), 60)
+		title = name + " Gets Away"
 	case len(r.Hazards) > 0:
-		return capWords(fmt.Sprintf("%s Dodges the %s", name, r.Hazards[0].Name), 60)
-	case tap:
-		return capWords(fmt.Sprintf("%s's Tap Party", name), 60)
+		title = fmt.Sprintf("%s Dodges the %s", name, bads)
+	default:
+		title = name + "'s Big Catch"
 	}
-	return capWords(fmt.Sprintf("%s's Big Catch", name), 60)
+	return capWords(title, 60)
+}
+
+// titleWords capitalizes each word, for a title.
+func titleWords(s string) string {
+	words := strings.Fields(s)
+	for i, w := range words {
+		words[i] = upperFirst(w)
+	}
+	return strings.Join(words, " ")
 }
 
 func heuristicPitch(r *recipe.Recipe, name string) string {
+	return upperFirst(pitchLine(r, name))
+}
+
+func pitchLine(r *recipe.Recipe, name string) string {
 	collectible := "stars"
 	if len(r.Goodies) > 0 {
 		collectible = r.Goodies[0].Name

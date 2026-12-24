@@ -1,7 +1,6 @@
 # Games from a creator's own content
 
-Status: backend on `feat/content-to-game`. No client sends a kit yet (see
-"Follow-ups").
+Status: the app's "Your own" door sends kits.
 
 ## What it does
 
@@ -18,15 +17,15 @@ it plays.
 content kit (pictures + captions + notes + story + title + mood)
    │
    ▼
-ANALYZE  each picture on its own, caption passed as a hint
+ANALYZE  each picture on its own, by rule: the drawn shapes in it
    │
    ▼
 GIST     model-free: subjects (name, role, from picture or words),
    │     beats, title, mood; each fact marked creator / picture / words
    ▼
-SPEC     the specifier keeps the gist and fills the gaps
-   │     → PinGist applies what needs no judgment
-   │     → GistProblems + the design oracle; revise up to 2 times
+SPEC     rules keep the gist and fill every open role
+   │     → PinGist, GistProblems and the design oracle
+   │     → a model may offer names and words for what is still open, once
    ▼
 ART      each sprite cut out of its own picture
    │
@@ -82,33 +81,30 @@ client can show the creator what was kept and what was added.
 | Fact | Read from | Kept how |
 | --- | --- | --- |
 | A picture's subject | the first element of the picture that is not background | always in the game: a role, or still scenery (2 slots) |
-| Its name | the caption: a name at the end ("my cat Mochi" is Mochi) or before "the" ("Mochi the cat"), else the caption itself; without a caption, the analyzer's label | a creator's name is the actor's name |
-| Its role | `role` on the asset | pinned: moved into that role whatever the specifier wrote |
-| A role from words | notes, story and idea: "loves / collects / looking for X" is a goodie; "scared of / hates / runs from / watch out for X" is a hazard | a strong hint (`suggest` to the model); the no-model provider follows it |
-| Subjects named only in words | the same cues, or a note with a `role` ("the thunderstorm") | drawn procedurally, named in the creator's words |
+| Its name | the caption: a name at the end ("my cat Mochi" is Mochi) or before "the" ("Mochi the cat"), else the caption itself; without a caption, its color and role ("gray friend"), which a model may replace | a creator's name is the actor's name |
+| Its role | `role` on the asset | pinned: moved into that role whatever the way to play |
+| A role from words | notes, story and idea: "loves / collects / looking for X" is a goodie; "scared of / hates / runs from / watch out for X" is a hazard | a strong hint, followed unless a role is pinned |
+| Subjects named only in words | the same cues, or a note with a `role` ("the thunderstorm") | ready-made art when the words name something we have, else a drawn character; named in the creator's words |
 | Story beats | `story` | word for word, in order; other lines may only connect them |
 | Title, mood | `title`, `mood` (or mood words like "cozy" or "spooky") | the creator's title and mood win |
 
-What the gist pins is applied after every SPEC attempt (`creative.PinGist`),
-so a model that drops it cannot ship a game without it. `GistProblems`
-then reports what pinning cannot settle (a picture left out of the game) to
-the revision loop. A design the creator edits at confirm keeps the server's
+What the gist pins is applied to the design (`creative.PinGist`) and again
+to what a model offers, so nothing can drop it. An offer that still fails
+`GistProblems` is thrown away and the rules' own design is used. A design the creator edits at confirm keeps the server's
 gist; the edit cannot replace it.
 
 ## Filling the gaps
 
-- **Claude** (`DQ_LLM_PROVIDER=anthropic`) gets the gist as
-  `creator_content`: subjects with `keep <role>`, `suggest <role>` or
-  `open`, the beats, title and mood. It chooses the open roles, adds a
-  goodie or hazard that fits the creator's world when one is missing, and
-  writes the opening line and bridges between beats (up to 6 lines in all)
-  and the ending (`winText`).
-- **The no-model Heuristic** (the default) fills the same gaps by rule:
-  the pinned hero or the first drawn character is the hero; unpinned
-  pictures take open roles in order (catch, then dodge, then more to catch,
-  then scenery); a game with nothing to catch gets stars; the story opens
-  with a line that sets up the goal ("Help Mochi catch the fish bowls, and
-  watch out for the vacuum cleaners!") and then tells the creator's beats.
+- **Rules** settle the game: the pinned hero or the first drawn character is
+  the hero; unpinned pictures take open roles in order (catch, then dodge,
+  then more to catch, then scenery); a game with nothing to catch gets
+  stars; the story opens with a line that sets up the goal ("Help Mochi
+  catch the fish bowls, and watch out for the vacuum cleaners!") and then
+  tells the creator's beats.
+- **A model**, when one is configured, is asked once for what is still
+  open: names for pictures nobody named (and a tighter cut), a title, the
+  opening line, the ending. It cannot move a picture to another role or
+  change a word the creator wrote. See [The guided flow](GUIDED_FLOW.md).
 
 ## Story in the game
 
@@ -148,10 +144,7 @@ bot plays each in Chromium and WebKit.
 
 ## Follow-ups
 
-1. Clients: a kit form in the phone web app's Make tab and in the
-   Hephaestus Create flow (several photos with captions, an optional role
-   per photo, story beats, title).
-2. Real-photo benchmark of `-provider anthropic` on kits: how often the
-   model keeps suggested roles and how the bridges read.
-3. Creator audio in a kit (a voice line or a sound), once the runtime and
+1. Real-photo benchmark of `-provider anthropic` on kits: how good the names
+   and cuts it offers are.
+2. Creator audio in a kit (a voice line or a sound), once the runtime and
    moderation have a path for it.

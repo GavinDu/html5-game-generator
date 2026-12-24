@@ -290,6 +290,8 @@ func spriteSource(srcDir string, bySrc map[string]spriteSpec, s recipe.Sprite) (
 		return media.RainbowArchPNG(), s.Name, "generated", "procedural arch", nil
 	case "progress-path":
 		return media.PathPNG(), s.Name, "generated", "procedural path", nil
+	case "backdrop", "bonus":
+		return nil, "", "", "", fmt.Errorf("the shipped games have no %s; leave it out of the recipe", s.Role)
 	}
 	src, ok := bySrc[s.AssetID]
 	if !ok {

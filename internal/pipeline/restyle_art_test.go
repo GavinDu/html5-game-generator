@@ -108,7 +108,7 @@ func (e tintEditor) Edit(_ context.Context, sprite, _ image.Image, _ string) (im
 // passes it, and draws the style procedurally when the model loses the
 // drawing; either way every sprite is still restyled.
 func TestRestyleUsesModelFirstAndProceduralWhenItFails(t *testing.T) {
-	sprite := media.SpritePNG("bear")
+	sprite := media.CharacterPNG("bear", "hero")
 	plain := NewRunner(store.NewMemoryStore())
 	procedural := plain.restyleSprite(sprite, "neon", "bear", "g")
 	if bytes.Equal(procedural, sprite) {

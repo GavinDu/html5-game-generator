@@ -401,7 +401,7 @@ type CreateGameRequest struct {
 	// plays differently. Genre and Style above apply to a remix too. Only
 	// a parent that kept its recipe can take gameplay changes.
 	RecipeChanges *RecipeChanges `json:"recipe_changes,omitempty"`
-	// Template is what the creator picked on the short questions
+	// Template is what the creator answered on the guided questions
 	// (GET /v1/templates): a way to play, a ready-made world, a name for
 	// the game. A world with nothing else is a whole game; with an idea,
 	// pictures or a kit it only fills the roles they leave empty.
@@ -412,13 +412,23 @@ type CreateGameRequest struct {
 	Content *ContentKit `json:"content,omitempty"`
 }
 
-// TemplatePick is what a creator chose on the short questions. Every field
+// TemplatePick is a creator's answers to the guided questions. Every field
 // is optional; internal/templates holds the catalog and checks it.
 type TemplatePick struct {
 	// Play is a way to play: a recipe mechanic such as catch or dodge.
 	Play string `json:"play,omitempty"`
 	// Pack is a ready-made world such as space.
 	Pack string `json:"pack,omitempty"`
+	// Hero, Catch and Dodge recast a ready-made world with other pieces of
+	// ready-made art, named "world/item" as the catalog lists them.
+	Hero  string   `json:"hero,omitempty"`
+	Catch []string `json:"catch,omitempty"`
+	Dodge string   `json:"dodge,omitempty"`
+	// Level, Length, Surprise and Progress say how the game feels.
+	Level    string `json:"level,omitempty"`
+	Length   string `json:"length,omitempty"`
+	Surprise string `json:"surprise,omitempty"`
+	Progress string `json:"progress,omitempty"`
 	// Title is the creator's own name for the game.
 	Title string `json:"title,omitempty"`
 }

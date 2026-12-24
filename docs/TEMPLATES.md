@@ -1,37 +1,24 @@
 # Templates: a game from a few picks
 
-A new creator answers three short questions, each with a default, and gets
+A new creator answers a few guided questions, each with a default, and gets
 a playable game with ready-made art. Nothing has to be typed, no picture is
-needed and no model is called.
-
-| Question | Answers | Default |
-|---|---|---|
-| How do you play? (`play`) | catch and dodge, catch, dodge, tap, tap with care | catch and dodge |
-| Where does it happen? (`pack`) | space, ocean, garden, snacks, spooky night, snow day | space |
-| How does it look? (`style`) | the looks that suit the way to play | as drawn |
+needed and no model is called. [The guided flow](GUIDED_FLOW.md) lists the
+questions and what each answer changes; this page covers the catalog behind
+them and the request that carries the answers.
 
 `GET /v1/templates` serves the questions and everything behind them;
 `internal/templates` is the catalog.
 
-## One path for every game
-
-```
-short questions ─┐
-idea ────────────┤   resolve picks    design (SPEC)      pins              checks      ART, CODEGEN,
-pictures ────────┼─► way to play ───► template | model ► genre, style, ───► oracle ───► VALIDATE,
-content kit ─────┘   genre, style     | heuristic        kit, way to play              PUBLISH
-```
-
 A template is not a second generator. Its design is written by
-`templates.Specifier`, which fills the same contract a model does, so a
-template game meets the same design checks, art stage, compiler and
+`templates.Specifier`, which fills the same contract the rules for a
+creator's own content do, so a template game meets the same design checks, art stage, compiler and
 validator as every other game, keeps its recipe and can be remixed.
 
 - **Way to play** is a recipe mechanic. It names the genre and exactly the
   roles to fill, so `creative.PinPlay` can hold any design to it.
 - **World** is an art pack: a hero, two things to catch, one to dodge, one
-  piece of scenery, a background, a music mood and a name for the game each
-  way it is played.
+  piece of scenery, a painted scene, a music mood, words for the story and
+  a name for the game each way it is played.
 - **Look** is a style the genre lists. Every pack is ready in every look.
 
 ## Request
@@ -47,10 +34,16 @@ unchanged.
 |---|---|
 | `play` | `dodge`, `catch`, `survive`, `pop` or `whack`. With a pack and no play, the first one the genre has. |
 | `pack` | a ready-made world. Alone, it is the whole cast. With an idea, pictures or a kit, it only fills roles they leave empty. |
+| `hero`, `dodge` | a piece of ready-made art as `<folder>/<item>`, such as `more/robot`, in place of the world's own |
+| `catch` | one to three pieces of art to collect; the first gives the most lines their words |
+| `level` | `easy`, `normal` or `tricky` |
+| `length` | `quick`, `regular` or `long` |
+| `surprise` | `golden`, `heart` or `none` |
+| `progress` | `rainbow` or `path` |
 | `title` | the creator's own name, up to 60 characters. A kit's own title wins. |
 
-Refusals are 400: `invalid_template` (unknown play or pack, a play that does
-not belong to `genre`, an overlong title, or a template on a remix),
+Refusals are 400: `invalid_template` (an answer that does not exist, a play that
+does not belong to `genre`, an overlong title, or a template on a remix),
 `invalid_title` (a blocked word) and `invalid_genre_or_style`.
 
 ## The creator's own content comes first
@@ -63,16 +56,24 @@ A way to play works with an idea, pictures or a kit too. `PinPlay` then:
 3. fills a role that is still empty from the pack, or with a star or a rain
    cloud when no pack was picked.
 
+Something they only named gets ready-made art when we have it (`ArtFor`
+matches whole words: "my brave cat" is the cat, "Zog" is not), and otherwise
+a character drawn from its name (`media.CharacterPNG`).
+
 What is left over is shown as scenery. A game of theirs is never given
 ready-made art in place of a picture.
 
 ## The art
 
-All thirty drawings are original, made for this project, and show no known
-character or brand. Each is an SVG in `internal/templates/art/<pack>/`;
+All fifty-five drawings are original, made for this project, and show no
+known character or brand: five for each world, and twenty-five more in
+`more/` that go with any of them. Each is an SVG in `internal/templates/art/<pack>/`;
 `tools/template-art/render.py` renders the PNG games use and its neon
 version. Sticker and pixel are drawn from the PNG by `internal/restyle`, on
 the server, never by a paid image model.
+
+Behind them is a scene painted in Go for each world and look
+(`media.BackdropPNG`), served as `backdrop.png` next to a world's art.
 
 `GET /v1/templates/art/{style}/{pack}/{item}.png` serves the same bytes the
 game shows, so a creator sees their real game while picking. In a game the
@@ -84,16 +85,17 @@ never as the creator's drawing.
 Nothing in generation read `GET /v1/spec/questionnaire`. It is still served
 for old clients, and each of its 31 factors now carries `use` and `becomes`:
 
-- **Asked (4):** `archetype` (play), `sourceKind` (pack, or the creator's
-  own), `style`, and `title`, which is optional.
-- **Set for the creator (19):** `logline`, `audience`, `sessionTargetSec`,
-  `artPolicy`, `coreLoop`, `win.type`, `lose`, `input`, `spriteCount`,
-  `particles`, `screenShake`, `musicMood`, `sfx`, `difficultyRamp`,
-  `leaderboard`, `difficulty`, `targets`, `orientation`, `perfBudget`.
-- **Not used (8):** `lighting`, `parallaxLayers`, `postFx`, `threeD`,
-  `animation`, `progression`, `powerups`, `combo`. Nothing in the generator
-  or runtime acts on them, so asking would promise something a game cannot
-  do.
+- **Asked (7):** `archetype` (play), `sourceKind` (pack, or the creator's
+  own), `style`, `difficulty` (level), `sessionTargetSec` (length),
+  `powerups` (surprise), and `title`, which is optional.
+- **Set for the creator (19):** `logline`, `audience`, `artPolicy`,
+  `coreLoop`, `win.type`, `lose`, `input`, `spriteCount`, `particles`,
+  `screenShake`, `musicMood`, `sfx`, `difficultyRamp`, `leaderboard`,
+  `targets`, `orientation`, `perfBudget`, `parallaxLayers` (one painted
+  scene) and `animation`.
+- **Not used (5):** `lighting`, `postFx`, `threeD`, `progression`, `combo`.
+  Nothing in the generator or runtime acts on them, so asking would promise
+  something a game cannot do.
 
 A gentle first game is the default: normal speed, twelve to catch or thirty
 seconds to last, three lives when there is something to dodge, and hazards
@@ -101,8 +103,12 @@ that hold back. A remix changes speed, goal, lives and risk.
 
 ## Adding to it
 
-- **A world:** draw the five SVGs, run `render.py`, add one `Pack`. The
-  tests check that it plays every way in every look.
+- **A world:** draw the five SVGs, run `render.py`, paint its scene in
+  `internal/media/backdrop.go`, add one `Pack`. The tests check that it plays every way in every look.
 - **A way to play:** add a mechanic to a genre in `internal/recipe` with its
   name, line and roles, list it in `templates.Plays`, and name each pack's
   game for it.
+- **A piece of cast:** draw one SVG in `internal/templates/art/more/`, run
+  `render.py`, add one line to `internal/templates/cast.go` with its role
+  and the words that mean it. It is then offered in the guided flow and
+  used for typed ideas.

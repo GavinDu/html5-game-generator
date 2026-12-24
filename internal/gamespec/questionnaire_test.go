@@ -26,7 +26,7 @@ func TestEveryFactorSaysWhatBecomesOfIt(t *testing.T) {
 		}
 	}
 	t.Logf("%v of %d", counts, len(seen))
-	if counts[UseAsked] != 4 {
-		t.Errorf("%d factors are asked; the short questions are play, pack, style and an optional title", counts[UseAsked])
+	if counts[UseAsked] != 7 {
+		t.Errorf("%d factors are asked; the guided questions settle the way to play, world, look, name, level, length and surprise", counts[UseAsked])
 	}
 }

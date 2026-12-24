@@ -5,8 +5,9 @@
 > read "Defold" below as "the runtime" — the contracts, gates, and workflow
 > are engine-agnostic, and the Defold-specific framing is historical.
 
-> **What creators are asked (2026-12-23):** three short questions with
-> defaults, served at `GET /v1/templates` (see [Templates](TEMPLATES.md)).
+> **What creators are asked (2026-12-24):** ten guided questions on five
+> pages, each with a default, served at `GET /v1/templates` (see
+> [The guided flow](GUIDED_FLOW.md)).
 > The long questionnaires below are design references: `GameSpec`'s 31
 > factors now each say what generation does with them, and `RequiredInputs`
 > feeds only the validator's design gate. Neither is shown to a creator.

@@ -7,6 +7,7 @@
     "physics.colliders",
     "fx.camera",
     "fx.emitters",
+    "fx.tween",
     "input.pointer",
     "render.sprite"
   ],
@@ -106,7 +107,27 @@
               ]
             },
             "activeEvents": true
-          }
+          },
+          "tweens": [
+            {
+              "property": "scale_y",
+              "from": 1,
+              "to": 1.06,
+              "durationMs": 620,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "scale_x",
+              "from": 1,
+              "to": 0.96,
+              "durationMs": 620,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
         },
         {
           "id": "hazard-1",
@@ -146,7 +167,19 @@
             },
             "activeEvents": true,
             "canSleep": false
-          }
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.96,
+              "to": 1.08,
+              "durationMs": 540,
+              "delayMs": 170,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
         },
         {
           "id": "hazard-2",
@@ -186,7 +219,19 @@
             },
             "activeEvents": true,
             "canSleep": false
-          }
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.96,
+              "to": 1.08,
+              "durationMs": 540,
+              "delayMs": 340,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
         },
         {
           "id": "hazard-3",
@@ -226,7 +271,19 @@
             },
             "activeEvents": true,
             "canSleep": false
-          }
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.96,
+              "to": 1.08,
+              "durationMs": 540,
+              "delayMs": 510,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
         }
       ]
     }

@@ -110,7 +110,7 @@ func TestDodgeHasHazardsHealthCreatorArtAndScenery(t *testing.T) {
 }
 
 // The art plan names exactly the sprites the compiled IR references, so
-// ART, CODEGEN and PUBLISH cannot disagree; procedural goodies are stars.
+// ART, CODEGEN and PUBLISH cannot disagree.
 func TestArtPlanMatchesCompiledAssets(t *testing.T) {
 	doc := recipeDoc("dodge", 12)
 	doc.Recipe.Goodies[0].Sprite = ""
@@ -134,8 +134,8 @@ func TestArtPlanMatchesCompiledAssets(t *testing.T) {
 		if images[ref.AssetID] != ref.URI {
 			t.Fatalf("plan sprite %+v not in IR %v", ref, images)
 		}
-		if ref.AssetID == "goodie1-art" && (ref.Procedure != "star" || ref.ElementID != "") {
-			t.Fatalf("procedural goodie should be drawn as a star: %+v", ref)
+		if ref.AssetID == "goodie1-art" && (ref.Procedure != "character" || ref.Kind != "goodie" || ref.ElementID != "") {
+			t.Fatalf("a goodie with no art should be drawn as one: %+v", ref)
 		}
 		if ref.AssetID == "el_4" && ref.ElementID != "el_4" {
 			t.Fatalf("drawn hazard should be cut from its element: %+v", ref)

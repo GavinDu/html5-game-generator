@@ -98,18 +98,16 @@ func newRecipeGame(t *testing.T, st store.Store, spec creative.Specifier) (*Runn
 
 func TestRecipeGenerationEndToEndUsesCreatorArt(t *testing.T) {
 	st := store.NewMemoryStore()
-	// The first answer fails the oracle: its hero is not in the drawing.
-	bad := withRecipe(goodDodger(), func(r *recipe.Recipe) { r.Hero.Sprite = "el_9" })
-	spec := &scriptedSpecifier{designs: []*model.DesignDoc{bad, goodDodger()}}
+	spec := &scriptedSpecifier{designs: []*model.DesignDoc{goodDodger()}}
 	r, game, job := newRecipeGame(t, st, spec)
 
 	pending := waitPipelineStatus(t, st, job.ID, model.JobAwaitingConfirm)
-	if len(spec.calls) != 2 || len(spec.calls[1].Problems) == 0 || spec.calls[1].Previous == nil {
-		t.Fatalf("expected one revision carrying the oracle's problems, got %d calls", len(spec.calls))
+	if len(spec.calls) != 1 {
+		t.Fatalf("a design is made once, got %d calls", len(spec.calls))
 	}
 	specStage := pending.Stages[stageIdx(pending, model.StageSpec)]
-	if specStage.Provider != "fake:m1" || specStage.TokensIn != 2000 || specStage.CostUSD != 0.02 {
-		t.Fatalf("spec stage usage not recorded across revisions: %+v", specStage)
+	if specStage.Provider != "fake:m1" || specStage.TokensIn != 1000 || specStage.CostUSD != 0.01 {
+		t.Fatalf("spec stage usage not recorded: %+v", specStage)
 	}
 	if d := pending.DesignDoc; d.Recipe.Mechanic() != "dodge" || d.Elements[0].Box == nil || d.WinCondition != "Catch 12 stars" ||
 		d.LoseCondition != "Getting hit 3 times ends the run." {
@@ -131,7 +129,7 @@ func TestRecipeGenerationEndToEndUsesCreatorArt(t *testing.T) {
 	for _, a := range published.GameIR.Assets {
 		src[a.ID] = a.Source
 	}
-	if src["el_1"] != "user_drawing" || src["el_2"] != "user_drawing" || src["goodie1-art"] != "generated" {
+	if src["el_1"] != "user_drawing" || src["el_2"] != "user_drawing" || src["art_space_star"] != "platform" {
 		t.Fatalf("provenance: %v", src)
 	}
 	hero, _, _ := st.GetArtifact(game.ID, "sprites/el_1.png")
@@ -153,15 +151,12 @@ func TestRecipeGenerationEndToEndUsesCreatorArt(t *testing.T) {
 	}
 }
 
-func TestRecipeGenerationFailsAfterBoundedRevisions(t *testing.T) {
+func TestAnInvalidDesignFailsAndNamesTheProblem(t *testing.T) {
 	st := store.NewMemoryStore()
 	bad := withRecipe(goodDodger(), func(r *recipe.Recipe) { r.Pace = "warp" })
 	spec := &scriptedSpecifier{designs: []*model.DesignDoc{bad}}
 	_, _, job := newRecipeGame(t, st, spec)
 	failed := waitPipelineStatus(t, st, job.ID, model.JobFailed)
-	if len(spec.calls) != MaxSpecRevisions+1 {
-		t.Fatalf("calls = %d, want %d", len(spec.calls), MaxSpecRevisions+1)
-	}
 	if !strings.Contains(failed.Error, "pace must be one of") {
 		t.Fatalf("failure should name the problem: %q", failed.Error)
 	}
