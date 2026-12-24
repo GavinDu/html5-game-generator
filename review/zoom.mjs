@@ -2,17 +2,16 @@ import { webkit } from 'playwright';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('./page.html', import.meta.url), 'utf8');
+const swap = (to) => (h) => { const a = 'g.setTransform(resolution, 0, 0, resolution, 0, 0);'; if (!h.includes(a)) throw new Error('no line'); return h.replace(a, to[0]).replace('stage.paint(g);', 'stage.paint(g);' + (to[1] || '')); };
 const variants = {
-  asis: (h) => h,
-  fill: (h) => h.replace('</head>', '<style>#stage canvas{object-fit:fill!important}</style></head>'),
-  soft: (h) => h.replace('{ alpha: false }', '{ alpha: false, willReadFrequently: true }'),
-  alpha: (h) => h.replace('{ alpha: false }', '{}'),
-  wrap: (h) => h.replace('</head>', '<style>#stage canvas{will-change:auto!important;transform:none!important;border-radius:0!important;filter:none!important}</style></head>'),
+  save: swap(['g.save(); g.scale(resolution, resolution);', 'g.restore();']),
+  reset: swap(['g.setTransform(1, 0, 0, 1, 0, 0); g.scale(resolution, resolution);']),
+  back: swap(['g.setTransform(resolution, 0, 0, resolution, 0, 0);', 'g.setTransform(1, 0, 0, 1, 0, 0);']),
 };
 const srv = createServer((q, r) => { const v = new URL(q.url, 'http://x').searchParams.get('v'); r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(variants[v](html)); }).listen(18200);
 const b = await webkit.launch();
 const put = (name, buf) => { const s = buf.toString('base64'); for (let i = 0; i < s.length; i += 4000) console.log(`REVIEW-IMG zoom-${name} ${i / 4000} ${s.slice(i, i + 4000)}`); };
-await Promise.all(Object.keys(variants).flatMap((v) => (v === 'asis' ? [1, 2, 3] : [2]).map(async (d) => {
+await Promise.all(Object.keys(variants).flatMap((v) => [2, 3].map(async (d) => {
   const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: d });
   await p.goto('http://localhost:18200/?v=' + v); await p.waitForSelector('#shell-start.on', { timeout: 60000 });
   await p.click('#shell-start-btn'); await p.waitForTimeout(2500);
