@@ -27,14 +27,17 @@ for (const [name, policy] of [['sort', sortTarget], ['grow', growTarget], ['run'
       const s = await page.evaluate(() => { const s = window.__dqTest.snapshot(); return { ended: s.ended, won: s.won, score: s.score, health: s.health, t: s.t, objectiveProgress: s.objectiveProgress, player: s.player, world: s.world, entities: s.entities }; });
       if (s.ended) { await page.waitForTimeout(1800); await shot('end'); console.log('REVIEW', engine, name, 'won=' + s.won, 'score', s.score, 'health', s.health, 't', s.t.toFixed(1)); break; }
       const box = await page.evaluate(() => { const r = document.querySelector('#stage canvas').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
-      let next = policy(s);
+      // Like a person: things are dealt with once they are well on the screen.
+      const low = { ...s, entities: s.entities.filter((e) => !(e.kind === 'pickup' || /^item/.test(e.def)) || e.y > (name === 'sort' ? 330 : name === 'grow' ? 260 : 0)) };
+      if (s.t > [2.2, 6, 10, 14, 18, 22][mid]) { mid++; await shot('mid' + mid); }
+      let next = policy(low);
       if (typeof next === 'number') next = next ? { x: next < 0 ? 40 : 350, y: 700 } : null;
       if (next) {
         const x = box.x + next.x / 390 * box.w, y = box.y + next.y / 844 * box.h;
         if (name === 'grow') { await page.mouse.move(x, y); if (!down) { await page.mouse.down(); down = true; } }
         else { await page.mouse.click(x, y); await page.waitForTimeout(name === 'sort' ? 350 : 120); }
       }
-      if (s.t > [3, 7, 11][mid]) { mid++; await shot('mid' + mid); }
+
       await page.waitForTimeout(30);
     }
   } catch (e) { console.log('REVIEW', engine, name, 'FAILED', String(e).slice(0, 500)); await shot('failed'); }
