@@ -2,6 +2,10 @@
 
 Status: **active, top priority** (opened 2026-12-13). Phases 0–4 implemented 2026-12-13; the remaining exit criteria need a real drawing benchmark set, an Anthropic credential, and a device run (see "Remaining to close"). Shared by `html5-game-generator` (owner) and `Hephaestus` (Create flow).
 
+> **Superseded in part (2026-12-24):** a model no longer reads drawings or
+> writes and revises the design. Rules do both, and a model may fill what a
+> creator left open, once per game. See [The guided flow](GUIDED_FLOW.md).
+
 ## Why this is next
 
 The product promise is "your drawing becomes a game". As of 2026-12-13 every creative stage is a stub:

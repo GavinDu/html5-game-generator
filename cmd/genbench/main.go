@@ -17,10 +17,11 @@
 // a kit game passes only if it publishes, cuts a sprite from a picture and
 // tells every story beat.
 //
-// -templates adds games made from the short questions alone (a way to play
-// and a ready-made world, no words or pictures; see docs/TEMPLATES.md).
+// -templates adds games made from the guided questions alone (no words or
+// pictures; see docs/GUIDED_FLOW.md).
 //
-// Providers: stub | heuristic | anthropic (DQ_LLM_MODEL, Anthropic credentials).
+// Providers: heuristic (rules only) | anthropic (the rules, with a model
+// filling what the creator left open; DQ_LLM_MODEL, Anthropic credentials).
 package main
 
 import (
@@ -71,7 +72,7 @@ type input struct {
 	Caption string
 	// Kit, when set, makes the game from a content kit.
 	Kit *kitSpec
-	// Pick is the creator's answers to the short questions. With no Idea,
+	// Pick is the creator's answers to the guided questions. With no Idea,
 	// picture or Kit it is the whole game.
 	Pick templates.Pick
 }
@@ -85,6 +86,13 @@ var templateGames = []input{
 	{Name: "template-snack-pop", Pick: templates.Pick{Pack: "snack", Play: "pop"}},
 	{Name: "template-spooky-whack", Pick: templates.Pick{Pack: "spooky", Play: "whack"}, Style: "neon"},
 	{Name: "template-snow-dodge", Pick: templates.Pick{Pack: "snow", Play: "dodge"}, Style: "sticker"},
+	// Every other answer: another cast, each level, length and surprise, and
+	// the run home.
+	{Name: "guided-recast-long", Pick: templates.Pick{Pack: "ocean", Play: "dodge", Hero: "more/cat", Catch: []string{"more/fish", "ocean/shell"},
+		Dodge: "more/crab", Level: "easy", Length: "long", Surprise: "heart", Progress: "path"}},
+	{Name: "guided-tricky-golden", Pick: templates.Pick{Pack: "spooky", Play: "catch", Hero: "more/robot", Level: "tricky", Length: "quick", Surprise: "golden"}},
+	{Name: "guided-tricky-tap", Pick: templates.Pick{Pack: "garden", Play: "whack", Catch: []string{"more/flower"}, Dodge: "more/bee", Level: "tricky", Surprise: "golden"}, Style: "sticker"},
+	{Name: "guided-easy-survive", Pick: templates.Pick{Pack: "space", Play: "survive", Hero: "more/unicorn", Level: "easy", Length: "quick", Surprise: "heart"}},
 	{Name: "idea-dog-picked-dodge", Idea: "my dog", Pick: templates.Pick{Play: "dodge"}},
 	{Name: "idea-cat-picked-pop", Idea: "A cat who catches fish and dodges crabs", Pick: templates.Pick{Play: "pop"}},
 }
@@ -164,7 +172,7 @@ func main() {
 	reportPath := flag.String("report", "", "write the JSON report here")
 	ideas := flag.Bool("ideas", false, "also make games from typed ideas alone (no picture)")
 	kits := flag.Bool("kits", false, "also make games from creator content kits (pictures, notes, story)")
-	picks := flag.Bool("templates", false, "also make games from the short questions (a way to play and a ready-made world)")
+	picks := flag.Bool("templates", false, "also make games from answers to the guided questions alone")
 	exportFailed := flag.Bool("export-failed", false, "also export published games that failed the bench (e.g. legacy stub designs) for diagnosis")
 	flag.Parse()
 
@@ -204,7 +212,7 @@ func main() {
 		if err != nil {
 			log.Fatal(err)
 		}
-		runner.ConfigureCreative("anthropic:"+c.Model(), c, c)
+		runner.ConfigureGapFiller("anthropic:"+c.Model(), c, 0)
 	default:
 		log.Fatalf("unknown provider %q", *provider)
 	}
@@ -319,7 +327,7 @@ func runIdea(st store.Store, runner *pipeline.Runner, in input, res result) resu
 	elements := creative.IdeaElements(in.Idea)
 	if in.Idea == "" {
 		pack, _ := templates.LookupPack(pick.Pack)
-		elements = pack.Elements(pick.Play)
+		elements = pack.Elements(pick)
 	}
 	res.Elements = len(elements)
 	sum := sha256.Sum256([]byte(in.Name))

@@ -59,17 +59,17 @@ func Run() {
 		log.Printf("recovered %d interrupted generation job(s) as failed", interrupted)
 	}
 	runner := pipeline.NewRunner(st)
-	// Creative provider for ANALYZE + SPEC: DQ_LLM_PROVIDER=anthropic
-	// (model: DQ_LLM_MODEL, default claude-opus-5-5), or unset/heuristic for
-	// the model-free default (shapes cut from the drawing, the creator's
-	// words choose the game).
+	// Games are designed by rule from the creator's answers.
+	// DQ_LLM_PROVIDER=anthropic (model: DQ_LLM_MODEL, default
+	// claude-opus-5-5) adds one optional call per game that names and words
+	// what the creator left open; unset or "heuristic" leaves it out.
 	if p := strings.ToLower(strings.TrimSpace(os.Getenv("DQ_LLM_PROVIDER"))); p != "" && p != "heuristic" {
 		provider, err := llm.FromEnv()
 		if err != nil {
 			log.Fatalf("creative provider: %v", err)
 		}
 		if provider != nil {
-			runner.ConfigureCreative("anthropic:"+provider.Model(), provider, provider)
+			runner.ConfigureGapFiller("anthropic:"+provider.Model(), provider, 0)
 		}
 	}
 	log.Printf("creative provider: %s", runner.Provider())

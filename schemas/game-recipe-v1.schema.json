@@ -2,6 +2,15 @@
   "additionalProperties": false,
   "description": "A short mobile game. The genre decides how it is played, the style how it looks, and the goodies and hazards what happens.",
   "properties": {
+    "bonus": {
+      "description": "a surprise that drops in now and then. golden: a star worth 5 points. heart: gives a life back (only with hazards). Empty for none",
+      "enum": [
+        "",
+        "golden",
+        "heart"
+      ],
+      "type": "string"
+    },
     "controls": {
       "description": "falling: drag slides the hero left and right, tap taps where the hero should go; the tap genre is always tap",
       "enum": [
@@ -138,6 +147,19 @@
       ],
       "type": "string"
     },
+    "scene": {
+      "description": "the painted place behind play; sky suits anything",
+      "enum": [
+        "space",
+        "ocean",
+        "garden",
+        "snack",
+        "spooky",
+        "snow",
+        "sky"
+      ],
+      "type": "string"
+    },
     "sky": {
       "description": "background color as #rrggbb, or empty",
       "type": "string"
@@ -188,6 +210,8 @@
     "loseText",
     "risk",
     "progress",
+    "scene",
+    "bonus",
     "story"
   ],
   "type": "object"

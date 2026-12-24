@@ -21,8 +21,13 @@ import (
 	"doodlequest/internal/validator"
 )
 
-// specTimeout bounds one SPEC model call.
-const specTimeout = 3 * time.Minute
+// readTimeout bounds reading one picture.
+const readTimeout = time.Minute
+
+// DefaultGapTimeout bounds the one model call a game may make. A creator
+// waits for it, so it is short: past it the game ships as the rules
+// designed it.
+const DefaultGapTimeout = 20 * time.Second
 
 // DesignProblems is the generation oracle for a design: recipe and design
 // validation, then a dry-run recipe compile checked by the structural Game
@@ -47,43 +52,121 @@ func DesignProblems(doc *model.DesignDoc, gameID string) []string {
 	return validator.ExperienceProblems(ir)
 }
 
-// specifyWithRevisions asks the specifier for a design and, while the
-// oracle reports problems, asks it to revise (at most MaxSpecRevisions
-// times). The creator only ever confirms a design that compiles.
-func (r *Runner) specifyWithRevisions(specifier creative.Specifier, gameID string, req creative.SpecRequest, record func(*model.LLMUsage)) (*model.DesignDoc, error) {
-	var doc *model.DesignDoc
-	var problems []string
-	for attempt := 0; attempt <= MaxSpecRevisions; attempt++ {
-		if attempt > 0 {
-			req.Previous, req.Problems = doc, problems
+// design makes the game's design. The specifier's rules write it and the
+// creator's answers are pinned on it, so it is a playable game before
+// anything else happens; then the gap filler, when there is one, is asked
+// once for what the creator left open. A filled design is used only if it
+// passes the same checks.
+func (r *Runner) design(specifier creative.Specifier, gameID string, req creative.SpecRequest, readyMade bool, record func(*model.LLMUsage)) (*model.DesignDoc, error) {
+	doc, usage, err := specifier.Specify(context.Background(), req)
+	record(usage)
+	if err != nil {
+		return doc, fmt.Errorf("design generation failed: %w", err)
+	}
+	doc.Elements = req.Elements
+	pinGenreAndStyle(doc, req.Genre, req.Style)
+	// The creator's gist is the server's, never the specifier's, and what
+	// it pins is applied whatever the specifier wrote.
+	doc.Gist = req.Gist
+	creative.PinGist(doc)
+	creative.PinPlay(doc, req.Play, req.Spare)
+	creative.PinFeel(doc, req.Feel)
+	if doc.Recipe != nil {
+		if req.Title != "" {
+			doc.Recipe.Title = req.Title
 		}
-		ctx, cancel := context.WithTimeout(context.Background(), specTimeout)
-		next, usage, err := specifier.Specify(ctx, req)
-		cancel()
-		record(usage)
-		if err != nil {
-			return doc, fmt.Errorf("design generation failed: %w", err)
-		}
-		// Elements are the analysed source; a model must not rewrite them.
-		// The display fields always restate the recipe.
-		next.Elements = req.Elements
-		pinGenreAndStyle(next, req.Genre, req.Style)
-		// The creator's gist is the server's, never the specifier's, and
-		// what it pins is applied whatever the specifier wrote.
-		next.Gist = req.Gist
-		creative.PinGist(next)
-		creative.PinPlay(next, req.Play, req.Spare)
-		if req.Title != "" && next.Recipe != nil {
-			next.Recipe.Title = req.Title
-		}
-		creative.Describe(next)
-		doc = next
-		problems = append(DesignProblems(doc, gameID), creative.GistProblems(doc)...)
-		if len(problems) == 0 {
-			return doc, nil
+		if req.Scene != "" {
+			doc.Recipe.Scene = req.Scene
 		}
 	}
-	return doc, fmt.Errorf("design still invalid after %d revisions: %s", MaxSpecRevisions, strings.Join(problems, "; "))
+	filled := doc
+	if !readyMade {
+		filled = r.fillGaps(gameID, doc, req, record)
+	}
+	var problems []string
+	for _, d := range []*model.DesignDoc{filled, doc} {
+		dressCast(d)
+		creative.Describe(d)
+		if problems = append(DesignProblems(d, gameID), creative.GistProblems(d)...); len(problems) == 0 {
+			return d, nil
+		}
+		if d != doc {
+			log.Printf("spec: %s: gap filling not used: %s", gameID, strings.Join(problems, "; "))
+		}
+	}
+	return doc, fmt.Errorf("design is invalid: %s", strings.Join(problems, "; "))
+}
+
+// fillGaps asks the gap filler, once, for what the creator left open, and
+// returns the design with its answer applied. With no filler, nothing open,
+// an error or no answer in time it returns the design as it is.
+func (r *Runner) fillGaps(gameID string, doc *model.DesignDoc, req creative.SpecRequest, record func(*model.LLMUsage)) *model.DesignDoc {
+	if r.gapFiller == nil {
+		return doc
+	}
+	gaps, open := creative.FindGaps(doc, req, func(ref string) []byte {
+		raw, _, _ := r.store.GetArtifact(gameID, sourceArtifactFor(ref))
+		return raw
+	})
+	if !open {
+		return doc
+	}
+	timeout := r.gapTimeout
+	if timeout <= 0 {
+		timeout = DefaultGapTimeout
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	fill, usage, err := r.gapFiller.FillGaps(ctx, gaps)
+	record(usage)
+	if err != nil {
+		log.Printf("spec: %s: gap filling skipped: %v", gameID, err)
+		return doc
+	}
+	return creative.ApplyGapFill(doc, gaps, fill)
+}
+
+// dressCast gives what a creator only named its ready-made art, when the
+// cast has it: "a cat who catches fish" plays with the drawn cat and fish.
+// What they drew or photographed is never replaced.
+func dressCast(doc *model.DesignDoc) {
+	if doc == nil || doc.Recipe == nil {
+		return
+	}
+	els := append([]model.Element(nil), doc.Elements...)
+	at := map[string]int{}
+	for i, e := range els {
+		at[e.ID] = i
+	}
+	used := map[string]bool{}
+	dress := func(a *recipe.Actor) {
+		art, ok := templates.ArtFor(a.Name)
+		if !ok {
+			return
+		}
+		if i, ok := at[a.Sprite]; ok {
+			if els[i].Box == nil && els[i].SourceRef == "" {
+				els[i].SourceRef = art.Element(a.Name).SourceRef
+			}
+			return
+		}
+		if e := art.Element(a.Name); a.Sprite == "" && !used[e.ID] {
+			if _, taken := at[e.ID]; taken {
+				return
+			}
+			used[e.ID] = true
+			a.Sprite = e.ID
+			els = append(els, e)
+		}
+	}
+	dress(&doc.Recipe.Hero)
+	for i := range doc.Recipe.Goodies {
+		dress(&doc.Recipe.Goodies[i])
+	}
+	for i := range doc.Recipe.Hazards {
+		dress(&doc.Recipe.Hazards[i])
+	}
+	doc.Elements = els
 }
 
 // pinGenreAndStyle applies the creator's genre and style picks to a
@@ -166,8 +249,9 @@ func (r *Runner) renderPlannedArt(gameID string, doc *model.DesignDoc, cut map[s
 
 // renderProceduralSprite draws one planned sprite with no source art.
 func (r *Runner) renderProceduralSprite(gameID string, ref spriteRef, style string) {
-	// Progress bands are platform art, not the creator's characters: they
-	// keep their colors in every style.
+	// Progress bands and backdrops are platform art, not the creator's
+	// characters: bands keep their colors, and a scene is painted in every
+	// style already.
 	switch ref.Procedure {
 	case "band":
 		r.store.PutArtifact(gameID, ref.URI, media.RainbowBandPNG(ref.Band), "image/png")
@@ -178,10 +262,15 @@ func (r *Runner) renderProceduralSprite(gameID string, ref spriteRef, style stri
 	case "path":
 		r.store.PutArtifact(gameID, ref.URI, media.PathPNG(), "image/png")
 		return
+	case "backdrop":
+		if data, ok := media.BackdropPNG(ref.Kind, style); ok {
+			r.store.PutArtifact(gameID, ref.URI, data, "image/png")
+		}
+		return
 	}
-	data := media.SpritePNG(ref.Alt)
-	if ref.Procedure == "star" {
-		data = media.StarPNG()
+	data := media.CharacterPNG(ref.Alt, ref.Kind)
+	if ref.Procedure == "bonus" {
+		data = media.BonusPNG(ref.Kind)
 	}
 	r.store.PutArtifact(gameID, ref.URI, r.restyleSprite(data, style, ref.Alt, gameID), "image/png")
 }

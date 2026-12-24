@@ -43,15 +43,7 @@ var styled sync.Map // "style/pack/item" -> []byte
 // creator sees while picking is exactly what their game shows. Only items
 // of the catalog are drawn, so the cache is bounded by packs times styles.
 func Sprite(pack, item, style string) ([]byte, bool) {
-	p, ok := LookupPack(pack)
-	if !ok {
-		return nil, false
-	}
-	known := false
-	for _, it := range p.Items() {
-		known = known || it.ID == item
-	}
-	if !known {
+	if _, known := byRef[pack+"/"+item]; !known {
 		return nil, false
 	}
 	data, err := art.ReadFile("art/" + pack + "/" + item + ".png")

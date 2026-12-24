@@ -148,6 +148,11 @@ func (r *Runner) renderRemixArt(gameID string, parent *model.Game, doc *model.De
 			r.store.PutArtifact(gameID, ref.URI, data, "image/png")
 			continue
 		}
+		if ref.Procedure == "backdrop" {
+			// Painted for the remix's own look, never restyled.
+			r.renderProceduralSprite(gameID, ref, style)
+			continue
+		}
 		if data, ct, ok := r.store.GetArtifact(parent.ID, ref.URI); ok {
 			character := ref.Procedure != "band" && ref.Procedure != "arch" && ref.Procedure != "path"
 			if character && style != parentStyle {

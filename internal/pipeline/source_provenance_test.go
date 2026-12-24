@@ -8,7 +8,7 @@ import (
 )
 
 // Generated labels are not original drawing pixels. A title or questionnaire
-// element must never turn a synthetic SpritePNG into a "kid-drawing" asset.
+// element must never turn a synthetic picture into a "kid-drawing" asset.
 func TestSyntheticElementSpriteHasTruthfulSourceProvenance(t *testing.T) {
 	st := store.NewMemoryStore()
 	game := &model.Game{
@@ -35,7 +35,7 @@ func TestSyntheticElementSpriteHasTruthfulSourceProvenance(t *testing.T) {
 			continue
 		}
 		found = true
-		if sprite.Source != "generated" {
+		if sprite.Source != "library" { // the ready-made penguin
 			t.Fatalf("synthetic sprite incorrectly attributed to source artwork: %q", sprite.Source)
 		}
 	}

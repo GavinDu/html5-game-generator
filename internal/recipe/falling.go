@@ -16,7 +16,7 @@ func compileFalling(c *compiler) genrePlay {
 	n := c.n
 	hero := c.sprite(n.Hero, "hero-art", "hero")
 	heroFilter := []int{}
-	if len(n.Goodies) > 0 {
+	if len(n.Goodies) > 0 || n.Bonus != "" {
 		heroFilter = append(heroFilter, groupGoodie)
 	}
 	if len(n.Hazards) > 0 {
@@ -29,6 +29,7 @@ func compileFalling(c *compiler) genrePlay {
 			Body: "kinematic_position", Shape: "ball", ActiveEvents: boolp(true),
 			CollisionGroups: &gameir.CollisionGroups{Memberships: []int{groupHero}, Filter: heroFilter},
 		},
+		Tweens: breathe(),
 	})
 
 	goodieArt := make([]string, len(n.Goodies))
@@ -46,7 +47,7 @@ func compileFalling(c *compiler) genrePlay {
 			c.entities = append(c.entities, gameir.Entity{
 				ID: id, Kind: "pickup", AssetID: goodieArt[k], Position: []float64{x, 260 - float64(i)*190},
 				Size: []float64{goodieSize, goodieSize}, Components: []string{"collider", "collectible", "physics_body"},
-				Physics: sensorBody(v, groupGoodie), Properties: map[string]any{"recycle": true},
+				Physics: sensorBody(v, groupGoodie), Properties: map[string]any{"recycle": true}, Tweens: bob(i),
 			})
 			actions := append(c.catchFX(id), gameir.Action{Type: "add_score", Target: "hero", Value: n.Goodies[k].Points})
 			if n.mechanic != "survive" {
@@ -87,7 +88,7 @@ func compileFalling(c *compiler) genrePlay {
 			c.entities = append(c.entities, gameir.Entity{
 				ID: id, Kind: "obstacle", AssetID: hazardArt[k], Position: []float64{pos[0], pos[1]},
 				Size: []float64{hazardSize, hazardSize}, Components: []string{"collider", "physics_body"},
-				Physics: sensorBody(v, groupHazard), Properties: map[string]any{"recycle": true},
+				Physics: sensorBody(v, groupHazard), Properties: map[string]any{"recycle": true}, Tweens: bob(i + 1),
 			})
 			c.rules = append(c.rules, gameir.Rule{
 				ID: "hit-" + id, When: gameir.Condition{Event: "collision", Source: "hero", Target: id},
@@ -99,6 +100,10 @@ func compileFalling(c *compiler) genrePlay {
 			})
 		}
 	}
+
+	c.bonus(bonusSize, groupGoodie, func(id string) gameir.Condition {
+		return gameir.Condition{Event: "collected", Source: "hero", Target: id}
+	})
 
 	scheme, verb := "drag_x", "Drag"
 	if n.Controls == "tap" {

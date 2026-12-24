@@ -2,8 +2,8 @@ package pipeline
 
 // Games made from a creator's own content (model.ContentKit). The API
 // stores each picture privately on the game before the job starts; SPEC
-// first reads every picture, then extracts the gist the game must keep,
-// then asks the specifier for a design that keeps it and fills the rest.
+// first finds what is in every picture, then extracts the gist the game
+// must keep, then designs a game that keeps it and fills the rest.
 
 import (
 	"context"
@@ -69,7 +69,7 @@ func (r *Runner) analyzeContent(gameID string, in *ContentInput, intent string, 
 			if c := strings.TrimSpace(p.Caption); c != "" {
 				hints = []string{c}
 			}
-			ctx, cancel := context.WithTimeout(context.Background(), specTimeout)
+			ctx, cancel := context.WithTimeout(context.Background(), readTimeout)
 			an, usage, err := r.analyzer.Analyze(ctx, raw, hints)
 			cancel()
 			record(usage)

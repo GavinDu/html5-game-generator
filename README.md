@@ -25,19 +25,19 @@ The backend exposes `POST /v1/game-ir/validate`, `GET /v1/games/{id}/game-ir`, `
 
 ## Creative provider
 
-`DQ_LLM_PROVIDER` selects ANALYZE + SPEC: `anthropic` (Claude via the official Go SDK; `DQ_LLM_MODEL`, default `claude-opus-5-5`; credentials from `ANTHROPIC_API_KEY` or an `ant auth login` profile), or unset/`heuristic` for the no-model default (drawn shapes found and cut out of the photo; the creator's words pick the genre, the progress picture, hazard risk and pace). `go run ./cmd/genbench` measures a provider end to end; see [`docs/EPIC_REAL_GENERATION_V1.md`](docs/EPIC_REAL_GENERATION_V1.md).
+Rules and ready-made parts design every game from the creator's answers, idea, pictures and story; see [`docs/GUIDED_FLOW.md`](docs/GUIDED_FLOW.md). `DQ_LLM_PROVIDER=anthropic` (Claude via the official Go SDK; `DQ_LLM_MODEL`, default `claude-opus-5-5`; credentials from `ANTHROPIC_API_KEY` or an `ant auth login` profile) lets a model fill what the creator left open: names, words, and a better cut around a picture nobody named. That is at most one request per game, none for a game made of answers alone, and the game is made without it when it is slow, down or wrong. Unset, or `heuristic`, no model is called. `go run ./cmd/genbench` measures either end to end.
 
 ## Pipeline
 
 Every stage records latency, tokens, and cost (`StageRecord`) from day one —
-with no model configured, ANALYZE and SPEC record `provider: "heuristic"` at zero cost. Swap order for production:
+with no model asked, SPEC records `provider: "heuristic"` or `"template"` at zero cost. Swap order for production:
 
 | Stage | Stub today | Real implementation |
 |---|---|---|
-| ingest (sync) | keywords → elements | ✅ vision model reads the drawing (`internal/llm`) |
-| spec | template design doc | ✅ game recipe via structured output + validate/revise loop |
-| art | painted PNGs + synth WAV | ✅ sprites cut from the creator's drawing; music still synthesized |
-| codegen | template Game IR (catcher) | ✅ LLM game recipe → deterministic recipe compiler (`internal/recipe`) → Game IR |
+| ingest (sync) | keywords → elements | ✅ drawn shapes found by rule (`internal/media`) |
+| spec | template design doc | ✅ game recipe by rule from the guided answers; a model fills only the gaps |
+| art | painted PNGs + synth WAV | ✅ sprites cut from the creator's drawing, ready-made art, painted scenes; music still synthesized |
+| codegen | template Game IR (catcher) | ✅ game recipe → deterministic recipe compiler (`internal/recipe`) → Game IR |
 | validate | static checks | Playwright headless playtest + vision judge |
 | publish | in-memory manifest | object storage + CDN |
 
@@ -48,7 +48,7 @@ with no model configured, ANALYZE and SPEC record `provider: "heuristic"` at zer
 | `GET /healthz` | liveness |
 | `POST /v1/ingest` | `{images[], keywords[]}` → elements + guessed intent |
 | `POST /v1/games` | `{ingest_id\|elements[], intent, auto_confirm?}` → game + job (202); with `auto_confirm: true` the job runs straight to publish |
-| `POST /v1/games` with `content` | the creator's pictures, notes, story beats and title become the game; their gist is kept and AI fills the gaps ([docs](docs/CONTENT_TO_GAME.md)) |
+| `POST /v1/games` with `content` | the creator's pictures, notes, story beats and title become the game; their gist is kept and the rules fill the gaps ([docs](docs/CONTENT_TO_GAME.md)) |
 | `GET /v1/games/{id}` | game status |
 | `GET /v1/jobs/{id}` | job stages; `design_doc` appears at `awaiting_confirm` |
 | `POST /v1/games/{id}/confirm` | `{design_doc?}` → resumes art→codegen→validate→publish |

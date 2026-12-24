@@ -1,0 +1,117 @@
+# The guided flow: how a game gets made
+
+Every game is designed by rules, from answers and from whatever the creator
+brings. A model may finish what is still open. No game needs one.
+
+## The questions
+
+Ten questions on five pages, served by `GET /v1/templates` in this order.
+Every one has a default, so a creator can stop at any point and make the
+game. A client leaves out a question, or an answer, whose `plays` does not
+list the way to play.
+
+| Page | Question | Answers | Default | What the answer changes |
+|---|---|---|---|---|
+| play | How do you play? (`play`) | catch and dodge, catch, dodge, tap, tap with care | catch and dodge | the controls, which roles the game has, how it is won and lost |
+| world | Where does it happen? (`pack`) | space, ocean, garden, snacks, spooky night, snow day | space | the painted scene behind play, the music, the story's words, and the cast nobody picked |
+| cast | Who is the hero? (`hero`) | 17 characters | the world's own | who you play as, and the game's name |
+| cast | What do you collect? (`catch`, up to 2) | 20 things | the world's own two | what falls or drifts, and the story |
+| cast | What gets in the way? (`dodge`) | 12 troubles | the world's own | what costs a life |
+| feel | How hard is it? (`level`) | easy, just right, tricky | just right | speed (calm, normal, fast), lives (5, 3, 2) and whether hazards hold back |
+| feel | How long is a round? (`length`) | quick, regular, long | regular | how many to get (8, 12, 20) or seconds to last (20, 30, 45) |
+| feel | Any surprises? (`surprise`) | golden star, extra heart, none | golden star, or the heart when there is nothing to catch | a star worth 5 swoops through, or a heart that gives a life back |
+| feel | What shows you're winning? (`progress`) | a rainbow, a run home | a rainbow | the picture that fills as the goal does |
+| look | How does it look? (`style`) | as drawn, sticker, pixel, neon | the best for the way to play | how the cast and the scene are drawn; never how it plays |
+
+A name is optional and is asked on the last page.
+
+`TestEveryAnswerChangesTheGame` makes a game from each answer in every way
+to play and fails when two answers give the same one, so a question cannot
+be added that changes nothing.
+
+## Three ways in, one way through
+
+- **Quick start:** one tap. Every default, no question.
+- **Guided:** the pages above, with the game shown as it comes together.
+- **Your own:** an idea, a drawing, or pictures with a story. The same
+  questions about play, world, feel and look apply. What the creator brings
+  is the cast, and answers only fill what is left
+  ([content](CONTENT_TO_GAME.md)).
+
+```
+answers, idea, pictures, story
+   │
+   ▼
+RULES    templates.Specifier (answers alone) or creative.Heuristic / DesignFromGist
+   │     → way to play, look, level, length, surprise, progress pinned (PinPlay, PinFeel)
+   │     → named things get ready-made art, or a character drawn from the name
+   │     → checked: this is already the whole, playable game
+   ▼
+GAPS     only when something is open and a model is configured: one request
+   │     → names, words, a tighter cut, the scene, the mood
+   │     → checked again; anything wrong or late is thrown away
+   ▼
+ART → COMPILE → VALIDATE → PUBLISH
+```
+
+## What a model may do
+
+`creative.FindGaps` lists what is open; `creative.ApplyGapFill` accepts
+answers for those places and nothing else.
+
+| Open | Example | Without a model |
+|---|---|---|
+| a name the rules guessed | a drawn shape they call "gray friend" | sentences say "our hero" |
+| a cut that took nearly the whole picture | a photo with a busy background | the whole picture is the character |
+| title, pitch, opening, ending | none was given | written from the cast |
+| the scene and the mood | no world was picked | read from the creator's words |
+
+It never decides who is the hero, what is caught or dodged, the way to
+play, the speed, the goal, the lives or the look, and it never changes a
+word the creator wrote.
+
+- **At most one request per game**, with no retry, and none at all for a
+  game made of answers.
+- **20 seconds** at most (`pipeline.DefaultGapTimeout`). After that the game
+  is made without it.
+- **Never required.** An error, a refusal, an empty reply or one that fails
+  the design checks leaves the rules' own game.
+
+## Model calls per game
+
+Counted through the API with stand-in models, on the version before the
+guided flow (fb9688f) and on this one. "Bad answers" is a model whose
+replies never pass the checks.
+
+| Made from | Before | After | Before, bad answers | After, bad answers |
+|---|---|---|---|---|
+| answers only | 0 | 0 | 0 | 0 |
+| a typed idea | 1 | 1 | 3, then no game | 1, game made |
+| one drawing | 2 | 1 | 4, then no game | 1, game made |
+| four pictures | 5 | 1 | 7, then no game | 1, game made |
+
+With the model down, the version before made a game only from answers. This
+one makes all of them. With no model configured, every row is 0. The
+optional image model for looks ([restyling](GENRES_AND_STYLES.md)) is
+separate, off by default, and unchanged: one call for each sprite.
+
+`TestAModelIsAskedOnceAndNeverNeeded` keeps the after column true.
+
+## How the games look
+
+- **A painted scene** behind every game: seven places (the six worlds and an
+  open sky), each painted for each look, by code, with no image file
+  (`media.BackdropPNG`). Games made before keep their plain color.
+- **Characters that move:** the hero breathes and leans, treasures bob and
+  hazards wobble. It is all animation: collisions stay as they were.
+- **Ready-made art for named things,** and a friendly drawn character for a
+  name we have no art for, where there used to be a plain star or blob.
+- **A start and an end card** with the hero on it, and the creator's story
+  lines shown over play.
+
+## Adding a question
+
+1. Give it answers that change `recipe.Recipe`, and a default.
+2. Add it to `templates.Questions` and its field to `model.TemplatePick`;
+   check the answer in `templates.Resolve`.
+3. Add a row to the table above.

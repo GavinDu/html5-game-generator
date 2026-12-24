@@ -36,10 +36,11 @@ ready-made art and how a pick is kept are in [Templates](TEMPLATES.md).
    `POST /v1/games` takes optional `genre` and `style`; an unknown genre,
    an unknown style or a style the genre does not list is a 400
    `invalid_genre_or_style`.
-2. Otherwise SPEC picks. The model sees both catalogs in its system prompt
-   and the recipe schema; the heuristic provider follows the creator's pick.
-3. A creator's pick is pinned onto every SPEC revision (`pinGenreAndStyle`),
-   so the game always plays and looks the way they chose.
+2. Otherwise the rules pick, from the creator's own words
+   (`creative.FitToWords`). A model never does (see
+   [the guided flow](GUIDED_FLOW.md)).
+3. A creator's pick is pinned onto the design (`pinGenreAndStyle`), so the
+   game always plays and looks the way they chose.
 
 ## The tap genre
 

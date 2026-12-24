@@ -44,6 +44,7 @@ func compileTap(c *compiler) genrePlay {
 			Body: "kinematic_velocity", Shape: "ball",
 			CollisionGroups: &gameir.CollisionGroups{Memberships: []int{groupHero}, Filter: []int{}},
 		},
+		Tweens: breathe(),
 	})
 
 	goodieArt := make([]string, len(n.Goodies))
@@ -59,7 +60,7 @@ func compileTap(c *compiler) genrePlay {
 		c.entities = append(c.entities, gameir.Entity{
 			ID: id, Kind: "pickup", AssetID: goodieArt[k], Position: []float64{x, y},
 			Size: []float64{tapTargetSize, tapTargetSize}, Components: []string{"collider", "physics_body"},
-			Physics: sensorBody(v, groupGoodie), Properties: map[string]any{"recycle": true},
+			Physics: sensorBody(v, groupGoodie), Properties: map[string]any{"recycle": true}, Tweens: bob(i),
 		})
 		c.rules = append(c.rules, gameir.Rule{
 			ID: "tap-" + id, When: gameir.Condition{Event: "input", Source: id, Target: id, InputAction: tapAction},
@@ -86,7 +87,7 @@ func compileTap(c *compiler) genrePlay {
 			c.entities = append(c.entities, gameir.Entity{
 				ID: id, Kind: "obstacle", AssetID: hazardArt[k], Position: []float64{pos[0], pos[1]},
 				Size: []float64{tapTargetSize, tapTargetSize}, Components: []string{"collider", "physics_body"},
-				Physics: sensorBody(hv, groupHazard), Properties: map[string]any{"recycle": true},
+				Physics: sensorBody(hv, groupHazard), Properties: map[string]any{"recycle": true}, Tweens: bob(i + 1),
 			})
 			c.rules = append(c.rules, gameir.Rule{
 				ID: "tap-" + id, When: gameir.Condition{Event: "input", Source: id, Target: id, InputAction: tapAction},
@@ -98,6 +99,10 @@ func compileTap(c *compiler) genrePlay {
 			})
 		}
 	}
+
+	c.bonus(tapTargetSize, groupGoodie, func(id string) gameir.Condition {
+		return gameir.Condition{Event: "input", Source: id, Target: id, InputAction: tapAction}
+	})
 
 	exp := c.baseExperience("tapper", "tap_target", tapRate)
 	c.collectGoal(exp, fmt.Sprintf("Tap %d %s", n.Goal, goodieNames(n.Goodies)))

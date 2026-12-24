@@ -595,6 +595,36 @@ class Emitter {
   }
 }
 
+// Presentation only, never read by a rule. The status line that carries a
+// story is hidden on the full-screen play surface, so each line also shows
+// briefly over the game. The page announces the status line itself.
+let storyTimer = 0;
+function showStoryLine(text) {
+  const line = $('story-line');
+  if (!line) return;
+  clearTimeout(storyTimer);
+  line.textContent = text;
+  line.classList.toggle('on', Boolean(text));
+  storyTimer = setTimeout(() => line.classList.remove('on'), 1600 + 45 * text.length);
+}
+
+// The game's hero on its start and result cards, from the texture that is
+// already loaded.
+function drawShellHero(texture) {
+  const source = texture?.source?.resource;
+  for (const canvas of document.querySelectorAll('.shell-hero')) {
+    canvas.hidden = true;
+    try {
+      const w = texture.width, h = texture.height;
+      const k = Math.min(canvas.width / w, canvas.height / h);
+      const g = canvas.getContext('2d');
+      g.clearRect(0, 0, canvas.width, canvas.height);
+      g.drawImage(source, (canvas.width - w * k) / 2, (canvas.height - h * k) / 2, w * k, h * k);
+      canvas.hidden = false;
+    } catch { /* no picture to show: the card works without one */ }
+  }
+}
+
 const params = new URLSearchParams(location.search);
 const gameId = params.get('game');
 const probeMode = params.get('probe') === '1';
@@ -1108,6 +1138,7 @@ async function run(id) {
   Emitter.instances = [];
   $('shell-start')?.classList.remove('on');
   $('shell-result')?.classList.remove('on');
+  $('story-line')?.classList.remove('on');
   // Seed: explicit ?seed= wins (tests, replays); else a fresh random
   // seed, reported in telemetry + the probe verdict.
   const seedParam = params.get('seed');
@@ -2352,6 +2383,7 @@ async function run(id) {
         }
         case 'show_text':
           $('status').textContent = String(action.value ?? '');
+          showStoryLine(String(action.value ?? ''));
           break;
         case 'set_health':
           state.health = Math.max(0, Math.trunc(action.value ?? 0));
@@ -2495,6 +2527,7 @@ async function run(id) {
       ? `${objectiveProgress()} of ${target} — ` : '';
     $('shell-result-sub').textContent =
       `${progress}Score: ${state.score}${isBest && state.score > 0 ? ' · New best!' : prevBest ? ` · Best: ${prevBest}` : ''}`;
+    $('story-line')?.classList.remove('on');
     $('shell-result').classList.add('on');
     $('shell-again-btn').addEventListener('click', () => {
       $('shell-result').classList.remove('on');
@@ -3376,6 +3409,7 @@ async function run(id) {
     }
   }
   play.beginPlay = beginPlay;
+  drawShellHero(textures.get(playerEnt?.def.assetId));
   // A Play-again restart may skip its own card once, but that flag must
   // never leak into the next game loaded in the same browser page/session.
   const skipCard = skipStartCardOnce && skipStartCardGameId === id;

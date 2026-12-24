@@ -13,7 +13,7 @@ type Factor struct {
 	Preference bool     `json:"preference"`
 	Required   bool     `json:"required"`
 	// Use says what making a game does with this factor today: asked (one
-	// of the short questions, GET /v1/templates), set (decided for the
+	// of the guided questions, GET /v1/templates), set (decided for the
 	// creator) or unused (nothing in the generator or runtime reads it).
 	Use string `json:"use"`
 	// Becomes says, in words, what the answer turned into.
@@ -29,45 +29,45 @@ const (
 
 // factorUse maps every factor to what generation really does with it. The
 // long questionnaire predates the game recipe and is kept for clients that
-// read it; creators answer the short questions instead.
+// read it; creators answer the guided questions instead (docs/GUIDED_FLOW.md).
 var factorUse = map[string][2]string{
-	"archetype":  {UseAsked, "the way to play (play): catch, catch and dodge, dodge, tap, or tap with care"},
-	"sourceKind": {UseAsked, "the world (pack), or the creator's own idea, pictures and story"},
-	"style":      {UseAsked, "the look (style), from the ones that suit the way to play"},
-	"title":      {UseAsked, "an optional name; every world names its games otherwise"},
+	"archetype":        {UseAsked, "the way to play (play): catch, catch and dodge, dodge, tap, or tap with care"},
+	"sourceKind":       {UseAsked, "the world (pack), or the creator's own idea, pictures and story"},
+	"style":            {UseAsked, "the look (style), from the ones that suit the way to play"},
+	"title":            {UseAsked, "an optional name; every world names its games otherwise"},
+	"difficulty":       {UseAsked, "easy, just right or tricky (level): speed, lives and how hard things press"},
+	"sessionTargetSec": {UseAsked, "a quick, regular or long round (length): how many to catch, or seconds to last"},
+	"powerups":         {UseAsked, "a surprise that drops in (surprise): a golden star, an extra heart, or none"},
 
-	"logline":          {UseSet, "a one-line pitch written from the roles"},
-	"audience":         {UseSet, "family, on every game"},
-	"sessionTargetSec": {UseSet, "worked out from the goal and the speed"},
-	"artPolicy":        {UseSet, "a creator's art is always kept; the look decides how it is drawn"},
-	"coreLoop":         {UseSet, "follows from the way to play"},
-	"win.type":         {UseSet, "a number to catch or tap, or seconds to last, from the way to play"},
-	"lose":             {UseSet, "three lives when there is something to dodge, otherwise no way to lose"},
-	"input":            {UseSet, "drag or tap, from the way to play"},
-	"spriteCount":      {UseSet, "a fixed number of things on screen for each way to play"},
-	"particles":        {UseSet, "on every catch, hit and milestone; livelier in some looks"},
-	"screenShake":      {UseSet, "on hits and milestones"},
-	"musicMood":        {UseSet, "from the world, or the creator's own words or mood"},
-	"sfx":              {UseSet, "catch, hit, milestone and win sounds"},
-	"difficultyRamp":   {UseSet, "speeds up by 15% and then 30% near the end"},
-	"leaderboard":      {UseSet, "on, by score"},
-	"difficulty":       {UseSet, "gentle; a remix can change speed, goal, lives and risk"},
-	"targets":          {UseSet, "one web package that plays on the web and in the app"},
-	"orientation":      {UseSet, "portrait"},
-	"perfBudget":       {UseSet, "small enough for older phones"},
+	"logline":        {UseSet, "a one-line pitch written from the roles"},
+	"audience":       {UseSet, "family, on every game"},
+	"artPolicy":      {UseSet, "a creator's art is always kept; the look decides how it is drawn"},
+	"coreLoop":       {UseSet, "follows from the way to play"},
+	"win.type":       {UseSet, "a number to catch or tap, or seconds to last, from the way to play"},
+	"lose":           {UseSet, "three lives when there is something to dodge, otherwise no way to lose"},
+	"input":          {UseSet, "drag or tap, from the way to play"},
+	"spriteCount":    {UseSet, "a fixed number of things on screen for each way to play"},
+	"particles":      {UseSet, "on every catch, hit and milestone; livelier in some looks"},
+	"screenShake":    {UseSet, "on hits and milestones"},
+	"musicMood":      {UseSet, "from the world, or the creator's own words or mood"},
+	"parallaxLayers": {UseSet, "one painted scene behind play, from the world"},
+	"animation":      {UseSet, "characters breathe, sway and bob while they play"},
+	"sfx":            {UseSet, "catch, hit, milestone and win sounds"},
+	"difficultyRamp": {UseSet, "speeds up by 15% and then 30% near the end"},
+	"leaderboard":    {UseSet, "on, by score"},
+	"targets":        {UseSet, "one web package that plays on the web and in the app"},
+	"orientation":    {UseSet, "portrait"},
+	"perfBudget":     {UseSet, "small enough for older phones"},
 
-	"lighting":       {UseUnused, ""},
-	"parallaxLayers": {UseUnused, ""},
-	"postFx":         {UseUnused, ""},
-	"threeD":         {UseUnused, ""},
-	"animation":      {UseUnused, ""},
-	"progression":    {UseUnused, ""},
-	"powerups":       {UseUnused, ""},
-	"combo":          {UseUnused, ""},
+	"lighting":    {UseUnused, ""},
+	"postFx":      {UseUnused, ""},
+	"threeD":      {UseUnused, ""},
+	"progression": {UseUnused, ""},
+	"combo":       {UseUnused, ""},
 }
 
 // Questionnaire is the full ordered factor list, each with what making a
-// game does with it. Creators are asked the short questions served at
+// game does with it. Creators are asked the guided questions served at
 // GET /v1/templates, not this list.
 func Questionnaire() []Factor {
 	factors := allFactors()

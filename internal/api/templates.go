@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 
+	"doodlequest/internal/media"
 	"doodlequest/internal/model"
 	"doodlequest/internal/recipe"
 	"doodlequest/internal/templates"
@@ -14,10 +15,30 @@ import (
 const templateArtMaxAge = "public, max-age=86400"
 
 type questionView struct {
-	ID      string   `json:"id"`
-	Prompt  string   `json:"prompt"`
+	ID     string `json:"id"`
+	Prompt string `json:"prompt"`
+	// Options and Default are the answers' IDs. Default is "" when leaving
+	// the question open means the world's own cast.
 	Options []string `json:"options"`
 	Default string   `json:"default"`
+	// Step names the page of the guided flow the question is on.
+	Step string `json:"step"`
+	// Plays are the ways to play the question is asked for; absent, all.
+	Plays []string `json:"plays,omitempty"`
+	// Max is how many answers can be picked.
+	Max     int          `json:"max"`
+	Choices []choiceView `json:"choices"`
+}
+
+type choiceView struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Summary string `json:"summary,omitempty"`
+	// Art is the picture that shows the answer, with {style} where the
+	// look goes.
+	Art string `json:"art,omitempty"`
+	// Plays are the ways to play the answer suits; absent, all.
+	Plays []string `json:"plays,omitempty"`
 }
 
 type playView struct {
@@ -44,6 +65,9 @@ type packView struct {
 	Scenery []packItemView    `json:"scenery"`
 	Sky     string            `json:"sky"`
 	Titles  map[string]string `json:"titles"`
+	// Backdrop is the painted scene its game plays in, with {style} where
+	// the look goes.
+	Backdrop string `json:"backdrop"`
 }
 
 type templatesView struct {
@@ -60,7 +84,12 @@ type packStyle struct {
 	Sky string `json:"sky"`
 }
 
-// handleTemplates serves the short questions a new creator answers and
+// artPath is where a piece of ready-made art is served, for any look.
+func artPath(dir, item string) string {
+	return "/v1/templates/art/{style}/" + dir + "/" + item + ".png"
+}
+
+// handleTemplates serves the guided questions (docs/GUIDED_FLOW.md) and
 // everything behind them: ways to play, ready-made worlds and looks. Every
 // question has a default, so any subset of answers makes a game.
 func (s *Server) handleTemplates(w http.ResponseWriter, _ *http.Request) {
@@ -69,35 +98,48 @@ func (s *Server) handleTemplates(w http.ResponseWriter, _ *http.Request) {
 		g, m, _ := recipe.LookupMechanic(id)
 		v.Plays = append(v.Plays, playView{ID: m.ID, Name: m.Name, Summary: m.Blurb, Genre: g.ID, Styles: g.Styles})
 	}
-	var packIDs []string
 	for _, p := range templates.Packs() {
 		item := func(it templates.Item) packItemView {
-			return packItemView{Name: it.Name, Art: "/v1/templates/art/{style}/" + p.ID + "/" + it.ID + ".png"}
+			return packItemView{Name: it.Name, Art: artPath(p.ID, it.ID)}
 		}
 		pv := packView{ID: p.ID, Name: p.Name, Hero: item(p.Hero), Hazards: []packItemView{item(p.Hazard)},
-			Scenery: []packItemView{item(p.Scenery)}, Sky: p.Sky, Titles: p.Titles}
+			Scenery: []packItemView{item(p.Scenery)}, Sky: p.Sky, Titles: p.Titles, Backdrop: artPath(p.ID, backdropItem)}
 		for _, g := range p.Goodies {
 			pv.Goodies = append(pv.Goodies, item(g))
 		}
 		v.Packs = append(v.Packs, pv)
-		packIDs = append(packIDs, p.ID)
 	}
 	for _, st := range recipe.Styles() {
 		v.Styles = append(v.Styles, packStyle{styleView{ID: st.ID, Name: st.Name, Summary: st.Summary}, st.Sky})
 	}
-	v.Questions = []questionView{
-		{ID: "play", Prompt: "How do you play?", Options: templates.Plays, Default: templates.Plays[0]},
-		{ID: "pack", Prompt: "Where does it happen?", Options: packIDs, Default: packIDs[0]},
-		{ID: "style", Prompt: "How does it look?", Options: recipe.StyleIDs, Default: recipe.StyleIDs[0]},
+	for _, q := range templates.Questions() {
+		qv := questionView{ID: q.ID, Prompt: q.Prompt, Default: q.Default, Step: q.Step, Plays: q.Plays, Max: q.Max}
+		for _, a := range q.Choices {
+			c := choiceView{ID: a.ID, Name: a.Name, Summary: a.Blurb, Plays: a.Plays}
+			if a.Art != "" {
+				dir, item, _ := strings.Cut(a.Art, "/")
+				c.Art = artPath(dir, item)
+			}
+			qv.Options = append(qv.Options, a.ID)
+			qv.Choices = append(qv.Choices, c)
+		}
+		v.Questions = append(v.Questions, qv)
 	}
 	writeJSON(w, http.StatusOK, v)
 }
+
+// backdropItem names a world's painted scene among its art.
+const backdropItem = "backdrop"
 
 // handleTemplateArt serves one ready-made picture in one look, the same
 // bytes a game made from it shows.
 func (s *Server) handleTemplateArt(w http.ResponseWriter, r *http.Request) {
 	item, isPNG := strings.CutSuffix(r.PathValue("item"), ".png")
-	data, ok := templates.Sprite(r.PathValue("pack"), item, r.PathValue("style"))
+	pack, style := r.PathValue("pack"), r.PathValue("style")
+	data, ok := templates.Sprite(pack, item, style)
+	if item == backdropItem {
+		data, ok = media.BackdropPNG(pack, style)
+	}
 	if !isPNG || !ok {
 		writeErr(w, http.StatusNotFound, "no such picture")
 		return
@@ -109,7 +151,7 @@ func (s *Server) handleTemplateArt(w http.ResponseWriter, r *http.Request) {
 
 type requestProblem struct{ code, message string }
 
-// resolveTemplate checks the creator's picks on the short questions and
+// resolveTemplate checks the creator's answers to the guided questions and
 // returns them filled in, with the genre the way to play belongs to. A
 // request without picks keeps the genre it named.
 func resolveTemplate(req *model.CreateGameRequest) (templates.Pick, string, *requestProblem) {
