@@ -124,7 +124,7 @@ func compileSort(c *compiler) genrePlay {
 			Physics: sensorBody(speed, groupGoodie), Tweens: bob(k),
 		})
 		x := math.Round(width * (float64(k) + 0.5))
-		plate, picture, glass := 0.6, 0.95, 0.26
+		plate, picture, glass := 0.6, 1.0, 0.12
 		c.entities = append(c.entities,
 			// A plate behind it, so a basket stands out from any scene.
 			gameir.Entity{

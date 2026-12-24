@@ -341,7 +341,7 @@
           "zIndex": 1,
           "components": [],
           "render": {
-            "alpha": 0.95
+            "alpha": 1
           }
         },
         {
@@ -358,7 +358,7 @@
           "zIndex": 2,
           "components": [],
           "render": {
-            "alpha": 0.26,
+            "alpha": 0.12,
             "shape": {
               "type": "rounded_rect",
               "fill": "#ffffff",
@@ -454,7 +454,7 @@
           "zIndex": 1,
           "components": [],
           "render": {
-            "alpha": 0.95
+            "alpha": 1
           }
         },
         {
@@ -471,7 +471,7 @@
           "zIndex": 2,
           "components": [],
           "render": {
-            "alpha": 0.26,
+            "alpha": 0.12,
             "shape": {
               "type": "rounded_rect",
               "fill": "#ffffff",
@@ -567,7 +567,7 @@
           "zIndex": 1,
           "components": [],
           "render": {
-            "alpha": 0.95
+            "alpha": 1
           }
         },
         {
@@ -584,7 +584,7 @@
           "zIndex": 2,
           "components": [],
           "render": {
-            "alpha": 0.26,
+            "alpha": 0.12,
             "shape": {
               "type": "rounded_rect",
               "fill": "#ffffff",
