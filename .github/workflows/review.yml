@@ -19,11 +19,6 @@ jobs:
         with: { node-version: 20 }
       - run: cd tools/playtest && npm install --no-audit --no-fund && npx playwright install --with-deps ${{ matrix.browser }} && ln -s ../tools/playtest/node_modules ../../review/node_modules
       - run: |
-          go run ./cmd/genbench -templates -provider heuristic -export /tmp/inv | tail -3
-          go build -o /tmp/dq-server ./cmd/server
-          PORT=18098 INVENTORY_DIR=/tmp/inv /tmp/dq-server > /tmp/s.log 2>&1 &
-          for i in $(seq 1 60); do curl -sf http://localhost:18098/healthz && break || sleep 1; done
-          export GAME=gen-ff3fce
           node review/shoot.mjs page ${{ matrix.browser }} 0
-          node review/shoot.mjs live ${{ matrix.browser }} 1
+
           if [ ${{ matrix.browser }} = chromium ]; then FILM=1 node review/shoot.mjs page chromium 1; fi
