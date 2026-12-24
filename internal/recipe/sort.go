@@ -124,8 +124,13 @@ func compileSort(c *compiler) genrePlay {
 			Physics: sensorBody(speed, groupGoodie), Tweens: bob(k),
 		})
 		x := math.Round(width * (float64(k) + 0.5))
-		picture, glass := 0.95, 0.26
+		plate, picture, glass := 0.6, 0.95, 0.26
 		c.entities = append(c.entities,
+			// A plate behind it, so a basket stands out from any scene.
+			gameir.Entity{
+				ID: bin(k) + "-plate", Kind: "decoration", Position: []float64{x, sortBinY}, Size: []float64{size, size}, Components: []string{},
+				Render: &gameir.Render{Alpha: &plate, Shape: &gameir.Shape{Type: "rounded_rect", Fill: "#ffffff", CornerRadius: f64(18)}},
+			},
 			gameir.Entity{
 				ID: bin(k) + "-picture", Kind: "decoration", AssetID: it.art, Position: []float64{x, sortBinY},
 				Size: []float64{size * 0.66, size * 0.66}, ZIndex: 1, Components: []string{}, Render: &gameir.Render{Alpha: &picture},

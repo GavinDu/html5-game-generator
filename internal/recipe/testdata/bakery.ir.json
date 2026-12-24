@@ -306,6 +306,27 @@
           ]
         },
         {
+          "id": "bin-1-plate",
+          "kind": "decoration",
+          "position": [
+            65,
+            744
+          ],
+          "size": [
+            104,
+            104
+          ],
+          "components": [],
+          "render": {
+            "alpha": 0.6,
+            "shape": {
+              "type": "rounded_rect",
+              "fill": "#ffffff",
+              "cornerRadius": 18
+            }
+          }
+        },
+        {
           "id": "bin-1-picture",
           "kind": "decoration",
           "assetId": "goodie1-art",
@@ -398,6 +419,27 @@
           ]
         },
         {
+          "id": "bin-2-plate",
+          "kind": "decoration",
+          "position": [
+            195,
+            744
+          ],
+          "size": [
+            104,
+            104
+          ],
+          "components": [],
+          "render": {
+            "alpha": 0.6,
+            "shape": {
+              "type": "rounded_rect",
+              "fill": "#ffffff",
+              "cornerRadius": 18
+            }
+          }
+        },
+        {
           "id": "bin-2-picture",
           "kind": "decoration",
           "assetId": "goodie2-art",
@@ -488,6 +530,27 @@
               "easing": "sine"
             }
           ]
+        },
+        {
+          "id": "bin-3-plate",
+          "kind": "decoration",
+          "position": [
+            325,
+            744
+          ],
+          "size": [
+            104,
+            104
+          ],
+          "components": [],
+          "render": {
+            "alpha": 0.6,
+            "shape": {
+              "type": "rounded_rect",
+              "fill": "#ffffff",
+              "cornerRadius": 18
+            }
+          }
         },
         {
           "id": "bin-3-picture",
