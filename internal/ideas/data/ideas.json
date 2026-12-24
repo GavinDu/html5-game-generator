@@ -38,8 +38,8 @@
     ],
     "trend": 0.436,
     "scored": "2026-12-24",
-    "status": "proposed",
-    "reviewed": ""
+    "status": "approved",
+    "reviewed": "2026-12-24"
   },
   {
     "id": "run-treasure-drawn",
@@ -69,8 +69,8 @@
     ],
     "trend": 0.365,
     "scored": "2026-12-24",
-    "status": "proposed",
-    "reviewed": ""
+    "status": "approved",
+    "reviewed": "2026-12-24"
   },
   {
     "id": "run-winter-sticker",
@@ -93,8 +93,8 @@
     ],
     "trend": 0.365,
     "scored": "2026-12-24",
-    "status": "proposed",
-    "reviewed": ""
+    "status": "approved",
+    "reviewed": "2026-12-24"
   },
   {
     "id": "grow-farm-cozy",
@@ -135,8 +135,8 @@
     ],
     "trend": 0.353,
     "scored": "2026-12-24",
-    "status": "proposed",
-    "reviewed": ""
+    "status": "approved",
+    "reviewed": "2026-12-24"
   },
   {
     "id": "sort-farm-cozy",
@@ -177,8 +177,8 @@
     ],
     "trend": 0.349,
     "scored": "2026-12-24",
-    "status": "proposed",
-    "reviewed": ""
+    "status": "approved",
+    "reviewed": "2026-12-24"
   },
   {
     "id": "sort-winter-drawn",
@@ -219,8 +219,8 @@
     ],
     "trend": 0.278,
     "scored": "2026-12-24",
-    "status": "proposed",
-    "reviewed": ""
+    "status": "approved",
+    "reviewed": "2026-12-24"
   },
   {
     "id": "grow-food-drawn",
@@ -249,8 +249,8 @@
     ],
     "trend": 0.261,
     "scored": "2026-12-24",
-    "status": "proposed",
-    "reviewed": ""
+    "status": "approved",
+    "reviewed": "2026-12-24"
   },
   {
     "id": "sort-food-sticker",
@@ -285,8 +285,8 @@
     ],
     "trend": 0.257,
     "scored": "2026-12-24",
-    "status": "proposed",
-    "reviewed": ""
+    "status": "approved",
+    "reviewed": "2026-12-24"
   },
   {
     "id": "grow-dino-sticker",
@@ -322,8 +322,8 @@
     ],
     "trend": 0.241,
     "scored": "2026-12-24",
-    "status": "proposed",
-    "reviewed": ""
+    "status": "approved",
+    "reviewed": "2026-12-24"
   },
   {
     "id": "pop-winter-cozy",
@@ -364,8 +364,8 @@
     ],
     "trend": 0.228,
     "scored": "2026-12-24",
-    "status": "proposed",
-    "reviewed": ""
+    "status": "approved",
+    "reviewed": "2026-12-24"
   },
   {
     "id": "whack-treasure-cozy",
@@ -413,8 +413,8 @@
     ],
     "trend": 0.228,
     "scored": "2026-12-24",
-    "status": "proposed",
-    "reviewed": ""
+    "status": "approved",
+    "reviewed": "2026-12-24"
   },
   {
     "id": "pop-food-drawn",
@@ -449,7 +449,7 @@
     ],
     "trend": 0.159,
     "scored": "2026-12-24",
-    "status": "proposed",
-    "reviewed": ""
+    "status": "approved",
+    "reviewed": "2026-12-24"
   }
 ]

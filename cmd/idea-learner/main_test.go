@@ -21,6 +21,9 @@ func TestARound(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		if filepath.Base(f) == "ideas.json" {
+			raw = []byte("[]") // the round starts with nothing reviewed
+		}
 		if err := os.WriteFile(filepath.Join(dir, filepath.Base(f)), raw, 0o600); err != nil {
 			t.Fatal(err)
 		}
