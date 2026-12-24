@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, webkit]
+        browser: [webkit]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -19,6 +19,4 @@ jobs:
         with: { node-version: 20 }
       - run: cd tools/playtest && npm install --no-audit --no-fund && npx playwright install --with-deps ${{ matrix.browser }} && ln -s ../tools/playtest/node_modules ../../review/node_modules
       - run: |
-          node review/shoot.mjs page ${{ matrix.browser }} 0
-
-          if [ ${{ matrix.browser }} = chromium ]; then FILM=1 node review/shoot.mjs page chromium 1; fi
+          node review/zoom.mjs
