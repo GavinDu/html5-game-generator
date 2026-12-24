@@ -31,6 +31,10 @@ func fade(from Date, now time.Time) float64 {
 	return math.Pow(0.5, math.Max(0, days)/HalfLifeDays)
 }
 
+// TrendAt is an idea's trend at a moment: it fades from the day it was
+// scored.
+func (d Idea) TrendAt(now time.Time) float64 { return d.Trend * fade(d.Scored, now) }
+
 // Score is how popular a trait looks at a moment, 0 to 1. Each source
 // (or the study it quotes) counts once, with its best claim: strength × trust in the source ×
 // freshness. Independent sources that agree add up, and never to more

@@ -30,6 +30,10 @@ type Answer struct {
 	// or a place's ("place/reef").
 	Art   string
 	Plays []string
+	// Words are the things and places in a creator's pictures or idea that
+	// this answer goes with. A client matches them to recommend answers
+	// (docs/GUIDED_FLOW.md).
+	Words []string
 }
 
 // Questions is the standard guided flow, in order. Each answer changes the
@@ -41,7 +45,7 @@ func Questions() []Question {
 		plays = append(plays, Answer{Choice: creative.Choice{ID: m.ID, Name: m.Name, Blurb: m.Blurb}})
 	}
 	for _, p := range packs {
-		worlds = append(worlds, Answer{Choice: creative.Choice{ID: p.ID, Name: p.Name}, Art: p.piece(p.Hero).Ref()})
+		worlds = append(worlds, Answer{Choice: creative.Choice{ID: p.ID, Name: p.Name}, Art: p.piece(p.Hero).Ref(), Words: creative.SceneWords(p.ID)})
 	}
 	for _, st := range recipe.Styles() {
 		var suits []string
@@ -68,7 +72,7 @@ func Questions() []Question {
 	progress := with(func(m recipe.GenreMechanic) bool { return creative.Suits(m.ID, "path") })
 	var places []Answer
 	for _, k := range recipe.PlaceKinds() {
-		places = append(places, Answer{Choice: creative.Choice{ID: k.ID, Name: k.Name}, Art: PlaceArt + "/" + k.ID})
+		places = append(places, Answer{Choice: creative.Choice{ID: k.ID, Name: k.Name}, Art: PlaceArt + "/" + k.ID, Words: creative.SceneWords(recipe.PlaceScene(k.ID))})
 	}
 	exploring := with(func(m recipe.GenreMechanic) bool {
 		g, _, _ := recipe.LookupMechanic(m.ID)
@@ -116,7 +120,7 @@ func answers(cs []creative.Choice) []Answer {
 func castAnswers(role string) []Answer {
 	var out []Answer
 	for _, c := range Cast(role) {
-		out = append(out, Answer{Choice: creative.Choice{ID: c.Ref(), Name: c.Name}, Art: c.Ref()})
+		out = append(out, Answer{Choice: creative.Choice{ID: c.Ref(), Name: c.Name}, Art: c.Ref(), Words: c.Words()})
 	}
 	return out
 }

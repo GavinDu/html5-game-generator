@@ -107,7 +107,14 @@ func (r *Runner) fillGaps(gameID string, doc *model.DesignDoc, req creative.Spec
 		return doc
 	}
 	gaps, open := creative.FindGaps(doc, req, func(ref string) []byte {
-		raw, _, _ := r.store.GetArtifact(gameID, sourceArtifactFor(ref))
+		raw, ct, _ := r.store.GetArtifact(gameID, sourceArtifactFor(ref))
+		if ct == "image/png" { // a picture that came cut out
+			img, err := media.DecodeBounded(raw)
+			if err != nil {
+				return nil
+			}
+			return media.EncodeJPEG(media.OnWhite(img), 85)
+		}
 		return raw
 	})
 	if !open {
@@ -256,7 +263,13 @@ func (r *Runner) renderPlannedArt(gameID string, doc *model.DesignDoc, cut map[s
 			// other element from the one source drawing.
 			src = source(sourceArtifactFor(refs[ref.ElementID]))
 		}
-		if src != nil {
+		if src != nil && ref.Procedure == "photo" {
+			if data := media.PhotoScene(src, style); data != nil {
+				out.put(ref.URI, data, "image/jpeg")
+				cut[ref.AssetID] = true
+				continue
+			}
+		} else if src != nil {
 			if data, err := media.Cutout(src, *boxes[ref.ElementID]); err == nil {
 				out.put(ref.URI, r.restyleSprite(data, style, ref.Alt, gameID), "image/png")
 				cut[ref.AssetID] = true
@@ -294,6 +307,17 @@ func (r *Runner) renderProceduralSprite(gameID string, ref spriteRef, style stri
 	case "backdrop":
 		if data, ok := media.BackdropPNG(ref.Kind, style); ok {
 			out.put(ref.URI, data, "image/png")
+		}
+		return
+	case "photo":
+		// The picture is gone (it cannot be read any more): the painted
+		// scene it stood in for.
+		data, ok := media.BackdropPNG(ref.Kind, style)
+		if !ok {
+			data, _ = media.BackdropPNG("sky", style)
+		}
+		if img, err := png.Decode(bytes.NewReader(data)); err == nil {
+			out.put(ref.URI, media.EncodeJPEG(img, 85), "image/jpeg")
 		}
 		return
 	}

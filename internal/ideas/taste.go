@@ -159,7 +159,7 @@ func Rank(pool []Idea, t Taste, popular Popular, now time.Time, limit int) []Sug
 			continue
 		}
 		p := d.Template
-		trend := d.Trend * fade(d.Scored, now)
+		trend := d.TrendAt(now)
 		liking := playTaste*t.Plays[p.Play] + packTaste*t.Packs[p.Pack] + styleTaste*t.Styles[d.Style]
 		all = append(all, Suggestion{Idea: d, Reason: t.reason(d, trend),
 			Score: round(trendShare*trend + popularShare*popular[p.Play] + liking)})

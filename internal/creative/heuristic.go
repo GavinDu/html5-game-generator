@@ -30,6 +30,10 @@ func (Heuristic) Analyze(_ context.Context, jpeg []byte, keywords []string) (*An
 	}
 	blobs := media.FindBlobs(img, 4)
 	a := &Analysis{}
+	if media.IsCutout(img) {
+		// Whoever cut it out already said what the picture is of: all of it.
+		blobs = []media.Blob{{Box: [4]float64{0, 0, 1, 1}, Area: 1, Color: media.AverageColor(img)}}
+	}
 	for i, b := range blobs {
 		box := b.Box
 		kind := "prop"
@@ -41,6 +45,9 @@ func (Heuristic) Analyze(_ context.Context, jpeg []byte, keywords []string) (*An
 			label = strings.ToLower(strings.TrimSpace(keywords[i]))
 		}
 		conf := 0.5
+		if b.Area == 1 {
+			conf = 1
+		}
 		a.Elements = append(a.Elements, model.Element{
 			ID: fmt.Sprintf("el_%d", i+1), Label: label, Kind: kind, Box: &box, Confidence: &conf,
 			Description: fmt.Sprintf("a %s drawn shape (%.0f%% of the picture)", media.ColorName(b.Color), b.Area*100),

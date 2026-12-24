@@ -116,9 +116,44 @@ separate, off by default, and unchanged: one call for each sprite.
 `GET /v1/ideas` suggests whole sets of answers, from what is popular now and
 what the person likes. See [the idea learner](IDEAS.md).
 
+## Recommending a game
+
+`GET /v1/templates` holds what a client needs to recommend a whole game from
+what a creator added, before anything is uploaded and before anyone signs
+in:
+
+- **`words`** on every world, character, treasure, trouble and place: what
+  each goes with. The app reads the pictures on the phone (what is in them,
+  whether there is a subject to cut out, how dark they are), matches those
+  words, and shows the game it would make. The rules are in the app
+  (`CreateRecommendation.swift`); a new piece of art is recommended as soon
+  as it has words here.
+- **`limits`**: how many pictures, notes and roles a game takes.
+- **`leanings`**: nudges from [the idea learner](IDEAS.md): what the person
+  liked, then what is popular.
+
+### Where outside ideas come in
+
+`LeaningSource` (`internal/api/leanings.go`) is the one place. Give the
+server a source with `SetLeaningSource`, and its answers go out with the
+questions:
+
+```json
+"leanings": [
+  {"question": "play", "answer": "quest", "weight": 0.6, "because": "You like adventures"},
+  {"question": "pack", "answer": "snow", "weight": 0.3, "because": "Popular this week"}
+]
+```
+
+A leaning adds its weight (0 to 1) to an answer's score. One thing seen in
+one picture is worth 2, so a creator's own pictures always come first and a
+leaning decides only what they leave open. Leanings with an unknown answer
+are dropped, and with no source, or none for this person, everything works
+as before.
+
 ## Adding a question
 
 1. Give it answers that change `recipe.Recipe`, and a default.
-2. Add it to `templates.Questions` and its field to `model.TemplatePick`;
+2. Give a new answer its words, so it can be recommended. Add the question to `templates.Questions` and its field to `model.TemplatePick`;
    check the answer in `templates.Resolve`.
 3. Add a row to the table above.

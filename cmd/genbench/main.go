@@ -111,7 +111,7 @@ var templateGames = []input{
 }
 
 // kitSpec is a content kit built from shipped inventory sprites: each
-// picture is one sprite on paper.
+// picture is one sprite on paper, or a background when its role is place.
 type kitSpec struct {
 	Pictures []kitPicture
 	Notes    []string
@@ -124,7 +124,9 @@ type kitPicture struct {
 }
 
 // contentKits cover a kit with pinned roles and a story, one played by
-// tapping, and one with no story where the note decides the roles.
+// tapping, one with no story where the note decides the roles, and two as
+// full as a kit gets, with pictures of places: all roles left open, and an
+// adventure with friends.
 var contentKits = []input{
 	{Name: "kit-bobo-finds-kitten", Kit: &kitSpec{
 		Title: "Bobo Finds the Kitten",
@@ -146,6 +148,34 @@ var contentKits = []input{
 	{Name: "kit-zip-notes-only-roles", Kit: &kitSpec{
 		Pictures: []kitPicture{{Sprite: "2uowg9/assets/runner.png.b64", Caption: "Zip"}},
 		Notes:    []string{"Zip collects stars and runs from the syringes."},
+	}},
+	{Name: "kit-full-day-out", Pick: templates.Pick{Play: "dodge"}, Style: "sticker", Kit: &kitSpec{
+		Pictures: []kitPicture{
+			{Sprite: "13ui1k/assets/bear.png.b64", Caption: "Bobo"},
+			{Sprite: "13ui1k/assets/kitten.png.b64"},
+			{Sprite: "u46ex5/assets/shard.png.b64"},
+			{Sprite: "u46ex5/assets/demon.png.b64"},
+			{Sprite: "p3ngui/assets/penguin-classic.png.b64"},
+			{Sprite: "2uowg9/assets/runner.png.b64"},
+			{Sprite: "u46ex5/assets/hero.png.b64"},
+			{Sprite: "2uowg9/assets/star.png.b64"},
+			{Sprite: "u46ex5/assets/bg.jpg.b64", Role: "place"},
+			{Sprite: "2uowg9/assets/bg0.png.b64", Role: "place"},
+		},
+	}},
+	{Name: "kit-full-adventure", Pick: templates.Pick{Play: "quest", Pack: "garden"}, Kit: &kitSpec{
+		Pictures: []kitPicture{
+			{Sprite: "u46ex5/assets/hero.png.b64", Caption: "my sister Lily", Role: "hero"},
+			{Sprite: "13ui1k/assets/bear.png.b64", Caption: "Bobo", Role: "friend"},
+			{Sprite: "13ui1k/assets/kitten.png.b64", Caption: "kitten", Role: "friend"},
+			{Sprite: "p3ngui/assets/penguin-rainbow.png.b64", Caption: "Pip", Role: "friend"},
+			{Sprite: "u46ex5/assets/shard.png.b64", Caption: "shard", Role: "goodie"},
+			{Sprite: "2uowg9/assets/star.png.b64", Caption: "star", Role: "goodie"},
+			{Sprite: "u46ex5/assets/demon.png.b64", Caption: "wind demon", Role: "hazard"},
+			{Sprite: "2uowg9/assets/runner.png.b64", Caption: "Zip"},
+			{Sprite: "u46ex5/assets/bg.jpg.b64", Caption: "the hills", Role: "place"},
+			{Sprite: "2uowg9/assets/bg1.png.b64", Role: "place"},
+		},
 	}},
 }
 
@@ -262,11 +292,11 @@ func runOne(st store.Store, runner *pipeline.Runner, in input) (res result) {
 	start := time.Now()
 	defer func() { res.LatencyMs = time.Since(start).Milliseconds() }()
 
-	if in.Idea != "" || in.Pick.Pack != "" {
-		return runIdea(st, runner, in, res)
-	}
 	if in.Kit != nil {
 		return runKit(st, runner, in, res)
+	}
+	if in.Idea != "" || in.Pick.Pack != "" {
+		return runIdea(st, runner, in, res)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
@@ -396,7 +426,11 @@ func runKit(st store.Store, runner *pipeline.Runner, in input, res result) resul
 	st.CreateGame(game)
 	content := &pipeline.ContentInput{Story: in.Kit.Story, Title: in.Kit.Title}
 	for i, p := range in.Kit.Pictures {
-		img, err := spriteOnPaper(filepath.Join(kitInv, p.Sprite), int64(i+1))
+		read := spriteOnPaper
+		if p.Role == "place" {
+			read = func(path string, _ int64) (*image.RGBA, error) { return inventoryPicture(path) }
+		}
+		img, err := read(filepath.Join(kitInv, p.Sprite), int64(i+1))
 		if err != nil {
 			res.Error = "kit picture: " + err.Error()
 			return res
@@ -408,7 +442,11 @@ func runKit(st store.Store, runner *pipeline.Runner, in input, res result) resul
 	for _, n := range in.Kit.Notes {
 		content.Assets = append(content.Assets, pipeline.ContentPiece{Text: n})
 	}
-	job := runner.CreateAndStartWith(game, nil, game.Intent, nil, pipeline.StartOptions{AutoConfirm: true, Genre: in.Genre, Style: in.Style, Content: content})
+	genre := in.Genre
+	if g, _, ok := recipe.LookupMechanic(in.Pick.Play); ok {
+		genre = g.ID
+	}
+	job := runner.CreateAndStartWith(game, nil, game.Intent, nil, pipeline.StartOptions{AutoConfirm: true, Genre: genre, Style: in.Style, Content: content, Template: in.Pick})
 	j := waitJob(st, job.ID, model.JobDone)
 	res.CostUSD += stageCost(j)
 	if j.DesignDoc != nil {
@@ -462,9 +500,8 @@ func runKit(st store.Store, runner *pipeline.Runner, in input, res result) resul
 	return res
 }
 
-// spriteOnPaper draws one inventory sprite (a .png.b64 file) on noisy
-// paper, as a photo of one drawing.
-func spriteOnPaper(path string, seed int64) (*image.RGBA, error) {
+// inventoryPicture reads one inventory picture (a .b64 file) as it is.
+func inventoryPicture(path string) (*image.RGBA, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
@@ -473,9 +510,19 @@ func spriteOnPaper(path string, seed int64) (*image.RGBA, error) {
 	if err != nil {
 		return nil, err
 	}
-	sp, err := png.Decode(bytes.NewReader(dec))
+	img, err := media.DecodeBounded(dec)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	return media.Downscale(img, media.SourceMaxEdge), nil
+}
+
+// spriteOnPaper draws one inventory sprite (a .png.b64 file) on noisy
+// paper, as a photo of one drawing.
+func spriteOnPaper(path string, seed int64) (*image.RGBA, error) {
+	sp, err := inventoryPicture(path)
+	if err != nil {
+		return nil, err
 	}
 	rng := rand.New(rand.NewSource(seed))
 	canvas := image.NewRGBA(image.Rect(0, 0, 800, 800))
@@ -638,15 +685,15 @@ func exportGame(st store.Store, gameID, root string) (string, error) {
 	}
 	var sprites []sprite
 	for _, s := range g.Manifest.Assets.Sprites {
-		data, _, ok := st.GetArtifact(gameID, s.Src)
+		data, mime, ok := st.GetArtifact(gameID, s.Src)
 		if !ok {
 			return "", fmt.Errorf("missing sprite %s", s.Src)
 		}
-		file := "assets/" + s.ID + ".png.b64"
+		file := "assets/" + s.ID + filepath.Ext(s.Src) + ".b64"
 		if err := os.WriteFile(filepath.Join(dir, file), []byte(base64.StdEncoding.EncodeToString(data)), 0o644); err != nil {
 			return "", err
 		}
-		sprites = append(sprites, sprite{s.ID, s.Src, "image/png", s.Source, s.Label, file})
+		sprites = append(sprites, sprite{s.ID, s.Src, mime, s.Source, s.Label, file})
 	}
 	// Sound effects: every other IR asset but the music, which the loader
 	// synthesizes from its mood. Without them the package endpoint refuses

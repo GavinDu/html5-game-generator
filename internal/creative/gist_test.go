@@ -2,6 +2,7 @@ package creative
 
 import (
 	"context"
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -223,20 +224,20 @@ func TestPinGistRestoresWhatTheCreatorPinned(t *testing.T) {
 	}
 }
 
-// A picture the design leaves out of the game is reported: two pieces of
-// scenery fit, the pictures after them need a role.
+// A picture the design leaves out of the game is reported: a row of scenery
+// fits, the pictures after it need a role.
 func TestGistProblemsReportAPictureLeftOut(t *testing.T) {
 	g := &model.Gist{}
 	var els []model.Element
-	for i, name := range []string{"hero", "a", "b", "c", "d"} {
-		id := "el_" + string(rune('1'+i))
+	for i := 0; i < recipe.MaxScenery+3; i++ {
+		id, name := fmt.Sprintf("el_%d", i+1), fmt.Sprintf("p%d", i+1)
 		els = append(els, model.Element{ID: id, Label: name, Kind: "prop"})
 		g.Subjects = append(g.Subjects, model.GistSubject{ElementID: id, Picture: true, Name: name, NameFrom: "picture"})
 	}
 	doc := &model.DesignDoc{Elements: els, Gist: g, Recipe: &recipe.Recipe{Recipe: "1", Title: "T",
-		Hero: recipe.Actor{Name: "hero", Sprite: "el_1"}, Goodies: []recipe.Actor{{Name: "star"}}}}
+		Hero: recipe.Actor{Name: "p1", Sprite: "el_1"}, Goodies: []recipe.Actor{{Name: "star"}}}}
 	p := GistProblems(doc)
-	if len(p) != 2 || !strings.Contains(p[0], "c (sprite el_4)") || !strings.Contains(p[1], "d (sprite el_5)") {
+	if len(p) != 2 || !strings.Contains(p[0], "p9 (sprite el_9)") || !strings.Contains(p[1], "p10 (sprite el_10)") {
 		t.Fatalf("want the two pictures past the scenery slots reported, got %v", p)
 	}
 }

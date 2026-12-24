@@ -91,6 +91,10 @@ type Recipe struct {
 	// Trail is where an adventure goes, place by place (places.go). Empty
 	// is the default journey for the scene.
 	Trail []Place `json:"trail,omitempty"`
+	// Photos are the creator's own pictures of places, by sprite ID. They
+	// stand in for the painted scene, the first where play starts and the
+	// others as the goal fills, or place by place on an adventure.
+	Photos []string `json:"photos,omitempty"`
 }
 
 // Actor is one character or object. Sprite names an image the art stage
@@ -115,7 +119,8 @@ var (
 // Limits. Values outside the numeric ranges are clamped, not rejected,
 // so a slightly-off generation still produces a playable game.
 const (
-	MaxGoodies   = 3
+	// MaxGoodies is one kind for each thing in the pool that falls.
+	MaxGoodies   = 4
 	MaxHazards   = 2
 	MinCatchGoal = 5
 	MaxCatchGoal = 30
@@ -124,7 +129,9 @@ const (
 	MinLives     = 1
 	MaxLives     = 5
 	MaxPoints    = 5
-	MaxScenery   = 2
+	// MaxScenery is how many more things a row along the ground holds.
+	MaxScenery = 7
+	MaxPhotos  = 4
 	// MaxStory is the most story lines a recipe tells; a catch goal is
 	// raised to at least the number of lines so each line gets its own
 	// moment.
@@ -241,6 +248,19 @@ func (r *Recipe) Check() []string {
 	if genreOK {
 		r.checkTrail(genre, add, checkActor)
 	}
+	if len(r.Photos) > MaxPhotos {
+		add("at most %d photos", MaxPhotos)
+	}
+	seen := map[string]bool{}
+	for i, id := range r.Photos {
+		if !validID(id) {
+			add("photos[%d] %q may use only letters, digits, - and _", i, id)
+		}
+		if seen[id] {
+			add("photos[%d] is there twice", i)
+		}
+		seen[id] = true
+	}
 	if len(r.Story) > MaxStory {
 		add("at most %d story lines", MaxStory)
 	}
@@ -269,7 +289,8 @@ type Options struct {
 	Scenery []Actor
 }
 
-// Sprite is one image the art stage must provide at sprites/<AssetID>.png.
+// Sprite is one image the art stage must provide at sprites/<AssetID>.png
+// (.jpg for a photo; see SpriteURI).
 type Sprite struct {
 	AssetID string `json:"assetId"`
 	Name    string `json:"name"`
@@ -283,7 +304,8 @@ type Sprite struct {
 	// sprite shows. The art stage paints it with media.RainbowBandPNG, and
 	// a "progress-arch" sprite (the faint whole arch) with
 	// media.RainbowArchPNG. A "progress-path" sprite is the escape track
-	// (media.PathPNG), "backdrop" is the painted scene (media.BackdropPNG)
+	// (media.PathPNG), "backdrop" is the painted scene (media.BackdropPNG),
+	// "photo" the creator's own picture of a place (media.PhotoScene, a JPEG)
 	// and "bonus" is the surprise (media.BonusPNG).
 	Band int `json:"band,omitempty"`
 	// Scene is the place a "backdrop" sprite shows when a game has several.
@@ -558,9 +580,15 @@ func (c *compiler) compile() *Result {
 			continue
 		}
 		art := c.sprite(cleanActor(s, false), s.Sprite, "scenery")
+		// One or two stand in the corners; more fill the row between.
+		x, size := float64(40+i*310), scenerySize
+		if n := len(c.opts.Scenery); n > 2 {
+			x = math.Round(40 + float64(i)*310/float64(n-1))
+			size = math.Min(scenerySize, 310/float64(n-1)-4)
+		}
 		c.entities = append(c.entities, gameir.Entity{
 			ID: fmt.Sprintf("scenery-%d", i+1), Kind: "decoration", AssetID: art,
-			Position: []float64{float64(40 + i*310), sceneryY}, Size: []float64{scenerySize, scenerySize},
+			Position: []float64{x, sceneryY}, Size: []float64{size, size},
 			Tweens: []gameir.Tween{wobble("rotation", -4, 4, 1400, i*300)},
 		})
 	}
@@ -581,6 +609,13 @@ func (c *compiler) compile() *Result {
 	if play.world != nil {
 		// A journey paints each of its places itself.
 		scene.WorldSize, scene.Places, scene.BackgroundColor = play.world, play.places, play.ground
+	} else if len(n.Photos) > 0 {
+		scene.BackgroundAssetID = c.photo(n.Photos[0])
+		if n.Scene != "" {
+			scene.BackgroundColor = media.SceneColor(n.Scene, n.style.ID)
+		}
+		c.photosAsItGoes()
+		scene.Entities = c.entities
 	} else if n.Scene != "" {
 		scene.BackgroundAssetID = c.progressArt("backdrop", n.Scene+" scene", "backdrop", 0)
 		scene.BackgroundColor = media.SceneColor(n.Scene, n.style.ID)
@@ -616,7 +651,47 @@ func (c *compiler) compile() *Result {
 	return &Result{IR: doc, Sprites: c.sprites, Sounds: c.sounds, Genre: n.genre.ID, Style: n.style.ID}
 }
 
-// session is the length the platform balance model predicts for a catch
+// SpriteURI is the bundle path of a sprite. A photo is a JPEG: as a PNG it
+// would be ten times the size.
+func (s Sprite) URI() string {
+	if s.Role == "photo" {
+		return "sprites/" + s.AssetID + ".jpg"
+	}
+	return "sprites/" + s.AssetID + ".png"
+}
+
+// photo registers one of the creator's pictures of a place.
+func (c *compiler) photo(id string) string {
+	if c.assets[id] {
+		return id
+	}
+	c.assets[id] = true
+	s := Sprite{AssetID: id, Name: "the creator's own place", Role: "photo", FromDrawing: true}
+	c.assetIDs = append(c.assetIDs, gameir.Asset{
+		ID: id, Kind: "image", URI: s.URI(), MIMEType: "image/jpeg", Source: "user_drawing", AltText: s.Name,
+	})
+	c.sprites = append(c.sprites, s)
+	return id
+}
+
+// photosAsItGoes changes the place behind play to the creator's next
+// picture as the goal fills, so every place they brought is seen.
+func (c *compiler) photosAsItGoes() {
+	n := c.n
+	for k := 1; k < len(n.Photos); k++ {
+		id := fmt.Sprintf("photo-%d", k+1)
+		c.entities = append(c.entities, hidden(picture(id, c.photo(n.Photos[k]), []float64{worldW / 2, worldH / 2}, worldW, worldH, -100+k)))
+		rule := gameir.Rule{ID: "to-" + id, When: gameir.Condition{Event: "variable_changed"}, Actions: []gameir.Action{show(id)},
+			Conditions: []gameir.Predicate{{Variable: progressVar, Operator: "eq", Value: n.Goal * k / len(n.Photos)}}}
+		if n.mechanic == "survive" {
+			at := math.Round(float64(n.Goal*k) / float64(len(n.Photos)))
+			rule.When, rule.Conditions = gameir.Condition{Event: "timer_elapsed", Value: &at}, nil
+		}
+		c.rules = append(c.rules, rule)
+	}
+}
+
+// catchSession is the length the platform balance model predicts for a catch
 // goal: a pool of goodies each crosses the world in worldH/v seconds and
 // rate of them are caught (or tapped). Declaring exactly this keeps the
 // experience balance check at ratio ~1 by construction.
@@ -1053,5 +1128,6 @@ func (r *Recipe) Clone() *Recipe {
 	out.Goodies = append([]Actor(nil), r.Goodies...)
 	out.Hazards = append([]Actor(nil), r.Hazards...)
 	out.Trail = cloneTrail(r.Trail)
+	out.Photos = append([]string(nil), r.Photos...)
 	return &out
 }

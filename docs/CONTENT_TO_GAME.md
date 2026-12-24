@@ -57,20 +57,40 @@ game: `intent`, `keywords`, `genre`, `style`, `auto_confirm`.
 
 | Field | Limits |
 | --- | --- |
-| `assets` | 1 to 6; each is a picture (`image.data_url`) or a note (`text`), never both; at most 4 pictures |
+| `assets` | 1 to 12; each is a picture (`image.data_url`) or a note (`text`), never both; at most 10 pictures. A picture may arrive with its subject already cut out (a PNG with a see-through background) |
 | `caption` | up to 80 characters; says what a picture is |
 | `text` | up to 280 characters |
-| `role` | `hero`, `goodie`, `hazard` or `scenery`; one hero, at most 3 goodies and 2 hazards |
+| `role` | `hero`, `goodie`, `hazard`, `scenery`, `friend` or `place`; one hero, at most 4 goodies, 2 hazards and 4 places. A `friend` is met on an adventure and looks on in any other game. A `place` is a picture that becomes the scene behind play |
 | `story` | up to 6 beats of up to 120 characters |
 | `title` | up to 60 characters |
 | `mood` | `adventurous`, `calm`, `spooky` or `playful` |
 
 Pictures are decoded and downscaled in the request (a bad one is 400
 `invalid_image`), then kept privately on the game as
-`source/asset_<n>.jpg`. Like the single source drawing they are never
+`source/asset_<n>.jpg`. The whole request is at most 16 MiB; ten pictures
+at 1024 pixels are about 3 MiB. `GET /v1/templates` tells a client the
+limits (`limits`). Like the single source drawing they are never
 declared in Game IR, so no delivery endpoint serves them. Creator words are
 shown in the game, so the leaderboard name word list applies to them, word
 by word (400 `invalid_content`).
+
+### Room for every picture
+
+Ten pictures is what the least roomy way to play can show: a hero, two
+hazards and a row of seven along the ground. Four kinds of thing fall at
+once, one for each thing in the pool. What has no role stands in the row, or
+one to three in each place of an adventure.
+`TestEveryPictureOfAFullKitIsInTheGame` makes a full kit in every way to
+play and looks for every picture.
+
+### Pictures of places
+
+A `place` is cut to the screen's shape, softened and made quieter than what
+moves in front of it, and tinted by the look (`media.PhotoScene`, a JPEG of
+about 60 KB at `sprites/<id>.jpg`). The first is where play starts; the
+others follow as the goal fills, or place by place on an adventure. This
+scene is part of the game, so whoever can play the game can see it. The
+picture it was made from is not served.
 
 ## The gist
 
@@ -123,14 +143,14 @@ objective (tested). Games without a story compile exactly as before.
 - One request, async: the kit is checked and pictures decoded at request
   time; reading the pictures runs in the job, so the request returns 202
   at once and the reading cost is recorded on the SPEC stage.
-- Up to 4 pictures and 8 elements: each picture's subject first, then
+- Up to 10 pictures; other things found in them join while there are fewer than 8 elements: each picture's subject first, then
   subjects named in words, then other things found in the pictures.
 - A picture the analyzer finds nothing in becomes one whole-picture
   subject rather than failing the game.
 - Roles read from words are hints, not pins: the cue parser is simple and
   a wrong guess should not overrule a better design.
-- No audio or video in a kit yet: the runtime has no path for creator
-  audio, and the app refuses video.
+- No audio in a kit yet: the runtime has no path for creator audio. A
+  video comes as a still: the app picks its sharpest frame on the phone.
 
 ## Try it
 

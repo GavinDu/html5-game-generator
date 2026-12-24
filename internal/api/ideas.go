@@ -1,9 +1,11 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"log"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -196,12 +198,12 @@ func (s *Server) taste(ctx context.Context, viewer string, now time.Time) (ideas
 
 	traits := map[string]ideas.GameTraits{}
 	var signals []ideas.Signal
-	for _, g := range s.store.ListGames() {
+	s.store.EachGame(func(g *model.Game) {
 		traits[g.ID] = gameTraits(g)
 		if viewer != "" && g.OwnerID == viewer && g.Status == model.GameReady && g.CreatedAt.After(reset) {
 			signals = append(signals, ideas.Signal{Game: g.ID, Traits: traits[g.ID], Kind: "made", At: g.CreatedAt})
 		}
-	}
+	})
 	for _, a := range acts {
 		signals = append(signals, ideas.Signal{Game: a.game, Traits: traits[a.game], Kind: a.kind, At: a.at})
 	}
@@ -244,4 +246,61 @@ func gameTraits(g *model.Game) ideas.GameTraits {
 		return ideas.GameTraits{Play: map[string]string{"catcher": "dodge", "dodger": "survive"}[g.GameIR.Experience.Archetype]}
 	}
 	return ideas.GameTraits{}
+}
+
+// Leanings from the learner stay light: a favorite nudges at most this
+// much, and something popular less. One thing seen in one picture weighs 2.
+const (
+	likedLeaning, popularLeaning = 0.8, 0.3
+	// leastLeaning is the least worth sending.
+	leastLeaning = 0.05
+)
+
+type ideaLeanings struct{ s *Server }
+
+// IdeaLeanings lets what a person liked, and what is popular now, settle
+// what the guided flow recommends when their own pictures leave it open.
+// Plug it in with SetLeaningSource.
+func (s *Server) IdeaLeanings() LeaningSource { return ideaLeanings{s} }
+
+func (l ideaLeanings) Leanings(ctx context.Context, user string) []Leaning {
+	now := time.Now().UTC()
+	taste, _ := l.s.taste(ctx, user, now)
+	var out []Leaning
+	for _, q := range []struct {
+		id      string
+		liking  map[string]float64
+		answer  func(ideas.Idea) string
+		because string
+	}{
+		{"play", taste.Plays, func(d ideas.Idea) string { return d.Template.Play }, "You like this way to play"},
+		{"pack", taste.Packs, func(d ideas.Idea) string { return d.Template.Pack }, "You like this world"},
+		{"style", taste.Styles, func(d ideas.Idea) string { return d.Style }, "You like this look"},
+	} {
+		trend := map[string]float64{}
+		for _, d := range l.s.ideaPool {
+			trend[q.answer(d)] = max(trend[q.answer(d)], d.TrendAt(now))
+		}
+		var some []Leaning
+		for answer := range q.liking {
+			trend[answer] += 0
+		}
+		for answer, t := range trend {
+			lean := Leaning{Question: q.id, Answer: answer, Weight: popularLeaning * t, Because: "Popular now"}
+			switch liked := q.liking[answer]; {
+			case liked < 0:
+				continue
+			case liked > 0:
+				lean.Weight, lean.Because = lean.Weight+likedLeaning*liked, q.because
+			}
+			if answer != "" && lean.Weight >= leastLeaning {
+				some = append(some, lean)
+			}
+		}
+		slices.SortFunc(some, func(a, b Leaning) int {
+			return cmp.Or(cmp.Compare(b.Weight, a.Weight), strings.Compare(a.Answer, b.Answer))
+		})
+		out = append(out, some[:min(len(some), maxLeanings/3)]...)
+	}
+	return out
 }

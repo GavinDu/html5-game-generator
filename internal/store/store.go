@@ -54,6 +54,8 @@ type Store interface {
 	GetGame(id string) (*model.Game, bool)
 	UpdateGame(g *model.Game)
 	ListGames() []*model.Game
+	// EachGame visits every game without copying it.
+	EachGame(visit func(*model.Game))
 
 	CreateJob(j *model.Job)
 	GetJob(id string) (*model.Job, bool)
@@ -375,6 +377,17 @@ func (s *MemoryStore) UpdateGame(g *model.Game) {
 	defer s.mu.Unlock()
 	s.games[g.ID] = clone(g)
 	s.persistLocked()
+}
+
+// EachGame calls visit with every game, in no order and without copying it,
+// so a caller that needs a field or two of each is not slowed by the size of
+// all of them. visit must not keep or change the game, or call the store.
+func (s *MemoryStore) EachGame(visit func(*model.Game)) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	for _, g := range s.games {
+		visit(g)
+	}
 }
 
 func (s *MemoryStore) ListGames() []*model.Game {

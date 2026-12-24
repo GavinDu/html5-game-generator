@@ -33,6 +33,9 @@ type GapThing struct {
 	Picture int `json:"picture,omitempty"`
 	// Box is where it was found in that picture (fractions of its size).
 	Box *[4]float64 `json:"box,omitempty"`
+	// CutOut says the picture arrived with its subject already cut out, so
+	// there is no better cut to offer.
+	CutOut bool `json:"-"`
 }
 
 // GapRequest is a finished design with its gaps marked.
@@ -79,7 +82,7 @@ func FindGaps(doc *model.DesignDoc, req SpecRequest, pictures func(ref string) [
 	out := GapRequest{Idea: strings.TrimSpace(req.Intent), Title: r.Title, Scene: r.Scene, Mood: doc.MusicMood,
 		TitleOpen: req.Title == "" && (doc.Gist == nil || doc.Gist.Title == ""),
 		// An adventure's scene is where it starts, which is play.
-		SceneOpen: req.Scene == "" && r.Genre != recipe.GenreAdventure, MoodOpen: doc.Gist == nil || doc.Gist.MoodFrom != "creator",
+		SceneOpen: req.Scene == "" && len(r.Photos) == 0 && r.Genre != recipe.GenreAdventure, MoodOpen: doc.Gist == nil || doc.Gist.MoodFrom != "creator",
 	}
 	if _, m, ok := recipe.LookupMechanic(r.Mechanic()); ok {
 		out.Play = m.Play
@@ -104,9 +107,9 @@ func FindGaps(doc *model.DesignDoc, req SpecRequest, pictures func(ref string) [
 		if a.Sprite == "" || !ok || (e.Box == nil && e.SourceRef != "") {
 			return // drawn for the creator, or ready-made: nothing to ask
 		}
-		t := GapThing{ID: a.Sprite, Name: a.Name, Role: role, Box: e.Box}
+		t := GapThing{ID: a.Sprite, Name: a.Name, Role: role, Box: e.Box, CutOut: e.Confidence != nil && *e.Confidence == 1}
 		t.Open = !named[a.Sprite] && guessed(e)
-		if e.Box != nil && (t.Open || unclear(*e.Box)) {
+		if e.Box != nil && (t.Open || unclear(*e.Box) && !t.CutOut) {
 			if numbers[e.SourceRef] == 0 {
 				if jpeg := pictures(e.SourceRef); len(jpeg) > 0 {
 					numbers[e.SourceRef] = len(out.Pictures) + 1
@@ -168,7 +171,7 @@ func ApplyGapFill(doc *model.DesignDoc, req GapRequest, f *GapFill) *model.Desig
 
 	renamed := false
 	for _, t := range req.Things {
-		if b, ok := f.Boxes[t.ID]; ok && t.Picture > 0 && validBox(b) {
+		if b, ok := f.Boxes[t.ID]; ok && t.Picture > 0 && !t.CutOut && validBox(b) {
 			for i := range out.Elements {
 				if out.Elements[i].ID == t.ID {
 					box := b

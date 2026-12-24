@@ -99,8 +99,6 @@ guided flow with them filled in.
   Ways to play that at least five different people finished here in the last
   30 days get a small lift.
 
-The pictures need a signed-in caller, as the rest of the catalog does.
-
 ## What a person's list is made of
 
 Only what the server already keeps, worked out for each request and not
@@ -123,16 +121,22 @@ keeps the time of the reset, and deleting the account deletes it.
 Games a person made now also order suggestions, so the app's
 `PrivacyInfo.xcprivacy` lists product personalization for gameplay content.
 
-## Using it for a default
+## Nudging the recommended game
 
-For a screen that already has its own reasons to choose, such as the pictures
-someone brought:
+The page that recommends a game from someone's own pictures takes `leanings`
+from `GET /v1/templates` ([the guided flow](GUIDED_FLOW.md)).
+`(*Server).IdeaLeanings` is the source behind them, plugged in by
+`internal/app`:
 
-- **From the app:** `likes` is the person's favorites, best first and
-  often empty. Use the first one that fits as the default when nothing in
-  their pictures decides.
-- **In Go:** `(*Server).taste` gives an `ideas.Taste`, and
-  `ideas.Prefer(taste.Plays, options)` orders any list of plays, packs or
-  styles by it, leaving out what the person has no history with or avoids.
+- **What they liked:** up to 0.8 for a favorite way to play, world or look,
+  with "You like this way to play".
+- **What is popular:** up to 0.3, with "Popular now".
+- **What they turned down:** never sent.
 
-What someone chose or brought always comes first; a taste only breaks a tie.
+One thing seen in one picture is worth 2, so their own pictures come first
+and a leaning settles only what they leave open. With no approved ideas and
+no history there are no leanings.
+
+In Go, `ideas.Prefer(taste.Plays, options)` orders any list of plays, worlds
+or looks by a taste, leaving out what the person has no history with or
+avoids. A client can read the same from `likes` in `GET /v1/ideas`.

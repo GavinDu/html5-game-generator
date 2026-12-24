@@ -59,9 +59,6 @@ func TestIdeasForASignedOutPerson(t *testing.T) {
 	if len(v.Ideas) != defaultIdeas || v.Personal || len(v.Likes.Plays) != 0 {
 		t.Fatalf("%+v", v)
 	}
-	if rec := do(t, srv, "GET", "/v1/templates", nil, ""); rec.Code != http.StatusUnauthorized {
-		t.Errorf("the rest of making a game is open: %d", rec.Code)
-	}
 	if rec := do(t, srv, "GET", "/v1/ideas?limit=99", nil, ""); rec.Code != http.StatusBadRequest {
 		t.Errorf("limit 99: %d", rec.Code)
 	}
@@ -121,5 +118,42 @@ func TestPopularNeedsFivePeople(t *testing.T) {
 	}
 	if _, pop := srv.taste(t.Context(), "", time.Now()); pop["wander"] != 1 {
 		t.Errorf("five people: %v", pop)
+	}
+}
+
+// The learner's leanings are real answers, light ones, strongest first: a
+// favorite before something popular, and nothing a person turned down.
+func TestIdeaLeanings(t *testing.T) {
+	srv := approvedServer(t)
+	srv.SetLeaningSource(srv.IdeaLeanings())
+	read := func(user string) map[string][]Leaning {
+		var v templatesView
+		decode(t, do(t, srv, "GET", "/v1/templates", nil, user), &v)
+		out := map[string][]Leaning{}
+		for _, l := range v.Leanings {
+			if l.Weight > 1 || l.Because == "" {
+				t.Errorf("leaning %+v", l)
+			}
+			out[l.Question] = append(out[l.Question], l)
+		}
+		return out
+	}
+	if l := read("kid-1"); l["play"][0].Because != "Popular now" || l["play"][0].Weight > popularLeaning {
+		t.Errorf("someone new leans %+v", l["play"])
+	}
+	liked, _ := makeFrom(t, srv, srv.store, map[string]any{"style": "cozy", "template": map[string]any{"play": "wander", "pack": "ocean"}})
+	srv.recordSocialCompletion("kid-1", liked.ID, 1000)
+	hated, _ := makeFrom(t, srv, srv.store, map[string]any{"template": map[string]any{"play": "run", "pack": "space"}})
+	hated.OwnerID = "someone-else"
+	srv.store.UpdateGame(hated)
+	srv.notInterested["kid-3"] = map[string]bool{hated.ID: true}
+	for _, l := range read("kid-3")["play"] {
+		if l.Answer == "run" {
+			t.Errorf("a way to play someone turned down leans %+v", l)
+		}
+	}
+	l := read("kid-1")
+	if p := l["play"][0]; p.Answer != "wander" || p.Because != "You like this way to play" || l["pack"][0].Answer != "ocean" || l["style"][0].Answer != "cozy" {
+		t.Errorf("a taste leans %+v", l)
 	}
 }

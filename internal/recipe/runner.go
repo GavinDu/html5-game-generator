@@ -65,7 +65,8 @@ func compileRunner(c *compiler) genrePlay {
 		goodieArt[k] = c.sprite(g, fmt.Sprintf("goodie%d-art", k+1), "goodie")
 	}
 	v := n.speeds[0]
-	for i := 0; i < runGoodiePool; i++ {
+	pool := max(runGoodiePool, len(n.Goodies)) // one of every kind at least
+	for i := 0; i < pool; i++ {
 		k := i % len(n.Goodies)
 		id := fmt.Sprintf("goodie-%d", i+1)
 		c.entities = append(c.entities, gameir.Entity{
@@ -113,7 +114,7 @@ func compileRunner(c *compiler) genrePlay {
 
 	exp := c.baseExperience("runner", "lane_tap", runRate)
 	c.collectGoal(exp, fmt.Sprintf("Grab %d %s", n.Goal, goodieNames(n.Goodies)))
-	exp.Pacing.TargetSessionSec = catchSession(n.Goal, v, runRate, runGoodiePool)
+	exp.Pacing.TargetSessionSec = catchSession(n.Goal, v, runRate, pool)
 	exp.HUD = gameir.ExpHUD{Left: "objective_progress", Right: "score"}
 	hint := fmt.Sprintf("Tap left or right to change lanes and grab %s", plural(n.Goodies[0].Name))
 	if n.Lives > 0 {

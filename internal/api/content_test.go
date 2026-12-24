@@ -112,15 +112,18 @@ func TestContentKitInputIsChecked(t *testing.T) {
 	srv := newHeuristicServer()
 	note := func(text string) map[string]any { return map[string]any{"text": text} }
 	pic := map[string]any{"image": map[string]string{"data_url": blobDataURL(color.RGBA{200, 40, 40, 255})}}
+	place := map[string]any{"image": pic["image"], "role": "place"}
 	cases := map[string]struct {
 		body map[string]any
 		code string
 	}{
 		"empty":           {map[string]any{"content": map[string]any{"assets": []any{}}}, "invalid_content"},
-		"too many images": {map[string]any{"content": map[string]any{"assets": []any{pic, pic, pic, pic, pic}}}, "invalid_content"},
+		"too many images": {map[string]any{"content": map[string]any{"assets": []any{pic, pic, pic, pic, pic, pic, pic, pic, pic, pic, pic}}}, "invalid_content"},
 		"image and text":  {map[string]any{"content": map[string]any{"assets": []any{map[string]any{"image": map[string]string{"data_url": "data:x"}, "text": "a"}}}}, "invalid_content"},
 		"link only":       {map[string]any{"content": map[string]any{"assets": []any{map[string]any{"image": map[string]string{"url": "https://example.com/a.png"}}}}}, "invalid_content"},
 		"bad role":        {map[string]any{"content": map[string]any{"assets": []any{map[string]any{"text": "cat", "role": "boss"}}}}, "invalid_content"},
+		"a note as place": {map[string]any{"content": map[string]any{"assets": []any{map[string]any{"text": "the beach", "role": "place"}}}}, "invalid_content"},
+		"five places":     {map[string]any{"content": map[string]any{"assets": []any{place, place, place, place, place}}}, "invalid_content"},
 		"two heroes":      {map[string]any{"content": map[string]any{"assets": []any{map[string]any{"text": "cat", "role": "hero"}, map[string]any{"text": "dog", "role": "hero"}}}}, "invalid_content"},
 		"long beat":       {map[string]any{"content": map[string]any{"assets": []any{note("a cat")}, "story": []string{strings.Repeat("x", 121)}}}, "invalid_content"},
 		"seven beats":     {map[string]any{"content": map[string]any{"assets": []any{note("a cat")}, "story": []string{"1", "2", "3", "4", "5", "6", "7"}}}, "invalid_content"},
