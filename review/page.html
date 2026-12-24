@@ -781,10 +781,12 @@ var Application = class {
     c2.height = height * resolution;
     const g2 = c2.getContext("2d", { alpha: false });
     this.renderer = { render: (stage) => {
-      g2.setTransform(resolution, 0, 0, resolution, 0, 0);
+      g2.save();
+      g2.scale(resolution, resolution);
       g2.fillStyle = css(background);
       g2.fillRect(0, 0, width, height);
       stage.paint(g2);
+      g2.restore();
     } };
     this.begin();
   }
