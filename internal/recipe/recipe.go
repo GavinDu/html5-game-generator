@@ -27,6 +27,7 @@
 //	adventure
 //	  goodies only        -> wander  (archetype explorer, no-fail)
 //	  goodies and hazards -> quest   (archetype explorer, lives)
+//	runner -> run, grow -> grow, sort -> sort (no-fail without hazards)
 //
 // The optional style picks the look from the styles the genre lists. New
 // genres and styles are added as catalog entries with defaults, never by
@@ -320,17 +321,19 @@ const (
 	groupHero    = 0
 	groupGoodie  = 1
 	groupHazard  = 3
-	heroSize     = 80.0
-	goodieSize   = 44.0
-	hazardSize   = 56.0
-	bonusSize    = 54.0
-	heroY        = 720.0
-	respawnY     = -40.0
-	scenerySize  = 52.0
-	sceneryY     = 808.0
-	progressVar  = "caught"
-	storyVar     = "chapter"
-	themeAsset   = "theme"
+	// groupBonus is a surprise the hero cannot touch, only a finger.
+	groupBonus  = 2
+	heroSize    = 80.0
+	goodieSize  = 44.0
+	hazardSize  = 56.0
+	bonusSize   = 54.0
+	heroY       = 720.0
+	respawnY    = -40.0
+	scenerySize = 52.0
+	sceneryY    = 808.0
+	progressVar = "caught"
+	storyVar    = "chapter"
+	themeAsset  = "theme"
 	// Progress bands: a rainbow arch behind play that lights up one band
 	// at a time as the goal fills, so the world visibly changes with
 	// progress. One faint image of the whole arch shows what is to come;

@@ -1,0 +1,2091 @@
+{
+  "irVersion": "1.2",
+  "capabilities": [
+    "shell.v1",
+    "audio",
+    "physics.bodies",
+    "physics.colliders",
+    "fx.camera",
+    "fx.emitters",
+    "fx.tween",
+    "input.pointer",
+    "render.shape",
+    "render.sprite"
+  ],
+  "game": {
+    "id": "bakery",
+    "title": "The Tidy Bakery",
+    "description": "Cookies here, cupcakes there, and hot peppers out of the way.",
+    "entryScene": "main",
+    "orientation": "portrait",
+    "sessionTargetSeconds": 19,
+    "audience": "family"
+  },
+  "assets": [
+    {
+      "id": "el_1",
+      "kind": "image",
+      "uri": "sprites/el_1.png",
+      "mimeType": "image/png",
+      "source": "user_drawing",
+      "altText": "hamster"
+    },
+    {
+      "id": "goodie1-art",
+      "kind": "image",
+      "uri": "sprites/goodie1-art.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "cookie"
+    },
+    {
+      "id": "goodie2-art",
+      "kind": "image",
+      "uri": "sprites/goodie2-art.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "cupcake"
+    },
+    {
+      "id": "hazard1-art",
+      "kind": "image",
+      "uri": "sprites/hazard1-art.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "hot pepper"
+    },
+    {
+      "id": "sfx-bonk",
+      "kind": "audio",
+      "uri": "audio/bonk.wav",
+      "mimeType": "audio/wav",
+      "source": "generated",
+      "altText": "bonk sound"
+    },
+    {
+      "id": "sfx-pop",
+      "kind": "audio",
+      "uri": "audio/pop.wav",
+      "mimeType": "audio/wav",
+      "source": "generated",
+      "altText": "pop sound"
+    },
+    {
+      "id": "sfx-chime",
+      "kind": "audio",
+      "uri": "audio/chime.wav",
+      "mimeType": "audio/wav",
+      "source": "generated",
+      "altText": "chime sound"
+    },
+    {
+      "id": "progress-arch",
+      "kind": "image",
+      "uri": "sprites/progress-arch.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "faint rainbow"
+    },
+    {
+      "id": "progress-band-1",
+      "kind": "image",
+      "uri": "sprites/progress-band-1.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "rainbow band 1"
+    },
+    {
+      "id": "progress-band-2",
+      "kind": "image",
+      "uri": "sprites/progress-band-2.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "rainbow band 2"
+    },
+    {
+      "id": "progress-band-3",
+      "kind": "image",
+      "uri": "sprites/progress-band-3.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "rainbow band 3"
+    },
+    {
+      "id": "progress-band-4",
+      "kind": "image",
+      "uri": "sprites/progress-band-4.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "rainbow band 4"
+    },
+    {
+      "id": "progress-band-5",
+      "kind": "image",
+      "uri": "sprites/progress-band-5.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "rainbow band 5"
+    },
+    {
+      "id": "progress-band-6",
+      "kind": "image",
+      "uri": "sprites/progress-band-6.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "rainbow band 6"
+    },
+    {
+      "id": "sfx-jingle",
+      "kind": "audio",
+      "uri": "audio/jingle.wav",
+      "mimeType": "audio/wav",
+      "source": "generated",
+      "altText": "jingle sound"
+    },
+    {
+      "id": "theme",
+      "kind": "audio",
+      "uri": "audio/theme.wav",
+      "mimeType": "audio/wav",
+      "source": "generated",
+      "altText": "background music"
+    },
+    {
+      "id": "backdrop",
+      "kind": "image",
+      "uri": "sprites/backdrop.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "snack scene"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "main",
+      "backgroundAssetId": "backdrop",
+      "backgroundColor": "#b98be0",
+      "worldSize": [
+        390,
+        844
+      ],
+      "entities": [
+        {
+          "id": "hero",
+          "kind": "player",
+          "assetId": "el_1",
+          "position": [
+            195,
+            598
+          ],
+          "size": [
+            72,
+            72
+          ],
+          "components": [
+            "movement",
+            "collider",
+            "score",
+            "physics_body"
+          ],
+          "physics": {
+            "body": "kinematic_velocity",
+            "shape": "ball",
+            "collisionGroups": {
+              "memberships": [
+                2
+              ],
+              "filter": []
+            }
+          },
+          "tweens": [
+            {
+              "property": "scale_y",
+              "from": 1,
+              "to": 1.06,
+              "durationMs": 620,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "scale_x",
+              "from": 1,
+              "to": 0.96,
+              "durationMs": 620,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "line",
+          "kind": "decoration",
+          "position": [
+            195,
+            640
+          ],
+          "size": [
+            366,
+            6
+          ],
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "alpha": 0.45,
+            "shape": {
+              "type": "rounded_rect",
+              "fill": "#ffffff",
+              "cornerRadius": 3
+            }
+          },
+          "physics": {
+            "body": "fixed",
+            "shape": "cuboid",
+            "sensor": true,
+            "collisionGroups": {
+              "memberships": [
+                0
+              ],
+              "filter": [
+                1
+              ]
+            },
+            "activeEvents": true
+          }
+        },
+        {
+          "id": "item-1",
+          "kind": "obstacle",
+          "assetId": "goodie1-art",
+          "position": [
+            195,
+            -50000
+          ],
+          "size": [
+            76,
+            76
+          ],
+          "zIndex": 1,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.96,
+              "to": 1.08,
+              "durationMs": 540,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "bin-1-picture",
+          "kind": "decoration",
+          "assetId": "goodie1-art",
+          "position": [
+            65,
+            744
+          ],
+          "size": [
+            68.64,
+            68.64
+          ],
+          "zIndex": 1,
+          "components": [],
+          "render": {
+            "alpha": 0.95
+          }
+        },
+        {
+          "id": "bin-1",
+          "kind": "decoration",
+          "position": [
+            65,
+            744
+          ],
+          "size": [
+            104,
+            104
+          ],
+          "zIndex": 2,
+          "components": [],
+          "render": {
+            "alpha": 0.26,
+            "shape": {
+              "type": "rounded_rect",
+              "fill": "#ffffff",
+              "stroke": "#ffffff",
+              "strokeWidth": 6,
+              "cornerRadius": 18
+            }
+          }
+        },
+        {
+          "id": "item-2",
+          "kind": "obstacle",
+          "assetId": "goodie2-art",
+          "position": [
+            195,
+            -50400
+          ],
+          "size": [
+            76,
+            76
+          ],
+          "zIndex": 1,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.96,
+              "to": 1.08,
+              "durationMs": 540,
+              "delayMs": 170,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "bin-2-picture",
+          "kind": "decoration",
+          "assetId": "goodie2-art",
+          "position": [
+            195,
+            744
+          ],
+          "size": [
+            68.64,
+            68.64
+          ],
+          "zIndex": 1,
+          "components": [],
+          "render": {
+            "alpha": 0.95
+          }
+        },
+        {
+          "id": "bin-2",
+          "kind": "decoration",
+          "position": [
+            195,
+            744
+          ],
+          "size": [
+            104,
+            104
+          ],
+          "zIndex": 2,
+          "components": [],
+          "render": {
+            "alpha": 0.26,
+            "shape": {
+              "type": "rounded_rect",
+              "fill": "#ffffff",
+              "stroke": "#ffffff",
+              "strokeWidth": 6,
+              "cornerRadius": 18
+            }
+          }
+        },
+        {
+          "id": "item-3",
+          "kind": "obstacle",
+          "assetId": "hazard1-art",
+          "position": [
+            195,
+            -50
+          ],
+          "size": [
+            76,
+            76
+          ],
+          "zIndex": 1,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              92
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.96,
+              "to": 1.08,
+              "durationMs": 540,
+              "delayMs": 340,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "bin-3-picture",
+          "kind": "decoration",
+          "assetId": "hazard1-art",
+          "position": [
+            325,
+            744
+          ],
+          "size": [
+            68.64,
+            68.64
+          ],
+          "zIndex": 1,
+          "components": [],
+          "render": {
+            "alpha": 0.95
+          }
+        },
+        {
+          "id": "bin-3",
+          "kind": "decoration",
+          "position": [
+            325,
+            744
+          ],
+          "size": [
+            104,
+            104
+          ],
+          "zIndex": 2,
+          "components": [],
+          "render": {
+            "alpha": 0.26,
+            "shape": {
+              "type": "rounded_rect",
+              "fill": "#ffffff",
+              "stroke": "#ffffff",
+              "strokeWidth": 6,
+              "cornerRadius": 18
+            }
+          }
+        },
+        {
+          "id": "progress-arch",
+          "kind": "decoration",
+          "assetId": "progress-arch",
+          "position": [
+            195,
+            232
+          ],
+          "size": [
+            380,
+            230
+          ],
+          "zIndex": -2,
+          "components": [],
+          "render": {
+            "alpha": 0.18
+          }
+        },
+        {
+          "id": "progress-band-1",
+          "kind": "decoration",
+          "assetId": "progress-band-1",
+          "position": [
+            195,
+            232
+          ],
+          "size": [
+            380,
+            230
+          ],
+          "zIndex": -1,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "progress-band-2",
+          "kind": "decoration",
+          "assetId": "progress-band-2",
+          "position": [
+            195,
+            232
+          ],
+          "size": [
+            380,
+            230
+          ],
+          "zIndex": -1,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "progress-band-3",
+          "kind": "decoration",
+          "assetId": "progress-band-3",
+          "position": [
+            195,
+            232
+          ],
+          "size": [
+            380,
+            230
+          ],
+          "zIndex": -1,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "progress-band-4",
+          "kind": "decoration",
+          "assetId": "progress-band-4",
+          "position": [
+            195,
+            232
+          ],
+          "size": [
+            380,
+            230
+          ],
+          "zIndex": -1,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "progress-band-5",
+          "kind": "decoration",
+          "assetId": "progress-band-5",
+          "position": [
+            195,
+            232
+          ],
+          "size": [
+            380,
+            230
+          ],
+          "zIndex": -1,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "progress-band-6",
+          "kind": "decoration",
+          "assetId": "progress-band-6",
+          "position": [
+            195,
+            232
+          ],
+          "size": [
+            380,
+            230
+          ],
+          "zIndex": -1,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        }
+      ]
+    }
+  ],
+  "inputBindings": [
+    {
+      "action": "tap",
+      "input": "tap"
+    }
+  ],
+  "rules": [
+    {
+      "id": "start-theme",
+      "when": {
+        "event": "game_start"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "theme"
+        },
+        {
+          "type": "show_text",
+          "value": "The shop opens soon. Everything in its basket!"
+        }
+      ]
+    },
+    {
+      "id": "wrong-bin-1",
+      "when": {
+        "event": "input",
+        "source": "bin-1",
+        "target": "bin-1",
+        "inputAction": "tap"
+      },
+      "conditions": [
+        {
+          "variable": "next",
+          "operator": "neq",
+          "value": 0
+        }
+      ],
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "camera_shake",
+          "value": 5
+        },
+        {
+          "type": "change_health",
+          "value": -1
+        }
+      ]
+    },
+    {
+      "id": "right-bin-1",
+      "when": {
+        "event": "input",
+        "source": "bin-1",
+        "target": "bin-1",
+        "inputAction": "tap"
+      },
+      "conditions": [
+        {
+          "variable": "next",
+          "operator": "eq",
+          "value": 0
+        }
+      ],
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "bin-1",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "late-item-1",
+      "when": {
+        "event": "contact_started",
+        "source": "line",
+        "target": "item-1"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-1",
+          "value": [
+            195,
+            -50
+          ]
+        },
+        {
+          "type": "set_velocity",
+          "target": "item-1",
+          "value": [
+            0,
+            92
+          ]
+        }
+      ]
+    },
+    {
+      "id": "late-item-1-too",
+      "when": {
+        "event": "contact_started",
+        "source": "item-1",
+        "target": "line"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-1",
+          "value": [
+            195,
+            -50
+          ]
+        },
+        {
+          "type": "set_velocity",
+          "target": "item-1",
+          "value": [
+            0,
+            92
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wrong-bin-2",
+      "when": {
+        "event": "input",
+        "source": "bin-2",
+        "target": "bin-2",
+        "inputAction": "tap"
+      },
+      "conditions": [
+        {
+          "variable": "next",
+          "operator": "neq",
+          "value": 1
+        }
+      ],
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "camera_shake",
+          "value": 5
+        },
+        {
+          "type": "change_health",
+          "value": -1
+        }
+      ]
+    },
+    {
+      "id": "right-bin-2",
+      "when": {
+        "event": "input",
+        "source": "bin-2",
+        "target": "bin-2",
+        "inputAction": "tap"
+      },
+      "conditions": [
+        {
+          "variable": "next",
+          "operator": "eq",
+          "value": 1
+        }
+      ],
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "bin-2",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "late-item-2",
+      "when": {
+        "event": "contact_started",
+        "source": "line",
+        "target": "item-2"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-2",
+          "value": [
+            195,
+            -50
+          ]
+        },
+        {
+          "type": "set_velocity",
+          "target": "item-2",
+          "value": [
+            0,
+            92
+          ]
+        }
+      ]
+    },
+    {
+      "id": "late-item-2-too",
+      "when": {
+        "event": "contact_started",
+        "source": "item-2",
+        "target": "line"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-2",
+          "value": [
+            195,
+            -50
+          ]
+        },
+        {
+          "type": "set_velocity",
+          "target": "item-2",
+          "value": [
+            0,
+            92
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wrong-bin-3",
+      "when": {
+        "event": "input",
+        "source": "bin-3",
+        "target": "bin-3",
+        "inputAction": "tap"
+      },
+      "conditions": [
+        {
+          "variable": "next",
+          "operator": "neq",
+          "value": 2
+        }
+      ],
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "camera_shake",
+          "value": 5
+        },
+        {
+          "type": "change_health",
+          "value": -1
+        }
+      ]
+    },
+    {
+      "id": "right-bin-3",
+      "when": {
+        "event": "input",
+        "source": "bin-3",
+        "target": "bin-3",
+        "inputAction": "tap"
+      },
+      "conditions": [
+        {
+          "variable": "next",
+          "operator": "eq",
+          "value": 2
+        }
+      ],
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "bin-3",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "late-item-3",
+      "when": {
+        "event": "contact_started",
+        "source": "line",
+        "target": "item-3"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-3",
+          "value": [
+            195,
+            -50
+          ]
+        },
+        {
+          "type": "set_velocity",
+          "target": "item-3",
+          "value": [
+            0,
+            92
+          ]
+        }
+      ]
+    },
+    {
+      "id": "late-item-3-too",
+      "when": {
+        "event": "contact_started",
+        "source": "item-3",
+        "target": "line"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-3",
+          "value": [
+            195,
+            -50
+          ]
+        },
+        {
+          "type": "set_velocity",
+          "target": "item-3",
+          "value": [
+            0,
+            92
+          ]
+        }
+      ]
+    },
+    {
+      "id": "first",
+      "when": {
+        "event": "game_start"
+      },
+      "actions": [
+        {
+          "type": "set_variable",
+          "variable": "served",
+          "value": 1
+        },
+        {
+          "type": "set_variable",
+          "variable": "next",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "next-2",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 1
+        },
+        {
+          "variable": "served",
+          "operator": "eq",
+          "value": 1
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_variable",
+          "variable": "served",
+          "value": 2
+        },
+        {
+          "type": "set_variable",
+          "variable": "next",
+          "value": 0
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-2",
+          "value": [
+            195,
+            -50000
+          ]
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-3",
+          "value": [
+            195,
+            -50000
+          ]
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-1",
+          "value": [
+            195,
+            -50
+          ]
+        },
+        {
+          "type": "set_velocity",
+          "target": "item-1",
+          "value": [
+            0,
+            92
+          ]
+        }
+      ]
+    },
+    {
+      "id": "next-3",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 2
+        },
+        {
+          "variable": "served",
+          "operator": "eq",
+          "value": 2
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_variable",
+          "variable": "served",
+          "value": 3
+        },
+        {
+          "type": "set_variable",
+          "variable": "next",
+          "value": 1
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-1",
+          "value": [
+            195,
+            -50000
+          ]
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-3",
+          "value": [
+            195,
+            -50000
+          ]
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-2",
+          "value": [
+            195,
+            -50
+          ]
+        },
+        {
+          "type": "set_velocity",
+          "target": "item-2",
+          "value": [
+            0,
+            92
+          ]
+        }
+      ]
+    },
+    {
+      "id": "next-4",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 3
+        },
+        {
+          "variable": "served",
+          "operator": "eq",
+          "value": 3
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_variable",
+          "variable": "served",
+          "value": 4
+        },
+        {
+          "type": "set_variable",
+          "variable": "next",
+          "value": 0
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-2",
+          "value": [
+            195,
+            -50000
+          ]
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-3",
+          "value": [
+            195,
+            -50000
+          ]
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-1",
+          "value": [
+            195,
+            -50
+          ]
+        },
+        {
+          "type": "set_velocity",
+          "target": "item-1",
+          "value": [
+            0,
+            92
+          ]
+        }
+      ]
+    },
+    {
+      "id": "next-5",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 4
+        },
+        {
+          "variable": "served",
+          "operator": "eq",
+          "value": 4
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_variable",
+          "variable": "served",
+          "value": 5
+        },
+        {
+          "type": "set_variable",
+          "variable": "next",
+          "value": 1
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-1",
+          "value": [
+            195,
+            -50000
+          ]
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-3",
+          "value": [
+            195,
+            -50000
+          ]
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-2",
+          "value": [
+            195,
+            -50
+          ]
+        },
+        {
+          "type": "set_velocity",
+          "target": "item-2",
+          "value": [
+            0,
+            92
+          ]
+        }
+      ]
+    },
+    {
+      "id": "next-6",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 5
+        },
+        {
+          "variable": "served",
+          "operator": "eq",
+          "value": 5
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_variable",
+          "variable": "served",
+          "value": 6
+        },
+        {
+          "type": "set_variable",
+          "variable": "next",
+          "value": 2
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-1",
+          "value": [
+            195,
+            -50000
+          ]
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-2",
+          "value": [
+            195,
+            -50000
+          ]
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-3",
+          "value": [
+            195,
+            -50
+          ]
+        },
+        {
+          "type": "set_velocity",
+          "target": "item-3",
+          "value": [
+            0,
+            92
+          ]
+        }
+      ]
+    },
+    {
+      "id": "next-7",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 6
+        },
+        {
+          "variable": "served",
+          "operator": "eq",
+          "value": 6
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_variable",
+          "variable": "served",
+          "value": 7
+        },
+        {
+          "type": "set_variable",
+          "variable": "next",
+          "value": 0
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-2",
+          "value": [
+            195,
+            -50000
+          ]
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-3",
+          "value": [
+            195,
+            -50000
+          ]
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-1",
+          "value": [
+            195,
+            -50
+          ]
+        },
+        {
+          "type": "set_velocity",
+          "target": "item-1",
+          "value": [
+            0,
+            92
+          ]
+        }
+      ]
+    },
+    {
+      "id": "next-8",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 7
+        },
+        {
+          "variable": "served",
+          "operator": "eq",
+          "value": 7
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_variable",
+          "variable": "served",
+          "value": 8
+        },
+        {
+          "type": "set_variable",
+          "variable": "next",
+          "value": 1
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-1",
+          "value": [
+            195,
+            -50000
+          ]
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-3",
+          "value": [
+            195,
+            -50000
+          ]
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-2",
+          "value": [
+            195,
+            -50
+          ]
+        },
+        {
+          "type": "set_velocity",
+          "target": "item-2",
+          "value": [
+            0,
+            92
+          ]
+        }
+      ]
+    },
+    {
+      "id": "next-9",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 8
+        },
+        {
+          "variable": "served",
+          "operator": "eq",
+          "value": 8
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_variable",
+          "variable": "served",
+          "value": 9
+        },
+        {
+          "type": "set_variable",
+          "variable": "next",
+          "value": 1
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-1",
+          "value": [
+            195,
+            -50000
+          ]
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-3",
+          "value": [
+            195,
+            -50000
+          ]
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-2",
+          "value": [
+            195,
+            -50
+          ]
+        },
+        {
+          "type": "set_velocity",
+          "target": "item-2",
+          "value": [
+            0,
+            92
+          ]
+        }
+      ]
+    },
+    {
+      "id": "next-10",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 9
+        },
+        {
+          "variable": "served",
+          "operator": "eq",
+          "value": 9
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_variable",
+          "variable": "served",
+          "value": 10
+        },
+        {
+          "type": "set_variable",
+          "variable": "next",
+          "value": 0
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-2",
+          "value": [
+            195,
+            -50000
+          ]
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-3",
+          "value": [
+            195,
+            -50000
+          ]
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-1",
+          "value": [
+            195,
+            -50
+          ]
+        },
+        {
+          "type": "set_velocity",
+          "target": "item-1",
+          "value": [
+            0,
+            92
+          ]
+        }
+      ]
+    },
+    {
+      "id": "next-11",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 10
+        },
+        {
+          "variable": "served",
+          "operator": "eq",
+          "value": 10
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_variable",
+          "variable": "served",
+          "value": 11
+        },
+        {
+          "type": "set_variable",
+          "variable": "next",
+          "value": 2
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-1",
+          "value": [
+            195,
+            -50000
+          ]
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-2",
+          "value": [
+            195,
+            -50000
+          ]
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-3",
+          "value": [
+            195,
+            -50
+          ]
+        },
+        {
+          "type": "set_velocity",
+          "target": "item-3",
+          "value": [
+            0,
+            92
+          ]
+        }
+      ]
+    },
+    {
+      "id": "next-12",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 11
+        },
+        {
+          "variable": "served",
+          "operator": "eq",
+          "value": 11
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_variable",
+          "variable": "served",
+          "value": 12
+        },
+        {
+          "type": "set_variable",
+          "variable": "next",
+          "value": 2
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-1",
+          "value": [
+            195,
+            -50000
+          ]
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-2",
+          "value": [
+            195,
+            -50000
+          ]
+        },
+        {
+          "type": "teleport_entity",
+          "target": "item-3",
+          "value": [
+            195,
+            -50
+          ]
+        },
+        {
+          "type": "set_velocity",
+          "target": "item-3",
+          "value": [
+            0,
+            92
+          ]
+        }
+      ]
+    },
+    {
+      "id": "progress-band-1-light",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 2
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_visible",
+          "target": "progress-band-1",
+          "value": true
+        },
+        {
+          "type": "emit_particles",
+          "target": "progress-band-1",
+          "value": 12
+        },
+        {
+          "type": "camera_shake",
+          "value": 2
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-chime"
+        }
+      ]
+    },
+    {
+      "id": "progress-band-2-light",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 4
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_visible",
+          "target": "progress-band-2",
+          "value": true
+        },
+        {
+          "type": "emit_particles",
+          "target": "progress-band-2",
+          "value": 12
+        },
+        {
+          "type": "camera_shake",
+          "value": 2
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-chime"
+        }
+      ]
+    },
+    {
+      "id": "progress-band-3-light",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 6
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_visible",
+          "target": "progress-band-3",
+          "value": true
+        },
+        {
+          "type": "emit_particles",
+          "target": "progress-band-3",
+          "value": 12
+        },
+        {
+          "type": "camera_shake",
+          "value": 2
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-chime"
+        }
+      ]
+    },
+    {
+      "id": "progress-band-4-light",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 8
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_visible",
+          "target": "progress-band-4",
+          "value": true
+        },
+        {
+          "type": "emit_particles",
+          "target": "progress-band-4",
+          "value": 12
+        },
+        {
+          "type": "camera_shake",
+          "value": 2
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-chime"
+        }
+      ]
+    },
+    {
+      "id": "progress-band-5-light",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 10
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_visible",
+          "target": "progress-band-5",
+          "value": true
+        },
+        {
+          "type": "emit_particles",
+          "target": "progress-band-5",
+          "value": 12
+        },
+        {
+          "type": "camera_shake",
+          "value": 2
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-chime"
+        }
+      ]
+    },
+    {
+      "id": "progress-band-6-light",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 12
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_visible",
+          "target": "progress-band-6",
+          "value": true
+        },
+        {
+          "type": "emit_particles",
+          "target": "progress-band-6",
+          "value": 12
+        },
+        {
+          "type": "camera_shake",
+          "value": 2
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-chime"
+        }
+      ]
+    },
+    {
+      "id": "story-2",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 6
+        }
+      ],
+      "actions": [
+        {
+          "type": "show_text",
+          "value": "The last tray is coming out."
+        }
+      ]
+    },
+    {
+      "id": "win",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "gte",
+          "value": 12
+        }
+      ],
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-jingle"
+        },
+        {
+          "type": "show_text",
+          "value": "You did it!"
+        },
+        {
+          "type": "end_game",
+          "value": true
+        }
+      ]
+    }
+  ],
+  "experience": {
+    "archetype": "puzzle",
+    "controls": {
+      "scheme": "tap_target",
+      "hint": "Tap the basket each thing belongs in"
+    },
+    "objective": {
+      "kind": "collect",
+      "target": 12,
+      "label": "Sort 12 things",
+      "progressVariable": "caught"
+    },
+    "hud": {
+      "left": "objective_progress",
+      "right": "health"
+    },
+    "start": {
+      "mode": "tap_to_start"
+    },
+    "failure": {
+      "mode": "health",
+      "health": 3,
+      "invulnerableMs": 1200
+    },
+    "pacing": {
+      "targetSessionSec": 19,
+      "firstRewardWithinSec": 5,
+      "ramp": [
+        {
+          "at": 0,
+          "speedMul": 1
+        },
+        {
+          "at": 0.6,
+          "speedMul": 1.15
+        },
+        {
+          "at": 0.85,
+          "speedMul": 1.3
+        }
+      ]
+    },
+    "milestones": [
+      0.25,
+      0.5,
+      0.75,
+      1
+    ],
+    "milestoneVisuals": {
+      "0.25": "goodie1-art",
+      "0.5": "goodie1-art",
+      "0.75": "goodie1-art",
+      "1": "el_1"
+    },
+    "result": {
+      "win": {
+        "title": "You did it!"
+      },
+      "lose": {
+        "title": "Try again!"
+      }
+    },
+    "leaderboard": {
+      "metric": "score",
+      "order": "desc"
+    },
+    "feedback": {
+      "juice": "standard"
+    }
+  },
+  "metadata": {
+    "tags": [
+      "generated",
+      "recipe:v1",
+      "genre:sort",
+      "style:drawn",
+      "mechanic:sort"
+    ]
+  }
+}

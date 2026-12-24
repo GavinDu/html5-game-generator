@@ -30,7 +30,7 @@ import (
 type Input struct {
 	// Sprite is the creator's sprite with a transparent background.
 	Sprite image.Image
-	// Style is a recipe style ID: drawn, sticker, pixel or neon.
+	// Style is a recipe style ID: drawn, sticker, pixel, cozy or neon.
 	Style string
 	// Label is what the sprite is ("kitten", "star"): the meaning a model
 	// restyler must keep. Procedural restylers keep meaning by keeping

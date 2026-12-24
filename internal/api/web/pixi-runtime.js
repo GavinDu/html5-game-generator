@@ -1303,7 +1303,7 @@ async function run(id) {
     'physics.bodies', 'physics.colliders', 'physics.joints',
     'physics.character_controller', 'physics.queries',
     'fx.tween', 'fx.camera', 'fx.emitters', 'audio',
-    'input.keyboard', 'input.pointer', 'input.movement_axes.v1', 'explore.places.v1', 'shell.v1',
+    'input.keyboard', 'input.pointer', 'input.movement_axes.v1', 'explore.places.v1', 'entity.scale.v1', 'shell.v1',
   ]);
   const declaredCapabilities = ir.capabilities ?? [];
   if (!Array.isArray(declaredCapabilities) || declaredCapabilities.length > 32) {
@@ -2281,6 +2281,21 @@ async function run(id) {
     log('RT', `recycled '${ent.defId}' to the top`);
   }
 
+  // entity.scale.v1: a new size for the picture and the body together, as a
+  // share of the authored size. Only balls and boxes have a size to change;
+  // the picture catches up over a few frames, the body changes at once.
+  function scaleEntity(ent, scale) {
+    if (!Number.isFinite(scale) || scale <= 0 || ent.destroyed) return;
+    const w = Math.max(8, ent.def.size?.[0] ?? 48) * scale;
+    const h = Math.max(8, ent.def.size?.[1] ?? ent.def.size?.[0] ?? 48) * scale;
+    const shape = ent.def.physics?.shape || 'cuboid';
+    if (shape === 'ball') ent.collider.setRadius(toM(Math.min(w, h) / 2));
+    else if (shape === 'cuboid') ent.collider.setHalfExtents({ x: toM(w / 2), y: toM(h / 2) });
+    else { warnOnce('scale-' + ent.defId, 'RULE', `scale_entity on a ${shape} '${ent.defId}' skipped`); return; }
+    ent.w = w; ent.h = h;
+    ent.size = scale;
+  }
+
   function destroyEntity(ent) {
     if (!ent || ent.destroyed) return;
     if (ent.def.properties?.recycle || ent.def.behavior?.type === 'fall') {
@@ -2473,6 +2488,9 @@ async function run(id) {
           break;
         case 'set_alpha':
           if (ent) { ent.view.alpha = Number(action.value); ent.baseAlpha = ent.view.alpha; ent.tweenAlpha = undefined; }
+          break;
+        case 'scale_entity':
+          if (ent) scaleEntity(ent, Number(action.value));
           break;
         case 'set_tint':
           if (ent) ent.view.tint = parseColor(action.value);
@@ -3381,9 +3399,11 @@ async function run(id) {
       const pulse = ent.def.behavior?.type === 'pulse'
         ? 1 + 0.1 * Math.sin(state.elapsed * (ent.def.behavior.speed ?? 2)) : 1;
       const facing = journey && ent === playerEnt ? journey.facing : 1;
+      if (ent.size) ent.sizeShown = (ent.sizeShown ?? 1) + (ent.size - (ent.sizeShown ?? 1)) * Math.min(1, dt * 9);
+      const size = ent.sizeShown ?? 1;
       ent.view.scale.set(
-        ent.baseScaleX * (ent.scaleFx ?? 1) * pulse * facing,
-        ent.baseScaleY * (ent.scaleFy ?? 1) * pulse);
+        ent.baseScaleX * (ent.scaleFx ?? 1) * pulse * size * facing,
+        ent.baseScaleY * (ent.scaleFy ?? 1) * pulse * size);
       if (ent.tweenAlpha !== undefined) ent.view.alpha = ent.tweenAlpha;
       if (ent.tweenRot !== undefined && ent.bodyKind !== 'dynamic' && ent.bodyKind !== 'kinematic_velocity') {
         ent.view.rotation = ent.baseRot + ent.tweenRot * Math.PI / 180;

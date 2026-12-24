@@ -28,6 +28,8 @@ func (Procedural) Restyle(_ context.Context, in Input) (*image.NRGBA, int, error
 		return pixelate(src, pixelBlock(src.Bounds())), 0, nil
 	case "neon":
 		return neon(src), 0, nil
+	case "cozy":
+		return cozy(src), 0, nil
 	}
 	return nil, 0, fmt.Errorf("restyle: unknown style %q", in.Style)
 }
@@ -282,6 +284,54 @@ func fill(img *image.NRGBA, x0, y0, blk, w, h int, c color.NRGBA) {
 			img.SetNRGBA(x, y, c)
 		}
 	}
+}
+
+// cozy repaints the drawing in warm, chalky pastels: every colour keeps
+// its hue and place, grey and black turn to warm brown, the light falls
+// softly from the top left, and strokes stay as thin brown lines.
+func cozy(src *image.NRGBA) *image.NRGBA {
+	b := src.Bounds()
+	w, h := b.Dx(), b.Dy()
+	mask, lines := solidSilhouette(opaqueMask(src), w, h), lumaEdges(src)
+	out := image.NewNRGBA(image.Rect(0, 0, w, h))
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			c := src.NRGBAAt(b.Min.X+x, b.Min.Y+y)
+			if c.A == 0 {
+				continue
+			}
+			p := CozyTone(c)
+			if mask[y*w+x] {
+				light := 1 + 0.1*(0.5-(float64(x)/float64(w)+float64(y)/float64(h))/2)
+				if lines[y*w+x] {
+					light *= 0.92
+				}
+				p = scaleTone(p, light)
+			}
+			p.A = c.A
+			out.SetNRGBA(x, y, p)
+		}
+	}
+	return out
+}
+
+// CozyTone is one colour in the cozy look: the same hue, softer and warmer,
+// with darks lifted to brown so nothing is harsh.
+func CozyTone(c color.NRGBA) color.NRGBA {
+	hh, s, v := toHSV(c)
+	soft := fromHSV(hh, s*0.8, 0.2+v*0.78)
+	cream, brown := color.NRGBA{255, 226, 178, 255}, color.NRGBA{98, 58, 48, 255}
+	mix := func(a, b uint8, t float64) uint8 { return uint8(math.Round(float64(a)*(1-t) + float64(b)*t)) }
+	warm, dark := 0.16, math.Max(0, 1-v*1.5)
+	return color.NRGBA{
+		mix(mix(soft.R, cream.R, warm), brown.R, dark), mix(mix(soft.G, cream.G, warm), brown.G, dark),
+		mix(mix(soft.B, cream.B, warm), brown.B, dark), c.A,
+	}
+}
+
+func scaleTone(c color.NRGBA, k float64) color.NRGBA {
+	up := func(v uint8) uint8 { return uint8(math.Round(math.Min(255, float64(v)*k))) }
+	return color.NRGBA{up(c.R), up(c.G), up(c.B), c.A}
 }
 
 // neon turns each flat tone into a dark fill and draws the outline, the

@@ -1,0 +1,14 @@
+{
+  "recipe": "1",
+  "title": "The Tidy Bakery",
+  "pitch": "Cookies here, cupcakes there, and hot peppers out of the way.",
+  "genre": "sort",
+  "hero": {"name": "hamster", "sprite": "el_1"},
+  "goodies": [{"name": "cookie"}, {"name": "cupcake"}],
+  "hazards": [{"name": "hot pepper"}],
+  "goal": 12,
+  "lives": 3,
+  "risk": "low",
+  "scene": "snack",
+  "story": ["The shop opens soon. Everything in its basket!", "The last tray is coming out."]
+}

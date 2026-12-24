@@ -31,7 +31,7 @@ class Container {
   }
   addChild(...views) { for (const v of views) { v.parent = this; this.children.push(v); } return views[0]; }
   removeChild(v) { this.children = this.children.filter((c) => c !== v); return v; }
-  on() { return this; }
+  on(type, fn) { (this.handlers ??= {})[type] = fn; return this; }
   removeFromParent() { this.parent?.removeChild(this); }
   destroy() { this.removeFromParent(); }
 }
@@ -48,7 +48,12 @@ class Sprite extends Container {
   set height(v) { this.scale.y = v / this.texture.height; }
 }
 class Graphics extends Container {}
-for (const op of ['circle', 'ellipse', 'poly', 'rect', 'roundRect', 'fill', 'stroke']) Graphics.prototype[op] = function draw() { return this; };
+for (const op of ['circle', 'ellipse', 'poly', 'rect', 'roundRect', 'fill', 'stroke']) {
+  Graphics.prototype[op] = function draw(x, y, w, h) {
+    if (op === 'rect' || op === 'roundRect') { this.width = w; this.height = h; }
+    return this;
+  };
+}
 class Element extends EventTarget {
   constructor() {
     super();
@@ -103,6 +108,7 @@ export async function openGame(ir, { seed = 7 } = {}) {
     document: Object.assign(new Element(), { getElementById: byId, createElement: () => new Element(), body: new Element(), documentElement: new Element(), hidden: false }),
     location: new URL(`https://play.test/player?game=${encodeURIComponent(ir.game.id)}&probe=1&presentation=play&seed=${seed}`),
     sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     addEventListener: page.addEventListener.bind(page), removeEventListener: page.removeEventListener.bind(page),
     matchMedia: () => ({ matches: false, addEventListener() {} }),
     fetch: async (url) => (String(url).endsWith('/package') ? new Response(JSON.stringify(pack))
@@ -140,6 +146,19 @@ export async function openGame(ir, { seed = 7 } = {}) {
       if (line && line !== told.at(-1)) told.push(line);
     },
     tap(x, y) { touch('pointerdown', x, y); touch('pointerup', x, y); },
+    // press taps the topmost thing at a point, as Pixi finds it: a game
+    // played by tapping things hears of it from the thing. It says whether
+    // there was one.
+    press(x, y) {
+      const every = (v) => [v, ...v.children.flatMap(every)];
+      const hit = every(app.stage).filter((v) => v.handlers?.pointerdown && v.visible &&
+        Math.abs(x - v.position.x) <= v.width / 2 && Math.abs(y - v.position.y) <= v.height / 2)
+        .sort((a, b) => (b.zIndex || 0) - (a.zIndex || 0))[0];
+      hit?.handlers.pointerdown({ stopPropagation() {} });
+      touch('pointerdown', x, y);
+      touch('pointerup', x, y);
+      return Boolean(hit);
+    },
     drag(x, y) { touch(down ? 'pointermove' : 'pointerdown', x, y); down = true; },
     release() { if (down) touch('pointerup', 0, 0); down = false; },
   };

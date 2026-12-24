@@ -20,11 +20,14 @@
       "type": "string"
     },
     "genre": {
-      "description": "how the game is played. falling: The hero slides along the bottom of the screen and catches or dodges things that fall from the sky. Suits styles drawn, sticker, pixel. tap: Things drift down the screen and the player taps them directly; the hero dashes to each tap. Suits styles drawn, sticker, neon. adventure: The hero travels from place to place, finds what someone there needs, and picks the way on. Suits styles drawn, sticker, neon, pixel.",
+      "description": "how the game is played. falling: The hero slides along the bottom of the screen and catches or dodges things that fall from the sky. Suits styles drawn, sticker, pixel, cozy. tap: Things drift down the screen and the player taps them directly; the hero dashes to each tap. Suits styles drawn, sticker, neon, cozy. adventure: The hero travels from place to place, finds what someone there needs, and picks the way on. Suits styles drawn, sticker, neon, pixel, cozy. runner: The hero runs down three lanes; a tap on the left or right changes lane to grab things and miss trouble. Suits styles drawn, cozy, sticker, neon, pixel. grow: The hero follows the finger, eats what is smaller, grows, and ends up big enough to eat the hazards too. Suits styles drawn, cozy, sticker, neon, pixel. sort: Things come down one at a time and the player taps the basket each belongs in; hazards have a basket of their own. Suits styles drawn, cozy, sticker, neon.",
       "enum": [
         "falling",
         "tap",
-        "adventure"
+        "adventure",
+        "runner",
+        "grow",
+        "sort"
       ],
       "type": "string"
     },
@@ -174,11 +177,12 @@
       "type": "array"
     },
     "style": {
-      "description": "how the game looks; pick one the genre suits. drawn: keeps the creator's own art exactly as it is; sticker: flat bright colors with a thick white sticker border; pixel: chunky retro pixels in a few of the drawing's own colors; neon: glowing outlines on a dark night",
+      "description": "how the game looks; pick one the genre suits. drawn: keeps the creator's own art exactly as it is; sticker: flat bright colors with a thick white sticker border; pixel: chunky retro pixels in a few of the drawing's own colors; cozy: soft warm pastels with a gentle painted edge; neon: glowing outlines on a dark night",
       "enum": [
         "drawn",
         "sticker",
         "pixel",
+        "cozy",
         "neon"
       ],
       "type": "string"

@@ -34,7 +34,7 @@ var sceneBase = map[string]string{
 }
 
 // styleBase is the background color a look brings to every scene.
-var styleBase = map[string]string{"sticker": "#fff4d6", "pixel": "#1d2b53", "neon": "#0d0221"}
+var styleBase = map[string]string{"sticker": "#fff4d6", "pixel": "#1d2b53", "neon": "#0d0221", "cozy": "#f6e7d3"}
 
 // SceneColor is the background color of a scene in a style.
 func SceneColor(scene, style string) string {
@@ -47,6 +47,9 @@ func SceneColor(scene, style string) string {
 		return styleBase["neon"]
 	case "sticker":
 		c := pastel(hexColor(base))
+		return "#" + hex2(c.R) + hex2(c.G) + hex2(c.B)
+	case "cozy":
+		c := cozyTone(hexColor(base))
 		return "#" + hex2(c.R) + hex2(c.G) + hex2(c.B)
 	}
 	return base
@@ -70,6 +73,19 @@ func pastel(c color.NRGBA) color.NRGBA {
 		return uint8(math.Round(b + (255-b)*0.26))
 	}
 	return color.NRGBA{up(c.R), up(c.G), up(c.B), c.A}
+}
+
+// cozyTone is a color as the cozy look paints it: a little softer, lifted,
+// and lit by a warm lamp, so blues lean teal and whites turn to cream. The
+// sprites' own version is restyle.CozyTone.
+func cozyTone(c color.NRGBA) color.NRGBA {
+	gray := float64(c.R)*0.3 + float64(c.G)*0.59 + float64(c.B)*0.11
+	lamp := [3]float64{1.1, 1.0, 0.82}
+	mix := func(v uint8, i int) uint8 {
+		soft := gray + (float64(v)-gray)*0.92
+		return uint8(math.Round(clampF((soft*0.88+26)*lamp[i], 0, 255)))
+	}
+	return color.NRGBA{mix(c.R, 0), mix(c.G, 1), mix(c.B, 2), c.A}
 }
 
 var backdrops sync.Map // "scene/style" -> []byte
@@ -158,8 +174,11 @@ func (s *stage) sky(hexes ...string) {
 }
 
 func (s *stage) wash(c color.NRGBA) color.NRGBA {
-	if s.style == "sticker" {
+	switch s.style {
+	case "sticker":
 		return pastel(c)
+	case "cozy":
+		return cozyTone(c)
 	}
 	return c
 }
@@ -181,6 +200,10 @@ func (s *stage) put(sh shape, hex string) {
 			return t * t
 		})
 		s.p.stroke(sh, 2.5, alpha(tube, 0.62))
+	case "cozy":
+		// A soft shadow under every thing and no hard edge.
+		s.p.glow(sh, 16, alpha(hexColor("#7a5236"), 0.2))
+		s.p.fill(sh, s.wash(c))
 	default:
 		s.p.fill(sh, c)
 	}

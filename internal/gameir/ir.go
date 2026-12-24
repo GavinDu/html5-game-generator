@@ -369,11 +369,11 @@ var (
 	// were declarable but dead (two shipped artifacts declared them).
 	inputKinds  = enum("tap", "drag", "keyboard")
 	eventKinds  = enum("game_start", "input", "collision", "collected", "timer_elapsed", "score_reached", "health_changed", "scene_entered", "contact_started", "contact_stopped", "contact_force", "entity_destroyed", "variable_changed", "region_entered", "region_exited", "animation_complete")
-	actionKinds = enum("add_score", "add_variable", "set_variable", "move_entity", "destroy_entity", "spawn_entity", "play_sound", "show_text", "change_scene", "set_health", "end_game", "change_health", "apply_impulse", "set_velocity", "set_angular_velocity", "add_force", "set_gravity", "teleport_entity", "set_alpha", "set_tint", "set_visible", "set_asset", "emit_particles", "camera_shake", "camera_follow", "enter_place")
+	actionKinds = enum("add_score", "add_variable", "set_variable", "move_entity", "destroy_entity", "spawn_entity", "play_sound", "show_text", "change_scene", "set_health", "end_game", "change_health", "apply_impulse", "set_velocity", "set_angular_velocity", "add_force", "set_gravity", "teleport_entity", "set_alpha", "set_tint", "set_visible", "set_asset", "emit_particles", "camera_shake", "camera_follow", "enter_place", "scale_entity")
 	operators   = enum("eq", "neq", "gt", "gte", "lt", "lte")
 
 	behaviorKinds     = enum("fall", "chase", "patrol", "oscillate", "spin", "pulse", "drift", "orbit", "follow")
-	capabilityKinds   = enum("render.sprite", "render.animation", "render.shape", "render.text", "render.filters", "render.particles", "render.parallax", "physics.bodies", "physics.colliders", "physics.joints", "physics.character_controller", "physics.queries", "fx.tween", "fx.camera", "fx.emitters", "audio", "input.keyboard", "input.pointer", "input.movement_axes.v1", "explore.places.v1", "shell.v1")
+	capabilityKinds   = enum("render.sprite", "render.animation", "render.shape", "render.text", "render.filters", "render.particles", "render.parallax", "physics.bodies", "physics.colliders", "physics.joints", "physics.character_controller", "physics.queries", "fx.tween", "fx.camera", "fx.emitters", "audio", "input.keyboard", "input.pointer", "input.movement_axes.v1", "explore.places.v1", "entity.scale.v1", "shell.v1")
 	blendModes        = enum("normal", "add", "multiply", "screen", "overlay", "darken", "lighten", "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "hue", "saturation", "color", "luminosity", "none", "subtract", "erase", "linear-burn", "linear-dodge", "vivid-light", "linear-light", "pin-light", "hard-mix")
 	physicsBodyKinds  = enum("dynamic", "fixed", "kinematic_position", "kinematic_velocity")
 	physicsShapeKinds = enum("cuboid", "ball", "capsule", "convex", "segment")
@@ -722,6 +722,14 @@ func Validate(d *Document) error {
 				v, ok := asNumber(action.Value)
 				if !ok || !finite(v) || v < 0 || v > 100 {
 					return fmt.Errorf("rule %q camera_shake requires a value between 0 and 100", rule.ID)
+				}
+			case "scale_entity":
+				n, ok := asNumber(action.Value)
+				if action.Target == "" || !ok || !finite(n) || n < MinEntityScale || n > MaxEntityScale {
+					return fmt.Errorf("rule %q scale_entity requires target and a value between %g and %g", rule.ID, MinEntityScale, MaxEntityScale)
+				}
+				if !declares(d, CapabilityScale) {
+					return fmt.Errorf("rule %q scale_entity requires the %s capability", rule.ID, CapabilityScale)
 				}
 			case "set_alpha":
 				v, ok := asNumber(action.Value)

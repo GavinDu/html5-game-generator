@@ -81,7 +81,7 @@ var genreList = []Genre{
 		Name:     "Falling objects",
 		Summary:  "The hero slides along the bottom of the screen and catches or dodges things that fall from the sky.",
 		Controls: []string{"drag", "tap"},
-		Styles:   []string{"drawn", "sticker", "pixel"},
+		Styles:   []string{"drawn", "sticker", "pixel", "cozy"},
 		Mechanics: []GenreMechanic{
 			{ID: "catch", Roles: "goodies only", Play: "move the hero to catch falling goodies; no way to lose",
 				Name: "Catch", Blurb: "Slide to catch what falls. You can't lose.", Goodies: true},
@@ -112,7 +112,7 @@ var genreList = []Genre{
 		Name:        "Tap the targets",
 		Summary:     "Things drift down the screen and the player taps them directly; the hero dashes to each tap.",
 		Controls:    []string{"tap"},
-		Styles:      []string{"drawn", "sticker", "neon"},
+		Styles:      []string{"drawn", "sticker", "neon", "cozy"},
 		needsGoodie: true,
 		Mechanics: []GenreMechanic{
 			{ID: "pop", Roles: "goodies only", Play: "tap goodies before they drift away; no way to lose",
@@ -138,7 +138,7 @@ var genreList = []Genre{
 		Name:        "Adventure",
 		Summary:     "The hero travels from place to place, finds what someone there needs, and picks the way on.",
 		Controls:    []string{"drag"},
-		Styles:      []string{"drawn", "sticker", "neon", "pixel"},
+		Styles:      []string{"drawn", "sticker", "neon", "pixel", "cozy"},
 		needsGoodie: true,
 		Mechanics: []GenreMechanic{
 			{ID: "quest", Roles: "goodies and hazards", Play: "lead the hero from place to place, find what each friend needs and mind the hazards; each hit costs a life",
@@ -154,7 +154,73 @@ var genreList = []Genre{
 		},
 		compile: compileAdventure,
 	},
+	// The next three came from what is popular now (internal/ideas). Each is
+	// one way to play: without hazards it is the same game, and cannot be lost.
+	{
+		ID:          GenreRunner,
+		Name:        "Runner",
+		Summary:     "The hero runs down three lanes; a tap on the left or right changes lane to grab things and miss trouble.",
+		Controls:    []string{"tap"},
+		Styles:      []string{"drawn", "cozy", "sticker", "neon", "pixel"},
+		needsGoodie: true,
+		Mechanics: []GenreMechanic{
+			{ID: "run", Roles: "goodies and hazards", Play: "change lanes to grab goodies and miss hazards; each hit costs a life",
+				Name: "Run the lanes", Blurb: "Switch lanes, grab the good things, miss the bad ones.", Goodies: true, Hazards: true},
+		},
+		speeds: map[string][2]float64{
+			"calm":   {170, 190},
+			"normal": {215, 240},
+			"fast":   {270, 300},
+		},
+		mechanic: func(*Recipe) string { return "run" },
+		compile:  compileRunner,
+	},
+	{
+		ID:          GenreGrow,
+		Name:        "Eat and grow",
+		Summary:     "The hero follows the finger, eats what is smaller, grows, and ends up big enough to eat the hazards too.",
+		Controls:    []string{"drag"},
+		Styles:      []string{"drawn", "cozy", "sticker", "neon", "pixel"},
+		needsGoodie: true,
+		Mechanics: []GenreMechanic{
+			{ID: "grow", Roles: "goodies and hazards", Play: "eat goodies to grow and keep clear of hazards until the hero is bigger than they are",
+				Name: "Eat and grow", Blurb: "Eat small things, get big, then eat the big ones.", Goodies: true, Hazards: true},
+		},
+		speeds: map[string][2]float64{
+			"calm":   {70, 78},
+			"normal": {92, 104},
+			"fast":   {120, 138},
+		},
+		mechanic: func(*Recipe) string { return "grow" },
+		compile:  compileGrow,
+	},
+	{
+		ID:          GenreSort,
+		Name:        "Sort it",
+		Summary:     "Things come down one at a time and the player taps the basket each belongs in; hazards have a basket of their own.",
+		Controls:    []string{"tap"},
+		Styles:      []string{"drawn", "cozy", "sticker", "neon"},
+		needsGoodie: true,
+		Mechanics: []GenreMechanic{
+			{ID: "sort", Roles: "goodies and hazards", Play: "tap the basket each thing belongs in before it lands; a wrong basket costs a life",
+				Name: "Sort it", Blurb: "Tap the basket each thing belongs in.", Goodies: true, Hazards: true},
+		},
+		speeds: map[string][2]float64{
+			"calm":   {62, 62},
+			"normal": {92, 92},
+			"fast":   {140, 140},
+		},
+		mechanic: func(*Recipe) string { return "sort" },
+		compile:  compileSort,
+	},
 }
+
+// The genres that need naming elsewhere.
+const (
+	GenreRunner = "runner"
+	GenreGrow   = "grow"
+	GenreSort   = "sort"
+)
 
 // NeedsGoodie reports whether the genre has no game without something to
 // catch, tap or find.
@@ -189,6 +255,7 @@ var styleList = []Style{
 	{ID: "drawn", Name: "As drawn", Summary: "keeps the creator's own art exactly as it is", Juice: "standard"},
 	{ID: "sticker", Name: "Sticker", Summary: "flat bright colors with a thick white sticker border", Sky: "#fff4d6", Juice: "rich"},
 	{ID: "pixel", Name: "Pixel art", Summary: "chunky retro pixels in a few of the drawing's own colors", Sky: "#1d2b53", Juice: "standard"},
+	{ID: "cozy", Name: "Cozy", Summary: "soft warm pastels with a gentle painted edge", Sky: "#f6e7d3", Juice: "standard"},
 	{ID: "neon", Name: "Neon", Summary: "glowing outlines on a dark night", Sky: "#0d0221", Juice: "rich"},
 }
 
