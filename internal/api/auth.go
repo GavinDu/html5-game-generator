@@ -132,9 +132,11 @@ func requiresUserAuth(r *http.Request) bool {
 	}
 	if r.Method == http.MethodGet {
 		p := r.URL.Path
-		// /v1/genres is the fixed genre and style catalog; the web app shows
-		// it before anyone signs in.
+		// /v1/genres is the fixed genre and style catalog, and /v1/templates
+		// the fixed questions and ready-made art; clients show them before
+		// anyone signs in, and load the art as plain pictures.
 		if p == "/v1/feed" || p == "/v1/creators" || p == "/v1/genres" ||
+			p == "/v1/templates" || strings.HasPrefix(p, "/v1/templates/art/") ||
 			strings.HasPrefix(p, "/v1/games/") ||
 			strings.HasPrefix(p, "/v1/users/") && p != "/v1/users/me/following" && p != "/v1/users/me/saved" && p != "/v1/users/me/preferences" && p != "/v1/users/me/profile" ||
 			strings.HasPrefix(p, "/v1/groups/") && strings.HasSuffix(p, "/games") ||

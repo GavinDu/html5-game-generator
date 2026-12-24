@@ -19,6 +19,7 @@ import (
 	"unicode/utf8"
 
 	"doodlequest/internal/creative"
+	"doodlequest/internal/media"
 	"doodlequest/internal/model"
 	"doodlequest/internal/recipe"
 	"doodlequest/internal/templates"
@@ -156,7 +157,12 @@ func (r *Runner) renderRemixArt(gameID string, parent *model.Game, doc *model.De
 			continue
 		}
 		if data, ct, ok := r.store.GetArtifact(parent.ID, ref.URI); ok {
-			character := ref.Procedure != "band" && ref.Procedure != "arch" && ref.Procedure != "path"
+			if ref.Procedure == "photo" && style != parentStyle {
+				if img, err := media.DecodeBounded(data); err == nil {
+					data = media.PhotoScene(img, style)
+				}
+			}
+			character := ref.Procedure != "photo" && ref.Procedure != "band" && ref.Procedure != "arch" && ref.Procedure != "path"
 			if character && style != parentStyle {
 				data = r.restyleSprite(data, style, ref.Alt, gameID)
 			}

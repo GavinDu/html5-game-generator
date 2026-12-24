@@ -100,6 +100,17 @@ func StartPlace(scene string) string {
 	return "meadow"
 }
 
+// PlaceScene is the painted scene a place belongs to: the one whose journey
+// starts there, or for the other places under the sea, the ocean.
+func PlaceScene(id string) string {
+	for scene, start := range startPlaces {
+		if start == id {
+			return scene
+		}
+	}
+	return "ocean"
+}
+
 // Place is one stop on an adventure's trail. Only Scene is required.
 type Place struct {
 	Scene string `json:"scene"`
@@ -178,6 +189,18 @@ func FindStops(trail []Place) int {
 			n++
 		}
 	}
+	return n
+}
+
+// FindSpots is how many places of a trail have something to find, the two
+// of a choice both counted: as many kinds of thing as a journey can show.
+func FindSpots(trail []Place) int {
+	n := 0
+	eachPlace(trail, func(_ string, p *Place) {
+		if k, ok := LookupPlace(p.Scene); ok && k.Task != "turn" {
+			n++
+		}
+	})
 	return n
 }
 

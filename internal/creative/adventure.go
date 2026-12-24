@@ -21,7 +21,7 @@ var finds = map[string]int{"quick": 2, "regular": 3, "long": 4}
 
 // PinJourney gives an adventure its trail: the places the creator picked,
 // else the default journey for its scene. The friends they picked are met
-// in the first places that have room for one, and then the characters of
+// in the first places that have room for one (their own pictures first), and then the characters of
 // their own pictures that play no other part, so whoever they drew is
 // someone to help and not a bystander. Any other game is left alone, and
 // calling it again changes nothing.
@@ -38,13 +38,23 @@ func PinJourney(doc *model.DesignDoc, j Journey, length string) {
 	if n, ok := finds[length]; ok {
 		r.Goal = n * recipe.FindStops(r.Trail)
 	}
+	// Each place asks for one kind of thing. More kinds than places look on.
+	if n := max(1, recipe.FindSpots(r.Trail)); len(r.Goodies) > n {
+		r.Goodies = append([]recipe.Actor(nil), r.Goodies[:n]...)
+	}
 	pinnedScenery := map[string]bool{}
+	var friends []model.Element
 	if doc.Gist != nil {
 		for _, s := range doc.Gist.Subjects {
-			pinnedScenery[s.ElementID] = s.Role == "scenery" && s.RoleFrom == "creator"
+			pinnedScenery[s.ElementID] = s.Role != "" && s.RoleFrom == "creator"
+			for _, e := range doc.Elements {
+				if e.ID == s.ElementID && s.Role == "friend" && s.RoleFrom == "creator" {
+					friends = append(friends, e)
+				}
+			}
 		}
 	}
-	friends := append([]model.Element(nil), j.Friends...)
+	friends = append(friends, j.Friends...)
 	for _, a := range SceneryFor(doc) {
 		for _, e := range doc.Elements {
 			if e.ID == a.Sprite && e.Kind == "character" && !pinnedScenery[e.ID] {

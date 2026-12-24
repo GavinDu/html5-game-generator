@@ -107,6 +107,47 @@ func Downscale(img image.Image, maxEdge int) *image.RGBA {
 	return dst
 }
 
+// CutoutMaxEdge is the long edge kept of a picture that arrives already cut
+// out: twice what its sprite needs.
+const CutoutMaxEdge = 2 * SpriteMaxEdge
+
+// IsCutout reports a picture whose subject was already cut out before it
+// was sent: at least a tenth of it is see-through, and so is most of its
+// edge.
+func IsCutout(img image.Image) bool {
+	if o, ok := img.(interface{ Opaque() bool }); ok && o.Opaque() {
+		return false
+	}
+	b := img.Bounds()
+	step := max(1, max(b.Dx(), b.Dy())/200)
+	clear, n, edgeClear, edge := 0, 0, 0, 0
+	for y := b.Min.Y; y < b.Max.Y; y += step {
+		for x := b.Min.X; x < b.Max.X; x += step {
+			_, _, _, a := img.At(x, y).RGBA()
+			n++
+			atEdge := x == b.Min.X || y == b.Min.Y || x+step >= b.Max.X || y+step >= b.Max.Y
+			if atEdge {
+				edge++
+			}
+			if a < 0x4000 {
+				clear++
+				if atEdge {
+					edgeClear++
+				}
+			}
+		}
+	}
+	return clear*10 >= n && edgeClear*2 > edge
+}
+
+// OnWhite puts a cut-out picture on white, for whoever reads only JPEG.
+func OnWhite(img image.Image) *image.RGBA {
+	out := image.NewRGBA(image.Rect(0, 0, img.Bounds().Dx(), img.Bounds().Dy()))
+	draw.Draw(out, out.Bounds(), image.White, image.Point{}, draw.Src)
+	draw.Draw(out, out.Bounds(), img, img.Bounds().Min, draw.Over)
+	return out
+}
+
 // EncodeJPEG encodes img as JPEG at the given quality.
 func EncodeJPEG(img image.Image, quality int) []byte {
 	var buf bytes.Buffer
@@ -135,7 +176,11 @@ func Cutout(src image.Image, box [4]float64) ([]byte, error) {
 	crop := image.NewRGBA(image.Rect(0, 0, x1-x0, y1-y0))
 	draw.Draw(crop, crop.Bounds(), src, image.Pt(x0, y0), draw.Src)
 
-	removeBorderBackground(crop)
+	// A subject that came cut out keeps its own outline: looking for a
+	// background again would eat into anything pale.
+	if !IsCutout(src) {
+		removeBorderBackground(crop)
+	}
 	trimmed, ok := trimTransparent(crop)
 	if !ok {
 		return nil, fmt.Errorf("no artwork left in box %v after background removal", box)
@@ -423,4 +468,24 @@ func ColorName(c color.RGBA) string {
 	default:
 		return "pink"
 	}
+}
+
+// AverageColor is the mean color of what is solid in a picture.
+func AverageColor(img image.Image) color.RGBA {
+	b := img.Bounds()
+	step := max(1, max(b.Dx(), b.Dy())/100)
+	var r, g, bl, n uint32
+	for y := b.Min.Y; y < b.Max.Y; y += step {
+		for x := b.Min.X; x < b.Max.X; x += step {
+			c := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+			if c.A < 128 {
+				continue
+			}
+			r, g, bl, n = r+uint32(c.R), g+uint32(c.G), bl+uint32(c.B), n+1
+		}
+	}
+	if n == 0 {
+		return color.RGBA{128, 128, 128, 255}
+	}
+	return color.RGBA{uint8(r / n), uint8(g / n), uint8(bl / n), 255}
 }

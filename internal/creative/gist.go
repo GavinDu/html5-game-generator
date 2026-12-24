@@ -16,22 +16,28 @@ import (
 	"doodlequest/internal/recipe"
 )
 
-// Content kit limits. A kit is a handful of pieces, not an album: every
-// picture becomes a sprite, and a game has room for a hero, three goodies,
-// two hazards and two pieces of scenery.
+// Content kit limits. Every picture is in the game, whatever the way to
+// play: the least roomy one has a hero, two hazards and a row of scenery.
 const (
-	MaxContentAssets   = 6
-	MaxContentImages   = 4
+	MaxContentAssets   = 12
+	MaxContentImages   = recipe.MaxHazards + recipe.MaxScenery + 1
 	MaxCaptionRunes    = 80
 	MaxNoteRunes       = 280
 	MaxContentTitle    = 60
-	MaxContentElements = 8
+	MaxContentElements = MaxContentImages + maxWordSubjects
+	// fewElements is how many elements a kit may have before the other
+	// things found in its pictures are left out.
+	fewElements = 8
+	// maxFound is how many of those a game shows with no role.
+	maxFound = 2
 	// maxWordSubjects bounds the subjects read from notes and story alone.
 	maxWordSubjects = 3
 )
 
-// ContentRoles are the roles a creator can pin on a piece of content.
-var ContentRoles = []string{"hero", "goodie", "hazard", "scenery"}
+// ContentRoles are the roles a creator can pin on a piece of content. A
+// friend is met on an adventure and looks on in any other game; a place is
+// a picture that is the scene behind play.
+var ContentRoles = []string{"hero", "goodie", "hazard", "scenery", "friend", "place"}
 
 // AnalysedAsset is one ContentAsset after ANALYZE: its words and pinned
 // role, and the elements found in it (pictures only; the first element
@@ -82,7 +88,7 @@ func ContentElements(assets []AnalysedAsset, words []model.GistSubject) ([]model
 		})
 	}
 	for _, e := range extras {
-		if len(out) >= MaxContentElements {
+		if len(out) >= fewElements {
 			break
 		}
 		out = append(out, e)
@@ -238,9 +244,10 @@ func BindGist(g *model.Gist, elements []model.Element, subjectOf []string) {
 	g.Subjects = kept
 }
 
-// SceneryFor picks up to recipe.MaxScenery elements that play no role in
-// the recipe (backgrounds excluded), in element order, so every character
-// the creator drew still appears in the game.
+// SceneryFor picks elements that play no role in the recipe (backgrounds
+// excluded), in element order, so everything the creator brought still
+// appears in the game: every picture of theirs, up to recipe.MaxScenery,
+// and a few of the other things found in the pictures.
 func SceneryFor(doc *model.DesignDoc) []recipe.Actor {
 	r := doc.Recipe
 	used := map[string]bool{r.Hero.Sprite: true}
@@ -253,13 +260,41 @@ func SceneryFor(doc *model.DesignDoc) []recipe.Actor {
 	for _, a := range r.Keepers() {
 		used[a.Sprite] = true
 	}
+	brought := map[string]bool{}
+	if doc.Gist != nil {
+		for _, s := range doc.Gist.Subjects {
+			brought[s.ElementID] = s.Picture
+		}
+	} else {
+		// A remix keeps the elements but not the gist: the first thing cut
+		// from each picture is what the picture is of.
+		seen := map[string]bool{}
+		for _, e := range doc.Elements {
+			if strings.HasPrefix(e.SourceRef, "asset_") && !seen[e.SourceRef] {
+				seen[e.SourceRef], brought[e.ID] = true, true
+			}
+		}
+	}
+	idle := func(e model.Element) bool {
+		return !used[e.ID] && e.Kind != "background" && recipe.ValidSpriteID(e.ID)
+	}
+	room := recipe.MaxScenery
+	for _, e := range doc.Elements {
+		if brought[e.ID] && idle(e) {
+			room--
+		}
+	}
+	found := max(0, min(maxFound-(recipe.MaxScenery-room), room))
 	var out []recipe.Actor
 	for _, e := range doc.Elements {
-		if len(out) == recipe.MaxScenery {
-			break
-		}
-		if used[e.ID] || e.Kind == "background" || !recipe.ValidSpriteID(e.ID) {
+		if len(out) == recipe.MaxScenery || !idle(e) {
 			continue
+		}
+		if !brought[e.ID] {
+			if found == 0 {
+				continue
+			}
+			found--
 		}
 		used[e.ID] = true
 		out = append(out, recipe.Actor{Name: e.Label, Sprite: e.ID})
@@ -275,8 +310,9 @@ func needsGoodie(r *recipe.Recipe) bool {
 }
 
 // roleOf reports the role a sprite plays in a design: hero, goodie,
-// hazard, friend (met on an adventure), scenery (shown still because it has no role), or "" when the
-// game does not show it at all. It also returns the actor that plays it.
+// hazard, friend (met on an adventure), place (the scene behind play),
+// scenery (shown still because it has no role), or "" when the game does
+// not show it at all. It also returns the actor that plays it.
 func roleOf(doc *model.DesignDoc, sprite string) (string, *recipe.Actor) {
 	r := doc.Recipe
 	if r.Hero.Sprite == sprite {
@@ -297,12 +333,29 @@ func roleOf(doc *model.DesignDoc, sprite string) (string, *recipe.Actor) {
 			return "friend", a
 		}
 	}
+	if contains(r.Photos, sprite) {
+		return "place", nil
+	}
 	for _, s := range SceneryFor(doc) {
 		if s.Sprite == sprite {
 			return "scenery", nil
 		}
 	}
 	return "", nil
+}
+
+// noRoom reports a pinned role that a game has no more room for: friends
+// are met only on an adventure and only where nobody lives yet, and an
+// adventure shows one kind of thing in each place. What does not fit is
+// shown as scenery.
+func noRoom(r *recipe.Recipe, role string) bool {
+	switch role {
+	case "friend":
+		return true
+	case "goodie":
+		return r.Genre == recipe.GenreAdventure && len(r.Goodies) >= recipe.FindSpots(r.Trail)
+	}
+	return false
 }
 
 // GistProblems reports every way a design loses the creator's gist,
@@ -329,7 +382,7 @@ func GistProblems(doc *model.DesignDoc) []string {
 		role, actor := roleOf(doc, s.ElementID)
 		picture := s.Picture
 		switch {
-		case s.RoleFrom == "creator" && role != s.Role:
+		case s.RoleFrom == "creator" && role != s.Role && !(role == "scenery" && noRoom(r, s.Role)):
 			p = append(p, fmt.Sprintf("%s (sprite %s) must be the %s, as the creator chose", s.Name, s.ElementID, s.Role))
 		case picture && role == "":
 			p = append(p, fmt.Sprintf("%s (sprite %s) is from the creator's pictures and must be in the game; give it a role", s.Name, s.ElementID))
@@ -421,6 +474,10 @@ func place(r *recipe.Recipe, sprite, name, role string, pinned map[string]bool) 
 		r.Goodies = trim(append(r.Goodies, recipe.Actor{Name: name, Sprite: sprite, Points: 1}), recipe.MaxGoodies)
 	case "hazard":
 		r.Hazards = trim(append(r.Hazards, recipe.Actor{Name: name, Sprite: sprite}), recipe.MaxHazards)
+	case "place":
+		if len(r.Photos) < recipe.MaxPhotos {
+			r.Photos = append(r.Photos, sprite)
+		}
 	}
 }
 
@@ -781,6 +838,10 @@ func specifyContent(req SpecRequest) *model.DesignDoc {
 	if hero >= 0 {
 		heroName = subjects[hero].Name
 		r.Hero = recipe.Actor{Name: heroName, Sprite: subjects[hero].ElementID}
+	} else if req.Spare.Hero.ID != "" {
+		// Nobody in the pictures is the hero, so one from the cast steps in.
+		heroName = req.Spare.Hero.Label
+		r.Hero = recipe.Actor{Name: heroName, Sprite: req.Spare.Hero.ID}
 	} else {
 		for _, e := range els {
 			if e.Kind != "background" {
@@ -808,7 +869,9 @@ func specifyContent(req SpecRequest) *model.DesignDoc {
 			if len(r.Hazards) < recipe.MaxHazards {
 				r.Hazards = append(r.Hazards, recipe.Actor{Name: s.Name, Sprite: s.ElementID})
 			}
-		case "scenery":
+		case "scenery", "friend":
+		case "place":
+			r.Photos = append(r.Photos, s.ElementID)
 		default:
 			leftover = append(leftover, s)
 		}
@@ -885,13 +948,16 @@ func openingLine(r *recipe.Recipe, hero string) string {
 
 // heuristicTitle and heuristicPitch name a Heuristic game from its roles.
 func heuristicTitle(r *recipe.Recipe, name string) string {
-	first := func(actors []recipe.Actor) string {
+	first := func(actors []recipe.Actor, unnamed string) string {
 		if len(actors) == 0 {
 			return "Stars"
 		}
+		if shapeName(actors[0].Name) {
+			return unnamed // "gray friend" is no name for a title
+		}
 		return titleWords(recipe.Plural(actors[0].Name))
 	}
-	goods, bads := first(r.Goodies), first(r.Hazards)
+	goods, bads := first(r.Goodies, "Treasures"), first(r.Hazards, "Trouble")
 	if name == unnamedHero {
 		switch r.Mechanic() {
 		case "dodge":

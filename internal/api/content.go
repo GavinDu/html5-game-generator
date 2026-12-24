@@ -6,7 +6,9 @@ package api
 // reading the pictures and designing the game run in the job.
 
 import (
+	"bytes"
 	"fmt"
+	"image/png"
 	"slices"
 	"strings"
 	"unicode"
@@ -50,6 +52,9 @@ func contentProblem(k *model.ContentKit) string {
 		if utf8.RuneCountInString(a.Text) > creative.MaxNoteRunes {
 			return fmt.Sprintf("assets[%d].text can be at most %d characters", n, creative.MaxNoteRunes)
 		}
+		if a.Role == "place" && !hasImage {
+			return fmt.Sprintf("assets[%d]: only a picture can be the place", n)
+		}
 		if a.Role != "" {
 			if !slices.Contains(creative.ContentRoles, a.Role) {
 				return fmt.Sprintf("assets[%d].role must be one of %s", n, strings.Join(creative.ContentRoles, ", "))
@@ -67,6 +72,8 @@ func contentProblem(k *model.ContentKit) string {
 		return fmt.Sprintf("at most %d assets can be goodies", recipe.MaxGoodies)
 	case roles["hazard"] > recipe.MaxHazards:
 		return fmt.Sprintf("at most %d assets can be hazards", recipe.MaxHazards)
+	case roles["place"] > recipe.MaxPhotos:
+		return fmt.Sprintf("at most %d pictures can be places", recipe.MaxPhotos)
 	}
 	if len(k.Story) > recipe.MaxStory {
 		return fmt.Sprintf("story can have at most %d beats", recipe.MaxStory)
@@ -119,7 +126,7 @@ func blockedWords(text string) bool {
 // downscaled, ready to store on the game.
 type decodedContent struct {
 	input    *pipeline.ContentInput
-	pictures map[string][]byte // artifact path -> JPEG
+	pictures map[string][]byte // artifact path -> JPEG, or PNG for a picture that came cut out
 }
 
 // decodeContent decodes every picture of a checked kit (bounded, as an
@@ -135,7 +142,15 @@ func decodeContent(k *model.ContentKit) (*decodedContent, error) {
 				return nil, fmt.Errorf("assets[%d]: %w", i+1, err)
 			}
 			piece.Source = pipeline.ContentSourceArtifact(pipeline.ContentSourceRef(i))
-			out.pictures[piece.Source] = media.EncodeJPEG(media.Downscale(img, media.SourceMaxEdge), 85)
+			if media.IsCutout(img) && a.Role != "place" {
+				var buf bytes.Buffer
+				if err := png.Encode(&buf, media.Downscale(img, media.CutoutMaxEdge)); err != nil {
+					return nil, fmt.Errorf("assets[%d]: %w", i+1, err)
+				}
+				out.pictures[piece.Source] = buf.Bytes()
+			} else {
+				out.pictures[piece.Source] = media.EncodeJPEG(media.OnWhite(media.Downscale(img, media.SourceMaxEdge)), 85)
+			}
 		}
 		out.input.Assets = append(out.input.Assets, piece)
 	}

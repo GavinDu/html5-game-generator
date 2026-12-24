@@ -195,6 +195,10 @@ func compileAdventure(c *compiler) genrePlay {
 		hazardArt[k] = c.sprite(h, fmt.Sprintf("hazard%d-art", k+1), "hazard")
 	}
 
+	spots := 0
+	for _, s := range stops {
+		spots += len(s.places)
+	}
 	told := storyMoments(n.Story, len(stops))
 	var places []gameir.Place
 	var friends []string // keepers' art, to cheer at the end
@@ -209,6 +213,12 @@ func compileAdventure(c *compiler) genrePlay {
 		var ready, opened []gameir.Action
 		for j, sp := range s.places {
 			v := visit{c: c, stop: s, spot: sp, step: i + 1, find: seen % len(n.Goodies)}
+			if seen < len(n.Photos) {
+				v.photo = n.Photos[seen]
+			}
+			if k := spots + seen; k < len(n.Photos) {
+				v.later = n.Photos[k]
+			}
 			seen++
 			v.goodie, v.goodieArt = n.Goodies[v.find], goodieArt[v.find]
 			if line := told[i].enter; line != "" {
@@ -415,6 +425,11 @@ type visit struct {
 	find      int
 	goodie    Actor
 	goodieArt string
+	// photo is the creator's own picture of this place, if they have one.
+	photo string
+	// later is another picture, for a journey with more of them than
+	// places: the place turns into it once its task is done.
+	later string
 }
 
 func (v *visit) name(part string) string { return v.id + "-" + part }
@@ -433,12 +448,17 @@ func hop() []gameir.Tween {
 func (v *visit) scenery() string {
 	c := v.c
 	art := "backdrop-" + v.kind.ID
-	if !c.assets[art] {
+	if v.photo != "" {
+		art = c.photo(v.photo)
+	} else if !c.assets[art] {
 		c.assets[art] = true
 		c.assetIDs = append(c.assetIDs, gameir.Asset{ID: art, Kind: "image", URI: "sprites/" + art + ".png", MIMEType: "image/png", Source: "generated", AltText: v.kind.Name})
 		c.sprites = append(c.sprites, Sprite{AssetID: art, Name: v.kind.Name, Role: "backdrop", Scene: v.kind.ID})
 	}
 	c.entities = append(c.entities, picture(v.name("ground"), art, []float64{v.x + worldW/2, v.y + worldH/2}, worldW, worldH, -100))
+	if v.later != "" {
+		c.entities = append(c.entities, hidden(picture(v.name("later"), c.photo(v.later), []float64{v.x + worldW/2, v.y + worldH/2}, worldW, worldH, -99)))
+	}
 	for i, name := range v.kind.Life {
 		pos := [][2]float64{{110, 236}, {268, 180}}[i%2]
 		if v.kind.ID == "castle" {
@@ -600,6 +620,9 @@ func (v *visit) open(next *stop) []gameir.Action {
 		v.park(v.name("ready")),
 		{Type: "add_variable", Variable: progressVar, Value: 1},
 	}
+	if v.later != "" {
+		thanks = append(thanks, show(v.name("later")))
+	}
 	if c.n.Lives > 0 && c.n.Risk != "normal" && v.stop.finds > 0 {
 		// A friend helped gives a heart, so a few bumps never end a gentle
 		// journey near its end.
@@ -727,18 +750,20 @@ func (c *compiler) surprise(stops []stop) {
 	}
 }
 
-// sceneryAlong shows what else the creator drew, one piece in each of the
-// first places.
+// sceneryAlong shows what else the creator drew, one piece in each place
+// and then a second and a third, out of the way of what there is to do.
 func (c *compiler) sceneryAlong(stops []stop) {
 	k := 0
 	for _, s := range c.opts.Scenery {
-		if c.assets[s.Sprite] || k >= len(stops) {
+		if c.assets[s.Sprite] || k >= 3*len(stops) {
 			continue
 		}
-		sp := stops[k].places[0]
+		sp := stops[k%len(stops)].places[0]
+		low := sp.lay.area[1] + sp.lay.area[3] - 30
+		at := [][2]float64{{346, low}, {44, sp.lay.area[1] + 30}, {284, low}}[k/len(stops)]
 		k++
 		art := c.sprite(cleanActor(s, false), s.Sprite, "scenery")
-		e := picture(fmt.Sprintf("scenery-%d", k), art, sp.at([2]float64{346, sp.lay.area[1] + sp.lay.area[3] - 30}), 58, 58, 1)
+		e := picture(fmt.Sprintf("scenery-%d", k), art, sp.at(at), 58, 58, 1)
 		e.Tweens = []gameir.Tween{wobble("rotation", -4, 4, 1400, k*300)}
 		c.entities = append(c.entities, e)
 	}

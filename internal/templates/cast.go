@@ -1,6 +1,7 @@
 package templates
 
 import (
+	"slices"
 	"strings"
 
 	"doodlequest/internal/model"
@@ -24,6 +25,17 @@ type CastItem struct {
 
 // Ref names a piece in a request: "ocean/turtle".
 func (c CastItem) Ref() string { return c.Dir + "/" + c.ID }
+
+// Words are every name the piece goes by, its own first.
+func (c CastItem) Words() []string {
+	out := []string{c.Name}
+	for _, w := range append([]string{c.ID}, c.words...) {
+		if !slices.Contains(out, w) {
+			out = append(out, w)
+		}
+	}
+	return out
+}
 
 func piece(role, id, name string, words ...string) CastItem {
 	return CastItem{Item: Item{ID: id, Name: name}, Dir: more, Role: role, words: words}
