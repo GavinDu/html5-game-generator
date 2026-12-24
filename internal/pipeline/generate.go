@@ -17,6 +17,7 @@ import (
 	"doodlequest/internal/model"
 	"doodlequest/internal/recipe"
 	"doodlequest/internal/restyle"
+	"doodlequest/internal/store"
 	"doodlequest/internal/templates"
 	"doodlequest/internal/validator"
 )
@@ -196,13 +197,28 @@ func pinGenreAndStyle(doc *model.DesignDoc, genre, style string) {
 	}
 }
 
+// artFiles is what ART makes for one game, stored together at the end.
+type artFiles map[string]store.Artifact
+
+func (f artFiles) put(name string, data []byte, contentType string) {
+	f[name] = store.Artifact{Data: data, ContentType: contentType}
+}
+
+// putSounds adds a game's music and sound effects.
+func (f artFiles) putSounds(doc *model.DesignDoc, gameID string) {
+	f.put("audio/theme.wav", media.MusicWAV(doc.MusicMood), "audio/wav")
+	for _, id := range plannedSounds(doc, gameID) {
+		f.put(recipe.SoundURI(id), media.SFXWAV(id), "audio/wav")
+	}
+}
+
 // renderPlannedArt writes every sprite of the design's plan. A sprite whose
 // element has a bounding box is cut out of the creator's stored drawing;
 // anything that cannot be cut falls back to procedural art, so ART never
 // fails on a bad box. cut receives the asset IDs taken from the drawing.
 // Every sprite is then drawn in the recipe's style (restyled), keeping its
 // outline and strokes; a sprite the style would lose stays as drawn.
-func (r *Runner) renderPlannedArt(gameID string, doc *model.DesignDoc, cut map[string]bool) {
+func (r *Runner) renderPlannedArt(gameID string, doc *model.DesignDoc, cut map[string]bool, out artFiles) {
 	style := recipe.StyleOf(doc.Recipe)
 	sources := map[string]image.Image{}
 	source := func(path string) image.Image {
@@ -227,7 +243,7 @@ func (r *Runner) renderPlannedArt(gameID string, doc *model.DesignDoc, cut map[s
 	for _, ref := range planArt(doc, gameID) {
 		if data, ok := templates.SpriteFor(refs[ref.ElementID], style); ok {
 			// Ready-made art comes in every style already.
-			r.store.PutArtifact(gameID, ref.URI, data, "image/png")
+			out.put(ref.URI, data, "image/png")
 			continue
 		}
 		var src image.Image
@@ -238,33 +254,33 @@ func (r *Runner) renderPlannedArt(gameID string, doc *model.DesignDoc, cut map[s
 		}
 		if src != nil {
 			if data, err := media.Cutout(src, *boxes[ref.ElementID]); err == nil {
-				r.store.PutArtifact(gameID, ref.URI, r.restyleSprite(data, style, ref.Alt, gameID), "image/png")
+				out.put(ref.URI, r.restyleSprite(data, style, ref.Alt, gameID), "image/png")
 				cut[ref.AssetID] = true
 				continue
 			}
 		}
-		r.renderProceduralSprite(gameID, ref, style)
+		r.renderProceduralSprite(gameID, ref, style, out)
 	}
 }
 
 // renderProceduralSprite draws one planned sprite with no source art.
-func (r *Runner) renderProceduralSprite(gameID string, ref spriteRef, style string) {
+func (r *Runner) renderProceduralSprite(gameID string, ref spriteRef, style string, out artFiles) {
 	// Progress bands and backdrops are platform art, not the creator's
 	// characters: bands keep their colors, and a scene is painted in every
 	// style already.
 	switch ref.Procedure {
 	case "band":
-		r.store.PutArtifact(gameID, ref.URI, media.RainbowBandPNG(ref.Band), "image/png")
+		out.put(ref.URI, media.RainbowBandPNG(ref.Band), "image/png")
 		return
 	case "arch":
-		r.store.PutArtifact(gameID, ref.URI, media.RainbowArchPNG(), "image/png")
+		out.put(ref.URI, media.RainbowArchPNG(), "image/png")
 		return
 	case "path":
-		r.store.PutArtifact(gameID, ref.URI, media.PathPNG(), "image/png")
+		out.put(ref.URI, media.PathPNG(), "image/png")
 		return
 	case "backdrop":
 		if data, ok := media.BackdropPNG(ref.Kind, style); ok {
-			r.store.PutArtifact(gameID, ref.URI, data, "image/png")
+			out.put(ref.URI, data, "image/png")
 		}
 		return
 	}
@@ -272,7 +288,7 @@ func (r *Runner) renderProceduralSprite(gameID string, ref spriteRef, style stri
 	if ref.Procedure == "bonus" {
 		data = media.BonusPNG(ref.Kind)
 	}
-	r.store.PutArtifact(gameID, ref.URI, r.restyleSprite(data, style, ref.Alt, gameID), "image/png")
+	out.put(ref.URI, r.restyleSprite(data, style, ref.Alt, gameID), "image/png")
 }
 
 // restyleSprite draws one sprite PNG in a style. "drawn" (every genre's

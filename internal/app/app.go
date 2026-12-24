@@ -49,7 +49,8 @@ func Run() {
 	if invDir == "" {
 		invDir = "inventory"
 	}
-	if err := inventory.Load(st, invDir); err != nil {
+	st.Batch(func() { err = inventory.Load(st, invDir) })
+	if err != nil {
 		log.Fatalf("inventory: %v", err)
 	}
 	// Persisted goroutines cannot resume across restarts. Retire orphaned
@@ -96,7 +97,9 @@ func Run() {
 	// (older posts, shipped samples whose gameplay changed). No model or
 	// paid service is used. DQ_POSTER_BACKFILL=false turns this off.
 	if !strings.EqualFold(strings.TrimSpace(os.Getenv("DQ_POSTER_BACKFILL")), "false") {
-		log.Printf("poster backfill: %d game(s) got a poster", srv.BackfillPublishPosters(context.Background()))
+		n := 0
+		st.Batch(func() { n = srv.BackfillPublishPosters(context.Background()) })
+		log.Printf("poster backfill: %d game(s) got a poster", n)
 	}
 
 	port := os.Getenv("PORT")

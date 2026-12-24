@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"image/draw"
 	"image/jpeg"
 	_ "image/png" // sprite assets are PNG
 	"math"
@@ -268,10 +269,18 @@ func drawScaled(dst *image.NRGBA, src image.Image, rect image.Rectangle, alpha f
 	if sw < 1 || sh < 1 {
 		return
 	}
+	// Read pixels straight from memory: a painted scene has over a million.
+	img, ok := src.(*image.NRGBA)
+	if !ok {
+		img = image.NewNRGBA(image.Rect(0, 0, sw, sh))
+		draw.Draw(img, img.Bounds(), src, sb.Min, draw.Src)
+		sb = img.Bounds()
+	}
 	at := func(x, y int) color.NRGBA {
 		x = max(0, min(sw-1, x))
 		y = max(0, min(sh-1, y))
-		return color.NRGBAModel.Convert(src.At(sb.Min.X+x, sb.Min.Y+y)).(color.NRGBA)
+		p := img.Pix[img.PixOffset(sb.Min.X+x, sb.Min.Y+y):]
+		return color.NRGBA{p[0], p[1], p[2], p[3]}
 	}
 	clip := rect.Intersect(dst.Rect)
 	for y := clip.Min.Y; y < clip.Max.Y; y++ {

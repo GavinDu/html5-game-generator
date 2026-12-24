@@ -1,6 +1,7 @@
 package store
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"strings"
@@ -241,6 +242,34 @@ func TestListGamesTieBreakIsDeterministic(t *testing.T) {
 		}
 		if strings.Join(got, ",") != want {
 			t.Fatalf("run %d: ListGames order = %v, want %s", i, got, want)
+		}
+	}
+}
+
+// Batch saves once, when its work is done, and what others write meanwhile
+// is saved with it.
+func TestBatchSavesOnceAtTheEnd(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "state.json")
+	s := NewMemoryStore()
+	if err := s.EnablePersistence(path); err != nil {
+		t.Fatal(err)
+	}
+	s.PutArtifact("g", "a", []byte("1"), "text/plain")
+	before, _ := os.ReadFile(path)
+	s.Batch(func() {
+		s.PutArtifact("g", "b", []byte("2"), "text/plain")
+		s.PutArtifacts("g", map[string]Artifact{"c": {Data: []byte("3")}, "d": {Data: []byte("4")}})
+		if now, _ := os.ReadFile(path); !bytes.Equal(now, before) {
+			t.Error("saved before the batch was done")
+		}
+	})
+	again := NewMemoryStore()
+	if err := again.EnablePersistence(path); err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]string{"a": "1", "b": "2", "c": "3", "d": "4"} {
+		if got, _, ok := again.GetArtifact("g", name); !ok || string(got) != want {
+			t.Errorf("%s = %q %v", name, got, ok)
 		}
 	}
 }

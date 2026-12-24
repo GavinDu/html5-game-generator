@@ -23,7 +23,6 @@ import (
 	"doodlequest/internal/gameir"
 	"doodlequest/internal/media"
 	"doodlequest/internal/model"
-	"doodlequest/internal/recipe"
 	"doodlequest/internal/restyle"
 	"doodlequest/internal/store"
 	"doodlequest/internal/templates"
@@ -476,16 +475,15 @@ func (r *Runner) runRemaining(jobID string) {
 	// remix copies every asset its parent's IR declares, so the child
 	// package cannot reference a file that was not copied.
 	r.runStage(job, model.StageArt, func() error {
-		if recipeRemix {
-			r.renderRemixArt(job.GameID, parent, doc, cut)
-			return nil
-		}
-		if parent == nil {
-			r.renderPlannedArt(job.GameID, doc, cut)
-			r.store.PutArtifact(job.GameID, "audio/theme.wav", media.MusicWAV(doc.MusicMood), "audio/wav")
-			for _, id := range plannedSounds(doc, job.GameID) {
-				r.store.PutArtifact(job.GameID, recipe.SoundURI(id), media.SFXWAV(id), "audio/wav")
+		files := artFiles{}
+		if recipeRemix || parent == nil {
+			if recipeRemix {
+				r.renderRemixArt(job.GameID, parent, doc, cut, files)
+			} else {
+				r.renderPlannedArt(job.GameID, doc, cut, files)
 			}
+			files.putSounds(doc, job.GameID)
+			r.store.PutArtifacts(job.GameID, files)
 			return nil
 		}
 		for _, asset := range parent.GameIR.Assets {
@@ -496,8 +494,9 @@ func (r *Runner) runRemaining(jobID string) {
 			if !exists {
 				return fmt.Errorf("remix parent asset %q (%s) is missing", asset.ID, asset.URI)
 			}
-			r.store.PutArtifact(job.GameID, asset.URI, data, contentType)
+			files.put(asset.URI, data, contentType)
 		}
+		r.store.PutArtifacts(job.GameID, files)
 		return nil
 	})
 	if r.stopOnStageFailure(job) {

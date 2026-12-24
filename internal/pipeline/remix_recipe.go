@@ -19,7 +19,6 @@ import (
 	"unicode/utf8"
 
 	"doodlequest/internal/creative"
-	"doodlequest/internal/media"
 	"doodlequest/internal/model"
 	"doodlequest/internal/recipe"
 	"doodlequest/internal/templates"
@@ -128,7 +127,7 @@ func isRecipeRemix(parent *model.Game, doc *model.DesignDoc) bool {
 // not the parent's; anything else is drawn procedurally. cut receives the
 // sprites the parent took from its creator's drawing, so the remix's
 // manifest keeps crediting them as user art.
-func (r *Runner) renderRemixArt(gameID string, parent *model.Game, doc *model.DesignDoc, cut map[string]bool) {
+func (r *Runner) renderRemixArt(gameID string, parent *model.Game, doc *model.DesignDoc, cut map[string]bool, out artFiles) {
 	style := recipe.StyleOf(doc.Recipe)
 	parentStyle := recipe.StyleOf(parent.Recipe)
 	drawn := map[string]bool{}
@@ -145,12 +144,12 @@ func (r *Runner) renderRemixArt(gameID string, parent *model.Game, doc *model.De
 	}
 	for _, ref := range planArt(doc, gameID) {
 		if data, ok := templates.SpriteFor(refs[ref.ElementID], style); ok {
-			r.store.PutArtifact(gameID, ref.URI, data, "image/png")
+			out.put(ref.URI, data, "image/png")
 			continue
 		}
 		if ref.Procedure == "backdrop" {
 			// Painted for the remix's own look, never restyled.
-			r.renderProceduralSprite(gameID, ref, style)
+			r.renderProceduralSprite(gameID, ref, style, out)
 			continue
 		}
 		if data, ct, ok := r.store.GetArtifact(parent.ID, ref.URI); ok {
@@ -158,17 +157,13 @@ func (r *Runner) renderRemixArt(gameID string, parent *model.Game, doc *model.De
 			if character && style != parentStyle {
 				data = r.restyleSprite(data, style, ref.Alt, gameID)
 			}
-			r.store.PutArtifact(gameID, ref.URI, data, ct)
+			out.put(ref.URI, data, ct)
 			if drawn[ref.AssetID] {
 				cut[ref.AssetID] = true
 			}
 			continue
 		}
-		r.renderProceduralSprite(gameID, ref, style)
-	}
-	r.store.PutArtifact(gameID, "audio/theme.wav", media.MusicWAV(doc.MusicMood), "audio/wav")
-	for _, id := range plannedSounds(doc, gameID) {
-		r.store.PutArtifact(gameID, recipe.SoundURI(id), media.SFXWAV(id), "audio/wav")
+		r.renderProceduralSprite(gameID, ref, style, out)
 	}
 }
 
