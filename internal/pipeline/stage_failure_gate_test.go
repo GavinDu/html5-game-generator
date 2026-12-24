@@ -79,7 +79,9 @@ func TestArtFailureCannotReachPublishOrReplaceOriginalError(t *testing.T) {
 
 func waitPipelineStatus(t *testing.T, st store.Store, jobID string, want model.JobStatus) *model.Job {
 	t.Helper()
-	deadline := time.Now().Add(6 * time.Second)
+	// Long enough to paint a scene under the race detector on a busy runner;
+	// a job that is stuck still fails here.
+	deadline := time.Now().Add(30 * time.Second)
 	for time.Now().Before(deadline) {
 		job, found := st.GetJob(jobID)
 		if found && job.Status == want {

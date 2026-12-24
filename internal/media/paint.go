@@ -23,12 +23,13 @@ func circle(cx, cy, r float64) shape { return ellipse(cx, cy, r, r) }
 func ellipse(cx, cy, rx, ry float64) shape {
 	return shape{func(x, y float64) float64 {
 		dx, dy := (x-cx)/rx, (y-cy)/ry
-		k := math.Hypot(dx, dy)
+		k := math.Sqrt(dx*dx + dy*dy)
 		if rx == ry {
 			return (k - 1) * rx
 		}
 		// First-order distance: exact on the edge, which is all a stroke needs.
-		g := math.Hypot(dx/rx, dy/ry)
+		gx, gy := dx/rx, dy/ry
+		g := math.Sqrt(gx*gx + gy*gy)
 		if g == 0 {
 			return -math.Min(rx, ry)
 		}
@@ -44,21 +45,44 @@ func polygon(pts ...float64) shape {
 		s.x0, s.x1 = math.Min(s.x0, pts[2*i]), math.Max(s.x1, pts[2*i])
 		s.y0, s.y1 = math.Min(s.y0, pts[2*i+1]), math.Max(s.y1, pts[2*i+1])
 	}
+	// A scene asks for a distance a million times: each side is worked out
+	// once, and one root is taken at the end.
+	type side struct{ ax, ay, by, ex, ey, inv, lean float64 }
+	sides := make([]side, n)
+	for i, j := 0, n-1; i < n; j, i = i, i+1 {
+		e := side{ax: pts[2*i], ay: pts[2*i+1], by: pts[2*j+1]}
+		e.ex, e.ey = pts[2*j]-e.ax, e.by-e.ay
+		if l := e.ex*e.ex + e.ey*e.ey; l > 0 {
+			e.inv = 1 / l
+		}
+		if e.ey != 0 {
+			e.lean = e.ex / e.ey
+		}
+		sides[i] = e
+	}
 	s.dist = func(x, y float64) float64 {
-		best, inside := math.Inf(1), false
-		for i, j := 0, n-1; i < n; j, i = i, i+1 {
-			ax, ay, bx, by := pts[2*i], pts[2*i+1], pts[2*j], pts[2*j+1]
-			ex, ey, wx, wy := bx-ax, by-ay, x-ax, y-ay
-			t := clampF((wx*ex+wy*ey)/(ex*ex+ey*ey), 0, 1)
-			best = math.Min(best, math.Hypot(wx-ex*t, wy-ey*t))
-			if (ay > y) != (by > y) && x < (bx-ax)*(y-ay)/(by-ay)+ax {
+		best, inside := math.MaxFloat64, false
+		for i := range sides {
+			e := &sides[i]
+			wx, wy := x-e.ax, y-e.ay
+			t := (wx*e.ex + wy*e.ey) * e.inv
+			if t < 0 {
+				t = 0
+			} else if t > 1 {
+				t = 1
+			}
+			dx, dy := wx-e.ex*t, wy-e.ey*t
+			if d := dx*dx + dy*dy; d < best {
+				best = d
+			}
+			if (e.ay > y) != (e.by > y) && wx < e.lean*wy {
 				inside = !inside
 			}
 		}
 		if inside {
-			return -best
+			return -math.Sqrt(best)
 		}
-		return best
+		return math.Sqrt(best)
 	}
 	return s
 }
@@ -158,6 +182,10 @@ func (p *painter) glow(s shape, r float64, c color.NRGBA) {
 func (p *painter) over(x, y int, c color.NRGBA, a float64) {
 	i := p.img.PixOffset(x, y)
 	d := p.img.Pix[i : i+4 : i+4]
+	if a >= 1 && c.A == 255 {
+		d[0], d[1], d[2], d[3] = c.R, c.G, c.B, 255
+		return
+	}
 	sa := a * float64(c.A) / 255
 	da := float64(d[3]) / 255
 	oa := sa + da*(1-sa)
@@ -165,9 +193,9 @@ func (p *painter) over(x, y int, c color.NRGBA, a float64) {
 		return
 	}
 	mix := func(s, t uint8) uint8 {
-		return uint8(math.Round((float64(s)*sa + float64(t)*da*(1-sa)) / oa))
+		return uint8((float64(s)*sa+float64(t)*da*(1-sa))/oa + 0.5)
 	}
-	d[0], d[1], d[2], d[3] = mix(c.R, d[0]), mix(c.G, d[1]), mix(c.B, d[2]), uint8(math.Round(oa*255))
+	d[0], d[1], d[2], d[3] = mix(c.R, d[0]), mix(c.G, d[1]), mix(c.B, d[2]), uint8(oa*255+0.5)
 }
 
 // sky fills the canvas from the first color at the top to the last.
@@ -216,4 +244,12 @@ func mixColor(a, b color.NRGBA, t float64) color.NRGBA {
 	return color.NRGBA{m(a.R, b.R), m(a.G, b.G), m(a.B, b.B), m(a.A, b.A)}
 }
 
-func clampF(v, lo, hi float64) float64 { return math.Max(lo, math.Min(hi, v)) }
+func clampF(v, lo, hi float64) float64 {
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
+}
