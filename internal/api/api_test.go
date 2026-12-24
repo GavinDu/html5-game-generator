@@ -61,7 +61,10 @@ func decode(t *testing.T, rec *httptest.ResponseRecorder, v any) {
 
 func waitJob(t *testing.T, srv *Server, jobID string, want model.JobStatus) *model.Job {
 	t.Helper()
-	deadline := time.Now().Add(15 * time.Second)
+	// Only a stuck job should reach this: painting an adventure's places takes
+	// about a second, and many times that under the race detector on a busy
+	// machine.
+	deadline := time.Now().Add(60 * time.Second)
 	for time.Now().Before(deadline) {
 		rec := do(t, srv, "GET", "/v1/jobs/"+jobID, nil, "")
 		var job model.Job
