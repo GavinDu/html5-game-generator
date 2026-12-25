@@ -95,6 +95,9 @@ func TestOpenAIJSONSchemaRequest(t *testing.T) {
 	if strings.Contains(system["content"].(string), "JSON Schema") {
 		t.Fatal("with json_schema the schema is not repeated in the prompt")
 	}
+	if len(fill.Boxes) != 0 {
+		t.Fatalf("a model that saw no picture cannot place a box: %v", fill.Boxes)
+	}
 	// Pictures stay home unless images are switched on: plain string content.
 	text, ok := user["content"].(string)
 	if !ok || !strings.Contains(text, "a bear at a picnic") || strings.Contains(text, "Picture 1") {
@@ -150,8 +153,12 @@ func TestOpenAISendsPicturesWhenAsked(t *testing.T) {
 	srv := fakeChat(t, 200, completion(gapJSON, "stop"), &got)
 	defer srv.Close()
 	c := openaiClient(t, srv.URL, func(cfg *OpenAIConfig) { cfg.Images = true })
-	if _, _, err := c.FillGaps(context.Background(), gapRequest()); err != nil {
+	fill, _, err := c.FillGaps(context.Background(), gapRequest())
+	if err != nil {
 		t.Fatal(err)
+	}
+	if fill.Boxes["el_1"] != [4]float64{0.1, 0.2, 0.5, 0.9} {
+		t.Fatalf("a model that saw the picture places its box: %v", fill.Boxes)
 	}
 	parts := got.body["messages"].([]any)[1].(map[string]any)["content"].([]any)
 	if len(parts) != 3 || parts[0].(map[string]any)["text"] != "Picture 1:" {

@@ -177,7 +177,8 @@ type gapOut struct {
 
 // FillGaps implements creative.GapFiller: one request, whatever is open.
 // Pictures go with it only when the backend is set to send images; without
-// them the model works from the creator's words and the rules' choices.
+// them the model works from the creator's words and the rules' choices, and
+// any box it returns is dropped.
 func (c *Client) FillGaps(ctx context.Context, req creative.GapRequest) (*creative.GapFill, *model.LLMUsage, error) {
 	var parts []part
 	if c.images {
@@ -208,9 +209,13 @@ func (c *Client) FillGaps(ctx context.Context, req creative.GapRequest) (*creati
 		Title: out.Title, Pitch: out.Pitch, Opening: out.Opening, Almost: out.Almost,
 		WinText: out.WinText, LoseText: out.LoseText, Scene: out.Scene, Mood: out.Mood,
 	}
+	sawPictures := c.images && len(req.Pictures) > 0
 	for _, t := range out.Things {
 		fill.Names[t.ID] = t.Name
-		if len(t.Box) == 4 {
+		// A box is only worth anything from a model that saw the picture;
+		// without one it is a guess, and a plausible guess would cut the
+		// creator's picture in the wrong place.
+		if sawPictures && len(t.Box) == 4 {
 			fill.Boxes[t.ID] = [4]float64(t.Box)
 		}
 	}
