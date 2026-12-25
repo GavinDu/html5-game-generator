@@ -46,11 +46,13 @@ import (
 	"time"
 
 	"doodlequest/internal/creative"
+	"doodlequest/internal/designer"
 	"doodlequest/internal/inventory"
 	"doodlequest/internal/llm"
 	"doodlequest/internal/media"
 	"doodlequest/internal/model"
 	"doodlequest/internal/pipeline"
+	"doodlequest/internal/playlab"
 	"doodlequest/internal/recipe"
 	"doodlequest/internal/store"
 	"doodlequest/internal/templates"
@@ -75,6 +77,20 @@ type input struct {
 	// Pick is the creator's answers to the guided questions. With no Idea,
 	// picture or Kit it is the whole game.
 	Pick templates.Pick
+	// Drawn has the rules draw levels for it and test players choose, with
+	// no model (docs/GAME_DESIGNER.md).
+	Drawn bool
+}
+
+// drawnGames cover every way to play that has levels to draw, so real
+// browsers play drawn levels too.
+var drawnGames = []input{
+	{Name: "drawn-space-dodge", Pick: templates.Pick{Pack: "space", Play: "dodge"}, Drawn: true},
+	{Name: "drawn-ocean-catch", Pick: templates.Pick{Pack: "ocean", Play: "catch", Length: "quick"}, Style: "sticker", Drawn: true},
+	{Name: "drawn-garden-survive", Pick: templates.Pick{Pack: "garden", Play: "survive"}, Drawn: true},
+	{Name: "drawn-spooky-whack", Pick: templates.Pick{Pack: "spooky", Play: "whack"}, Style: "neon", Drawn: true},
+	{Name: "drawn-snack-pop", Pick: templates.Pick{Pack: "snack", Play: "pop", Length: "quick"}, Drawn: true},
+	{Name: "drawn-snow-run", Pick: templates.Pick{Pack: "snow", Play: "run"}, Drawn: true},
 }
 
 // templateGames plays every ready-made world once, every way to play and
@@ -210,12 +226,13 @@ func main() {
 	imagesDir := flag.String("images", "", "directory of .jpg/.png drawings")
 	synthetic := flag.Bool("synthetic", false, "compose test drawings from the shipped inventory sprites")
 	inventoryDir := flag.String("inventory", "inventory", "inventory dir (sprite source for -synthetic)")
-	provider := flag.String("provider", "heuristic", "heuristic | anthropic")
+	provider := flag.String("provider", "heuristic", "heuristic | anthropic | openai-compatible (or openai, gateway)")
 	export := flag.String("export", "", "write passing games as inventory folders here")
 	reportPath := flag.String("report", "", "write the JSON report here")
 	ideas := flag.Bool("ideas", false, "also make games from typed ideas alone (no picture)")
 	kits := flag.Bool("kits", false, "also make games from creator content kits (pictures, notes, story)")
 	picks := flag.Bool("templates", false, "also make games from answers to the guided questions alone")
+	drawn := flag.Bool("levels", false, "also make games whose levels are drawn by rule and chosen by test players (needs Node)")
 	exportFailed := flag.Bool("export-failed", false, "also export published games that failed the bench (e.g. legacy stub designs) for diagnosis")
 	flag.Parse()
 
@@ -226,9 +243,9 @@ func main() {
 		inputs, err = loadImages(*imagesDir)
 	case *synthetic:
 		inputs, err = syntheticDrawings(*inventoryDir)
-	case *ideas, *kits, *picks:
+	case *ideas, *kits, *picks, *drawn:
 	default:
-		log.Fatal("genbench: pass -images <dir>, -synthetic, -ideas, -kits or -templates")
+		log.Fatal("genbench: pass -images <dir>, -synthetic, -ideas, -kits, -templates or -levels")
 	}
 	if err != nil {
 		log.Fatal(err)
@@ -244,6 +261,9 @@ func main() {
 	if *picks {
 		inputs = append(inputs, templateGames...)
 	}
+	if *drawn {
+		inputs = append(inputs, drawnGames...)
+	}
 
 	st := store.NewMemoryStore()
 	runner := pipeline.NewRunner(st)
@@ -256,13 +276,33 @@ func main() {
 			log.Fatal(err)
 		}
 		runner.ConfigureGapFiller("anthropic:"+c.Model(), c, 0)
+	case "openai-compatible", "openai", "gateway": // DQ_LLM_BASE_URL and the rest from the environment
+		os.Setenv("DQ_LLM_PROVIDER", *provider)
+		said, err := designer.Install(runner, os.Getenv)
+		if err != nil {
+			log.Fatal(err)
+		}
+		log.Print(said)
 	default:
 		log.Fatalf("unknown provider %q", *provider)
 	}
 
+	drawer := pipeline.NewRunner(st)
+	if *drawn {
+		lab := playlab.Lab{}
+		if err := lab.Ready(); err != nil {
+			log.Fatal(err)
+		}
+		drawer.ConfigureDesigner("", nil, pipeline.DesignOptions{Drawn: 3, Play: lab.Play, Again: playlab.Lab{Seed: 100}.Play})
+	}
+
 	var results []result
 	for _, in := range inputs {
-		r := runOne(st, runner, in)
+		who := runner
+		if in.Drawn {
+			who = drawer
+		}
+		r := runOne(st, who, in)
 		if (r.Pass || (*exportFailed && r.GameID != "")) && *export != "" {
 			dir, err := exportGame(st, r.GameID, *export)
 			if err != nil && r.Pass {

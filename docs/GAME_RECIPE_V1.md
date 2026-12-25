@@ -55,6 +55,9 @@ A recipe states only creative decisions. Everything else is derived.
   **wander** (no-fail), goodies and hazards is **quest** (lives).
 - `trail` (optional, adventures only) is the 2 to 6 places the journey goes
   through ([Adventures](ADVENTURE.md)).
+- `acts` (optional; falling, tap and runner) is the level drawn row by row
+  ([Drawing a level](GAME_DESIGNER.md#drawing-a-level)). Without it the
+  genre's own endless layout is used.
 - Only `title`, `hero` and one goodie or hazard are required.
 - `story` (optional, up to 6 lines of 120 characters) is told while the game
   plays: the first line at the start, the rest as the goal fills (or over

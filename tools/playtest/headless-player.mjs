@@ -3,7 +3,6 @@
 // page stubbed. It proves what a game does, never how it looks; the browser
 // probe does that.
 import { register } from 'node:module';
-import { fileURLToPath } from 'node:url';
 
 const web = new URL('../../internal/api/web/', import.meta.url);
 
@@ -78,14 +77,19 @@ class Element extends EventTarget {
   }
 }
 
-// openGame starts one game from its Game IR and returns a player for it:
+let opened = 0;
+let drawn; // the stand-in for Pixi: the first runtime binds to it, so all share it
+
+// openGame starts one game from its Game IR and returns a player for it
+// (one at a time; the next call puts the last game away):
 // tick() is one frame, tap(x, y) and drag(x, y) touch the screen, snapshot()
 // is the probe's view, and told is what the story line has said.
 export async function openGame(ir, { seed = 7 } = {}) {
-  const pixi = { apps: [], Container, Texture, Sprite, AnimatedSprite: class extends Sprite {}, Graphics,
+  const pixi = drawn ??= { apps: [], Container, Texture, Sprite, AnimatedSprite: class extends Sprite {}, Graphics,
     Text: class extends Container { constructor() { super(); this.anchor = new Point(); } } };
   for (const f of ['BlurFilter', 'AlphaFilter', 'NoiseFilter', 'ColorMatrixFilter', 'DisplacementFilter']) pixi[f] = class {};
-  pixi.Application = class {
+  pixi.apps.length = 0;
+  pixi.Application ??= class {
     constructor() {
       pixi.apps.push(this);
       this.stage = new Container();
@@ -120,11 +124,16 @@ export async function openGame(ir, { seed = 7 } = {}) {
   Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { userAgent: 'headless', sendBeacon: () => true } });
   URL.createObjectURL = (b) => { const u = 'blob:' + blobs.size; blobs.set(u, b); return u; };
   URL.revokeObjectURL = () => {};
-  register('data:text/javascript,' + encodeURIComponent(hooks));
+  if (!opened) register('data:text/javascript,' + encodeURIComponent(hooks));
+  delete globalThis.__dqBeginPlay;
+  delete globalThis.__dqTest;
   const log = console.log;
   console.log = () => {};
   try {
-    await import(fileURLToPath(new URL('pixi-runtime.js', web)));
+    // A new address each time, so every game gets a runtime of its own.
+    const at = new URL('pixi-runtime.js', web);
+    if (opened++) at.searchParams.set('game', opened);
+    await import(at.href);
     for (let i = 0; i < 400 && !globalThis.__dqBeginPlay; i++) await new Promise((r) => setTimeout(r, 10));
   } finally { console.log = log; }
   if (!globalThis.__dqBeginPlay) throw new Error('the game did not open: ' + byId('devlog').textContent.slice(-600));

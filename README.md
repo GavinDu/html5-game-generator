@@ -27,6 +27,8 @@ The backend exposes `POST /v1/game-ir/validate`, `GET /v1/games/{id}/game-ir`, `
 
 Rules and ready-made parts design every game from the creator's answers, idea, pictures and story; see [`docs/GUIDED_FLOW.md`](docs/GUIDED_FLOW.md). `DQ_LLM_PROVIDER=anthropic` (Claude via the official Go SDK; `DQ_LLM_MODEL`, default `claude-opus-5-5`; credentials from `ANTHROPIC_API_KEY` or an `ant auth login` profile) lets a model fill what the creator left open: names, words, and a better cut around a picture nobody named. That is at most one request per game, none for a game made of answers alone, and the game is made without it when it is slow, down or wrong. Unset, or `heuristic`, no model is called. `go run ./cmd/genbench` measures either end to end.
 
+`DQ_LLM_PROVIDER=openai-compatible` with `DQ_LLM_BASE_URL` has any OpenAI-compatible model, a local one or a gateway included, design whole games inside the rules: levels, story and look, several per game, with test players choosing the best. See [`docs/GAME_DESIGNER.md`](docs/GAME_DESIGNER.md).
+
 ## Pipeline
 
 Every stage records latency, tokens, and cost (`StageRecord`) from day one —

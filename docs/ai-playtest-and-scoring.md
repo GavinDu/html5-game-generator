@@ -17,6 +17,10 @@ Before a generated game is delivered, automatically:
 
 The current `tools/playtest/probe.mjs` is a generic baseline bot and runtime probe. It is useful for broad smoke coverage but cannot prove that a game is fun or that its intended win condition is reachable. A future game-aware agent should consume the Game IR, control schema, goal/lose conditions, scene census, and browser observations to choose actions.
 
+Where only positions matter, the [play lab](GAME_DESIGNER.md#is-it-any-good-the-play-lab)
+plays games in Node with players of different skill and compares designs of
+one game. It neither feeds nor replaces the scorecard below.
+
 ## Test stages
 
 ### Gate A — package and boot

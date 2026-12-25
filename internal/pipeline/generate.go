@@ -57,32 +57,19 @@ func DesignProblems(doc *model.DesignDoc, gameID string) []string {
 // creator's answers are pinned on it, so it is a playable game before
 // anything else happens; then the gap filler, when there is one, is asked
 // once for what the creator left open. A filled design is used only if it
-// passes the same checks.
+// passes the same checks. With a designer (ConfigureDesigner) the best of
+// several designs is used instead, picks alone included.
 func (r *Runner) design(specifier creative.Specifier, gameID string, req creative.SpecRequest, readyMade bool, record func(*model.LLMUsage)) (*model.DesignDoc, error) {
-	doc, usage, err := specifier.Specify(context.Background(), req)
-	record(usage)
+	doc, err := r.rulesDesign(specifier, req, record)
 	if err != nil {
-		return doc, fmt.Errorf("design generation failed: %w", err)
+		return doc, err
 	}
-	doc.Elements = req.Elements
-	pinGenreAndStyle(doc, req.Genre, req.Style)
-	// The creator's gist is the server's, never the specifier's, and what
-	// it pins is applied whatever the specifier wrote.
-	doc.Gist = req.Gist
-	creative.PinGist(doc)
-	creative.PinPlay(doc, req.Play, req.Spare)
-	creative.PinFeel(doc, req.Feel)
-	if doc.Recipe != nil {
-		if req.Title != "" {
-			doc.Recipe.Title = req.Title
-		}
-		if req.Scene != "" {
-			doc.Recipe.Scene = req.Scene
-		}
-	}
-	creative.PinJourney(doc, req.Journey, req.Feel.Length)
 	filled := doc
-	if !readyMade {
+	if r.designer != nil || r.gapFiller == nil && r.designs.Drawn > 0 && r.designs.Play != nil {
+		if best := r.designBest(gameID, doc, req, record); best != nil {
+			return best, nil
+		}
+	} else if !readyMade {
 		filled = r.fillGaps(gameID, doc, req, record)
 	}
 	var problems []string
@@ -106,17 +93,7 @@ func (r *Runner) fillGaps(gameID string, doc *model.DesignDoc, req creative.Spec
 	if r.gapFiller == nil {
 		return doc
 	}
-	gaps, open := creative.FindGaps(doc, req, func(ref string) []byte {
-		raw, ct, _ := r.store.GetArtifact(gameID, sourceArtifactFor(ref))
-		if ct == "image/png" { // a picture that came cut out
-			img, err := media.DecodeBounded(raw)
-			if err != nil {
-				return nil
-			}
-			return media.EncodeJPEG(media.OnWhite(img), 85)
-		}
-		return raw
-	})
+	gaps, open := r.findGaps(gameID, doc, req)
 	if !open {
 		return doc
 	}
@@ -133,6 +110,49 @@ func (r *Runner) fillGaps(gameID string, doc *model.DesignDoc, req creative.Spec
 		return doc
 	}
 	return creative.ApplyGapFill(doc, gaps, fill)
+}
+
+// rulesDesign is the game the rules make, with the creator's answers pinned
+// on it.
+func (r *Runner) rulesDesign(specifier creative.Specifier, req creative.SpecRequest, record func(*model.LLMUsage)) (*model.DesignDoc, error) {
+	doc, usage, err := specifier.Specify(context.Background(), req)
+	record(usage)
+	if err != nil {
+		return doc, fmt.Errorf("design generation failed: %w", err)
+	}
+	doc.Elements = req.Elements
+	pinGenreAndStyle(doc, req.Genre, req.Style)
+	// The creator's gist is the server's, never the specifier's, and what
+	// it pins is applied whatever the specifier wrote.
+	doc.Gist = req.Gist
+	creative.PinGist(doc)
+	creative.PinPlay(doc, req.Play, req.Spare)
+	creative.PinFeel(doc, req.Feel)
+	if doc.Recipe != nil {
+		if req.Title != "" {
+			doc.Recipe.Title = req.Title
+		}
+		if req.Scene != "" {
+			doc.Recipe.Scene = req.Scene
+		}
+	}
+	creative.PinJourney(doc, req.Journey, req.Feel.Length)
+	return doc, nil
+}
+
+// findGaps marks what the creator left open, with their pictures.
+func (r *Runner) findGaps(gameID string, doc *model.DesignDoc, req creative.SpecRequest) (creative.GapRequest, bool) {
+	return creative.FindGaps(doc, req, func(ref string) []byte {
+		raw, ct, _ := r.store.GetArtifact(gameID, sourceArtifactFor(ref))
+		if ct == "image/png" { // a picture that came cut out
+			img, err := media.DecodeBounded(raw)
+			if err != nil {
+				return nil
+			}
+			return media.EncodeJPEG(media.OnWhite(img), 85)
+		}
+		return raw
+	})
 }
 
 // dressCast gives what a creator only named its ready-made art, when the

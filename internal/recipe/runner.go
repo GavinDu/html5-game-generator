@@ -64,9 +64,15 @@ func compileRunner(c *compiler) genrePlay {
 	for k, g := range n.Goodies {
 		goodieArt[k] = c.sprite(g, fmt.Sprintf("goodie%d-art", k+1), "goodie")
 	}
-	v := n.speeds[0]
+	v, session := n.speeds[0], 0
+	if len(n.Acts) > 0 {
+		goodieArt, session = c.acts(belt{
+			xs: runLanes[:], v: v, goodieSize: runGoodieSize, hazardSize: runHazardSize,
+			goodieComponents: []string{"collider", "collectible", "physics_body"}, got: touched("collected"), hurt: touched("collision"),
+		})
+	}
 	pool := max(runGoodiePool, len(n.Goodies)) // one of every kind at least
-	for i := 0; i < pool; i++ {
+	for i := 0; i < pool && len(n.Acts) == 0; i++ {
 		k := i % len(n.Goodies)
 		id := fmt.Sprintf("goodie-%d", i+1)
 		c.entities = append(c.entities, gameir.Entity{
@@ -83,7 +89,7 @@ func compileRunner(c *compiler) genrePlay {
 			),
 		})
 	}
-	if len(n.Hazards) > 0 {
+	if len(n.Hazards) > 0 && len(n.Acts) == 0 {
 		hv, first := n.speeds[1], -300.0
 		if n.Risk == "low" {
 			hv, first = hv*lowRiskSpeed, -640
@@ -115,6 +121,9 @@ func compileRunner(c *compiler) genrePlay {
 	exp := c.baseExperience("runner", "lane_tap", runRate)
 	c.collectGoal(exp, fmt.Sprintf("Grab %d %s", n.Goal, goodieNames(n.Goodies)))
 	exp.Pacing.TargetSessionSec = catchSession(n.Goal, v, runRate, pool)
+	if session > 0 {
+		exp.Pacing.TargetSessionSec = session
+	}
 	exp.HUD = gameir.ExpHUD{Left: "objective_progress", Right: "score"}
 	hint := fmt.Sprintf("Tap left or right to change lanes and grab %s", plural(n.Goodies[0].Name))
 	if n.Lives > 0 {
