@@ -4,8 +4,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { build, longestDry, measure, score, variety, WEIGHTS } from './play-measures.mjs';
-import { CAST, lab, pick, playOnce, random, steer } from './play-lab.mjs';
+import { build, longestDry, score, variety, WEIGHTS } from './play-measures.mjs';
+import { CAST, labAll, pick, random, steer } from './play-lab.mjs';
 
 const good = {
   errors: 0, wins: { good: 1, typical: 0.75, beginner: 0.3, greedy: 0, timid: 0.5, idle: 0 },
@@ -86,18 +86,21 @@ test('a careful finger leaves what trouble is in front of, a greedy one does not
 });
 
 const example = async (name) => JSON.parse(await readFile(new URL(`../../internal/recipe/testdata/${name}.ir.json`, import.meta.url), 'utf8'));
+// The player keeps timers for as long as its process lives, so games are
+// played in processes of their own, as the lab itself does.
+const play = async (names, cast) => labAll(await Promise.all(names.map(async (id) => ({ id, ir: await example(id) }))), { cast });
+
 test('a shipped game is played to the end, the same way every time', async () => {
-  const ir = await example('dash');
-  const [a, b] = [await playOnce(ir, 'good', 1), await playOnce(ir, 'good', 1)];
-  assert.equal(a.errors, 0);
-  assert.ok(a.won && a.gains.length > 0);
+  const [a, b] = await play(['dash', 'dash'], [['good', 1], ['typical', 1], ['idle', 1]]);
   assert.deepEqual(a, b);
-  assert.equal((await playOnce(ir, 'idle', 1)).won, false);
+  assert.equal(a.measures.errors, 0);
+  assert.deepEqual([a.measures.wins.good, a.measures.wins.idle], [1, 0]);
 });
 
 test('a report has every part and names the way to play', async () => {
-  const report = await lab(await example('bubbles'), CAST.filter(([, n]) => n === 1));
+  const [report, broken] = await labAll([{ id: 'bubbles', ir: await example('bubbles') }, { id: 'none', ir: {} }], { cast: CAST.filter(([, n]) => n === 1) });
   assert.equal(report.mechanic, 'pop');
   assert.ok(report.score > 0 && report.score <= 100);
-  assert.ok(measure.length === 2 && report.measures.runs === 6);
+  assert.equal(report.measures.runs, 6);
+  assert.ok(broken.error, 'a game that cannot be played says so');
 });
