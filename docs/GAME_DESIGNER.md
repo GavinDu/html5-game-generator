@@ -25,15 +25,16 @@ Off unless set. Nothing here changes a server without these settings.
 
 | Setting | Meaning |
 |---|---|
-| `DQ_LLM_PROVIDER` | `openai-compatible` (or `gateway`, the same) |
+| `DQ_LLM_PROVIDER` | `openai-compatible` (or `openai` or `gateway`, the same) |
 | `DQ_LLM_BASE_URL` | the API's address up to `/v1`, such as `http://127.0.0.1:8080/v1`. Anything but this computer needs `https` |
 | `DQ_LLM_MODEL` | the model to ask for, default `auto` |
-| `DQ_LLM_API_KEY` | the key, when the API wants one. Set it where the server runs, never in the repository |
+| `DQ_LLM_API_KEY` | the key, when the API wants one. Set it where the server runs, never in the repository. `OPENAI_API_KEY` is never read |
+| `DQ_LLM_RESPONSE_FORMAT` | `none` (default), `json_object` or `json_schema`. Ollama, LM Studio, llama.cpp, vLLM and OpenAI can hold an answer to a schema; a gateway in front of a chat product refuses the setting |
 | `DQ_LLM_DESIGNS` | designs a request, 0 to 4, default 3. 0 asks only for names and words, as [gap filling](GUIDED_FLOW.md#what-a-model-may-do) does |
 | `DQ_LLM_ROUNDS` | requests a game, 1 to 3, default 1. Each further one shows the best design and what playing it showed |
-| `DQ_LLM_TIMEOUT` | longest one answer may take, default `6m` |
+| `DQ_LLM_TIMEOUT` | longest one answer may take, default `6m`. `DQ_LLM_TIMEOUT_SECONDS` works too |
 | `DQ_LLM_MAX_PROMPT_BYTES` | default 32000 |
-| `DQ_LLM_PICTURES` | `on` when the model reads pictures; off, a thing known only from its picture keeps the rules' name |
+| `DQ_LLM_PICTURES` | `on` (or `DQ_LLM_IMAGES=true`) when the model reads pictures; off, a thing known only from its picture keeps the rules' name |
 | `DQ_PLAY_LAB` | `on` or `off`. On with a designer. `on` without one has the rules' own drawn levels played, with no model |
 | `DQ_LEVELS` | levels the rules draw for each game, 0 to 8, default 6 |
 | `DQ_DESIGN_TIMEOUT` | longest a game's designing may take, playing included, default `8m` |
@@ -53,6 +54,7 @@ OLLAMA_CONTEXT_LENGTH=16384 ollama serve
 export DQ_LLM_PROVIDER=openai-compatible
 export DQ_LLM_BASE_URL=http://127.0.0.1:11434/v1   # LM Studio: http://127.0.0.1:1234/v1
 export DQ_LLM_MODEL=<the model's name there>
+export DQ_LLM_RESPONSE_FORMAT=json_schema          # these servers enforce it; leave out for a gateway
 export DQ_LLM_TIMEOUT=10m                          # a small computer is slow
 
 go run ./cmd/design-lab -from model -only cat-fish -drawn 0 -out /tmp/first   # one game: does it answer, can it be used
@@ -60,8 +62,9 @@ go run ./cmd/design-lab -from model -drawn 6 -out /tmp/dev                    # 
 go run ./cmd/server                                                           # the server, with the model as its designer
 ```
 
-A gateway is the same with its own address and `DQ_LLM_MODEL=auto`. One in
-front of a chat product is bound by that product's terms and its daily cap.
+A gateway is the same with its own address. `DQ_LLM_MODEL=auto` lets it pick;
+`provider/model` keeps it on one provider. One in front of a chat product is
+bound by that product's terms and its daily cap.
 
 ## What the adapter expects of an API
 
@@ -69,8 +72,8 @@ front of a chat product is bound by that product's terms and its daily cap.
 it works with a gateway in front of a chat product as well as with a model
 server.
 
-- It sends `model` and `messages`, never a temperature, a response format or
-  another setting that some refuse.
+- It sends `model` and `messages`, never a temperature or another setting that
+  some refuse, and a response format only when `DQ_LLM_RESPONSE_FORMAT` says so.
 - JSON is asked for in words and read out of whatever comes back: a code
   fence, a sentence or thinking before it, a reference line after it, a
   comma too many. Of an answer cut off, the designs that are whole are used.

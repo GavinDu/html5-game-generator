@@ -20,6 +20,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -29,7 +30,7 @@ import (
 )
 
 // ProviderNames are the DQ_LLM_PROVIDER values that mean this package.
-var ProviderNames = []string{"openai-compatible", "gateway"}
+var ProviderNames = []string{"openai-compatible", "openai", "gateway"}
 
 const (
 	// DefaultModel lets a gateway pick; most hosted APIs need a real name.
@@ -57,7 +58,15 @@ type Config struct {
 	MaxPromptBytes int
 	// Pictures says the API reads image parts. Off, no picture is ever sent.
 	Pictures bool
+	// ResponseFormat is one of ResponseFormats: how the API itself holds an
+	// answer to JSON. Empty is none, which every API and gateway takes.
+	ResponseFormat string
 }
+
+// ResponseFormats are none (JSON is asked for in words only), json_object
+// and json_schema (servers such as Ollama, LM Studio, vLLM and OpenAI
+// enforce it; a gateway in front of a chat product refuses it).
+var ResponseFormats = []string{"none", "json_object", "json_schema"}
 
 // Client is one API. Calls are made one at a time: a gateway holds one slot
 // for each provider, and a second call would only fail as busy.
@@ -94,6 +103,12 @@ func New(cfg Config) (*Client, error) {
 	if cfg.MaxPromptBytes <= 0 {
 		cfg.MaxPromptBytes = DefaultMaxPromptBytes
 	}
+	if cfg.ResponseFormat = strings.ToLower(cfg.ResponseFormat); cfg.ResponseFormat == "" {
+		cfg.ResponseFormat = ResponseFormats[0]
+	}
+	if !slices.Contains(ResponseFormats, cfg.ResponseFormat) {
+		return nil, fmt.Errorf("DQ_LLM_RESPONSE_FORMAT %q must be one of %s", cfg.ResponseFormat, strings.Join(ResponseFormats, ", "))
+	}
 	return &Client{
 		cfg: cfg, one: make(chan struct{}, 1), sleep: sleep,
 		// A redirect could carry the creator's words, or the key, elsewhere.
@@ -102,12 +117,23 @@ func New(cfg Config) (*Client, error) {
 }
 
 // FromEnv reads DQ_LLM_BASE_URL, DQ_LLM_MODEL, DQ_LLM_API_KEY,
-// DQ_LLM_TIMEOUT (a duration such as 5m), DQ_LLM_MAX_PROMPT_BYTES and
-// DQ_LLM_PICTURES=on.
+// DQ_LLM_TIMEOUT (a duration such as 5m, or DQ_LLM_TIMEOUT_SECONDS),
+// DQ_LLM_MAX_PROMPT_BYTES, DQ_LLM_RESPONSE_FORMAT and DQ_LLM_PICTURES=on (or
+// DQ_LLM_IMAGES=true). OPENAI_API_KEY is never read, so one company's key
+// cannot reach another's server by accident.
 func FromEnv(getenv func(string) string) (*Client, error) {
 	env := func(k string) string { return strings.TrimSpace(getenv(k)) }
 	cfg := Config{BaseURL: env("DQ_LLM_BASE_URL"), Model: env("DQ_LLM_MODEL"), APIKey: env("DQ_LLM_API_KEY"),
-		Pictures: strings.EqualFold(env("DQ_LLM_PICTURES"), "on")}
+		ResponseFormat: env("DQ_LLM_RESPONSE_FORMAT")}
+	for _, k := range []string{"DQ_LLM_PICTURES", "DQ_LLM_IMAGES"} {
+		switch v := strings.ToLower(env(k)); v {
+		case "", "off", "false", "no", "0":
+		case "on", "true", "yes", "1":
+			cfg.Pictures = true
+		default:
+			return nil, fmt.Errorf("%s %q must be on or off", k, v)
+		}
+	}
 	if cfg.BaseURL == "" {
 		return nil, errors.New("DQ_LLM_BASE_URL is needed, for example http://127.0.0.1:8080/v1")
 	}
@@ -117,6 +143,13 @@ func FromEnv(getenv func(string) string) (*Client, error) {
 			return nil, fmt.Errorf("DQ_LLM_TIMEOUT %q is not a duration such as 5m", s)
 		}
 		cfg.Timeout = d
+	}
+	if s := env("DQ_LLM_TIMEOUT_SECONDS"); s != "" && cfg.Timeout == 0 {
+		n, err := strconv.Atoi(s)
+		if err != nil || n < 1 {
+			return nil, fmt.Errorf("DQ_LLM_TIMEOUT_SECONDS %q must be a number of seconds", s)
+		}
+		cfg.Timeout = time.Duration(n) * time.Second
 	}
 	if s := env("DQ_LLM_MAX_PROMPT_BYTES"); s != "" {
 		n, err := strconv.Atoi(s)
@@ -217,6 +250,12 @@ func KindOf(err error) Kind {
 // reference line a gateway puts under it. A busy provider is waited for and
 // tried once more; nothing else is ever sent twice.
 func (c *Client) Chat(ctx context.Context, messages []Message) (string, *model.LLMUsage, error) {
+	return c.ask(ctx, messages, nil)
+}
+
+// ask is Chat for an answer in the shape of a JSON schema, which goes along
+// when the API was set up to hold answers to one.
+func (c *Client) ask(ctx context.Context, messages []Message, schema map[string]any) (string, *model.LLMUsage, error) {
 	usage := &model.LLMUsage{Provider: ProviderNames[0], Model: c.cfg.Model}
 	size := 0
 	for _, m := range messages {
@@ -248,7 +287,15 @@ func (c *Client) Chat(ctx context.Context, messages []Message) (string, *model.L
 	if time.Now().Before(until) {
 		return "", usage, &Error{Kind: Blocked, Message: "the provider asked for a pause"}
 	}
-	body, err := json.Marshal(map[string]any{"model": c.cfg.Model, "messages": messages})
+	request := map[string]any{"model": c.cfg.Model, "messages": messages}
+	if schema != nil && c.cfg.ResponseFormat != ResponseFormats[0] {
+		format := map[string]any{"type": c.cfg.ResponseFormat}
+		if c.cfg.ResponseFormat == "json_schema" {
+			format["json_schema"] = map[string]any{"name": "answer", "strict": true, "schema": schema}
+		}
+		request["response_format"] = format
+	}
+	body, err := json.Marshal(request)
 	if err != nil {
 		return "", usage, err
 	}

@@ -17,6 +17,7 @@ func TestInstall(t *testing.T) {
 		{"another provider", "designer: off", "", map[string]string{"DQ_LLM_PROVIDER": "anthropic"}},
 		{"gateway without an address", "", "DQ_LLM_BASE_URL", map[string]string{"DQ_LLM_PROVIDER": "gateway"}},
 		{"gateway", "3 designs a request, up to 1 request(s)", "", map[string]string{"DQ_LLM_PROVIDER": "Gateway", "DQ_LLM_BASE_URL": "http://127.0.0.1:8080/v1"}},
+		{"the name openai", "3 designs a request", "", map[string]string{"DQ_LLM_PROVIDER": "openai", "DQ_LLM_BASE_URL": "http://127.0.0.1:17080/v1", "DQ_LLM_RESPONSE_FORMAT": "none"}},
 		{"words only", "names and words only", "", map[string]string{"DQ_LLM_PROVIDER": "openai-compatible", "DQ_LLM_BASE_URL": "https://models.example/v1", "DQ_LLM_DESIGNS": "0"}},
 		{"too many designs", "", "DQ_LLM_DESIGNS", map[string]string{"DQ_LLM_DESIGNS": "40"}},
 		{"a lab that cannot run", "", "DQ_PLAY_LAB is on", map[string]string{"DQ_PLAY_LAB": "on", "DQ_PLAY_LAB_NODE": "no-such-node"}},

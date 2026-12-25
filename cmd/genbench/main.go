@@ -226,7 +226,7 @@ func main() {
 	imagesDir := flag.String("images", "", "directory of .jpg/.png drawings")
 	synthetic := flag.Bool("synthetic", false, "compose test drawings from the shipped inventory sprites")
 	inventoryDir := flag.String("inventory", "inventory", "inventory dir (sprite source for -synthetic)")
-	provider := flag.String("provider", "heuristic", "heuristic | anthropic | openai-compatible | gateway")
+	provider := flag.String("provider", "heuristic", "heuristic | anthropic | openai-compatible (or openai, gateway)")
 	export := flag.String("export", "", "write passing games as inventory folders here")
 	reportPath := flag.String("report", "", "write the JSON report here")
 	ideas := flag.Bool("ideas", false, "also make games from typed ideas alone (no picture)")
@@ -276,7 +276,7 @@ func main() {
 			log.Fatal(err)
 		}
 		runner.ConfigureGapFiller("anthropic:"+c.Model(), c, 0)
-	case "openai-compatible", "gateway": // DQ_LLM_BASE_URL and the rest from the environment
+	case "openai-compatible", "openai", "gateway": // DQ_LLM_BASE_URL and the rest from the environment
 		os.Setenv("DQ_LLM_PROVIDER", *provider)
 		said, err := designer.Install(runner, os.Getenv)
 		if err != nil {

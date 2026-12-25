@@ -100,6 +100,39 @@ func TestFromEnv(t *testing.T) {
 	}
 }
 
+// The names other servers' guides use for the same settings work too.
+func TestOtherNamesForSettings(t *testing.T) {
+	env := map[string]string{"DQ_LLM_BASE_URL": "http://127.0.0.1:17080/v1", "DQ_LLM_MODEL": "one/model", "DQ_LLM_RESPONSE_FORMAT": "none",
+		"DQ_LLM_TIMEOUT_SECONDS": "240", "DQ_LLM_IMAGES": "true", "OPENAI_API_KEY": "not-for-this-server"}
+	get := func(k string) string { return env[k] }
+	c, err := FromEnv(get)
+	if err != nil || c.Timeout() != 4*time.Minute || !c.cfg.Pictures || c.cfg.APIKey != "" {
+		t.Fatalf("%+v %v", c, err)
+	}
+	env["DQ_LLM_TIMEOUT"] = "10m"
+	if c, err = FromEnv(get); err != nil || c.Timeout() != 10*time.Minute {
+		t.Errorf("DQ_LLM_TIMEOUT comes first: %v %v", c, err)
+	}
+	for k, bad := range map[string]string{"DQ_LLM_IMAGES": "maybe", "DQ_LLM_RESPONSE_FORMAT": "yaml", "DQ_LLM_TIMEOUT": "soon"} {
+		was := env[k]
+		env[k] = bad
+		if _, err := FromEnv(get); err == nil {
+			t.Errorf("%s=%s was accepted", k, bad)
+		}
+		env[k] = was
+	}
+}
+
+// A model that sees no picture still likes to say where things are in it. A
+// real one did, over a real gateway; such a box must not cut a picture.
+func TestInventedBoxesAreDropped(t *testing.T) {
+	c, _ := gateway(t, say(`{"things":[{"id":"el_1","name":"little bear","box":[0,0,1,1]},{"id":"el_3","name":"wasp","box":[0.1,0.1,0.5,0.5]}],"title":"Bear's Honey Picnic","scene":"garden","mood":"calm"}`))
+	fill, _, err := c.FillGaps(context.Background(), gapRequest())
+	if err != nil || len(fill.Boxes) != 0 || fill.Title != "Bear's Honey Picnic" {
+		t.Errorf("%+v %v", fill, err)
+	}
+}
+
 func TestWhatFailuresMean(t *testing.T) {
 	for name, c := range map[string]struct {
 		reply standin.Reply

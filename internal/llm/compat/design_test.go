@@ -2,7 +2,10 @@ package compat
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -130,5 +133,58 @@ func TestAnswersThatAreNotTidy(t *testing.T) {
 		if len(offers) != c.want {
 			t.Errorf("%s: %d designs, want %d", name, len(offers), c.want)
 		}
+	}
+}
+
+// A server that enforces a shape gets one; nobody else sees the setting,
+// because a gateway in front of a chat product refuses the whole request.
+func TestResponseFormat(t *testing.T) {
+	for format, want := range map[string]string{"": "", "none": "", "json_object": "json_object", "json_schema": "json_schema"} {
+		var body map[string]any
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			_ = json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]any{"content": `{"designs":[{` + twoActs + `}]}`}}}})
+		}))
+		c, err := New(Config{BaseURL: srv.URL + "/v1", ResponseFormat: format})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err := c.Design(context.Background(), designRequest()); err != nil {
+			t.Errorf("%q: %v", format, err)
+		}
+		srv.Close()
+		sent, _ := body["response_format"].(map[string]any)
+		if got, _ := sent["type"].(string); got != want {
+			t.Errorf("%q: sent %q", format, got)
+		}
+		if want == "json_schema" {
+			strict(t, "schema", sent["json_schema"].(map[string]any)["schema"].(map[string]any))
+			raw, _ := json.Marshal(sent)
+			for _, field := range []string{"acts", "story", "bonus", "scene"} {
+				if !strings.Contains(string(raw), `"`+field+`"`) {
+					t.Errorf("the schema has no %s", field)
+				}
+			}
+		}
+	}
+	if _, err := New(Config{BaseURL: "http://127.0.0.1/v1", ResponseFormat: "xml"}); err == nil {
+		t.Error("an unknown format was accepted")
+	}
+}
+
+// strict checks what a strict server asks of every object in a schema.
+func strict(t *testing.T, at string, s map[string]any) {
+	t.Helper()
+	if s["type"] == "object" {
+		fields, required := s["properties"].(map[string]any), s["required"].([]any)
+		if s["additionalProperties"] != false || len(required) != len(fields) {
+			t.Errorf("%s is not strict", at)
+		}
+		for name, f := range fields {
+			strict(t, at+"."+name, f.(map[string]any))
+		}
+	}
+	if items, ok := s["items"].(map[string]any); ok {
+		strict(t, at+"[]", items)
 	}
 }

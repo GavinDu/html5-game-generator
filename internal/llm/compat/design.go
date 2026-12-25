@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"doodlequest/internal/creative"
@@ -136,7 +137,7 @@ func given(g creative.GapRequest) map[string]any {
 func (c *Client) FillGaps(ctx context.Context, req creative.GapRequest) (*creative.GapFill, *model.LLMUsage, error) {
 	seen := c.blind(req)
 	system := fmt.Sprintf(wordsPrompt, strings.Join(media.Scenes, ", "), strings.Join(creative.MusicMoods, ", "))
-	answer, usage, err := c.Chat(ctx, c.prompt(system, given(seen), seen.Pictures))
+	answer, usage, err := c.ask(ctx, c.prompt(system, given(seen), seen.Pictures), wordsSchema())
 	if err != nil {
 		return nil, usage, err
 	}
@@ -231,7 +232,7 @@ func (c *Client) Design(ctx context.Context, req creative.DesignRequest) ([]crea
 	total := &model.LLMUsage{Provider: ProviderNames[0], Model: c.cfg.Model}
 	var problems []string
 	for try := 0; try < 2; try++ {
-		answer, usage, err := c.Chat(ctx, messages)
+		answer, usage, err := c.ask(ctx, messages, designSchema(req))
 		total.Model = usage.Model
 		total.TokensIn += usage.TokensIn
 		total.TokensOut += usage.TokensOut
@@ -313,4 +314,63 @@ func whole(answer string) (designs []json.RawMessage) {
 		designs = append(designs, one)
 	}
 	return designs
+}
+
+// The shapes, for an API that holds answers to one. They say no more than
+// the prompts do: what a design may hold is checked here all the same.
+type shape = map[string]any
+
+var (
+	str       = shape{"type": "string"}
+	strs      = listOf(str)
+	things    = listOf(object(shape{"id": str, "name": str}))
+	actsShape = listOf(object(shape{"speed": shape{"type": "string", "enum": recipe.ActSpeeds}, "rows": strs}))
+)
+
+func listOf(one shape) shape { return shape{"type": "array", "items": one} }
+
+func oneOf(from []string) shape { return shape{"type": "string", "enum": from} }
+
+// object needs everything it names: the strictest APIs take no other.
+func object(fields shape) shape {
+	names := make([]string, 0, len(fields))
+	for name := range fields {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+	return shape{"type": "object", "additionalProperties": false, "required": names, "properties": fields}
+}
+
+func wordsSchema() shape {
+	return object(shape{"things": things, "title": str, "pitch": str, "opening": str, "almost": str, "win_text": str, "lose_text": str,
+		"scene": oneOf(append([]string{""}, media.Scenes...)), "mood": oneOf(append([]string{""}, creative.MusicMoods...))})
+}
+
+// designSchema asks for what designSystem does.
+func designSchema(req creative.DesignRequest) shape {
+	fields := shape{"twist": str, "title": str, "pitch": str, "win_text": str, "lose_text": str}
+	if len(req.Gaps.Things) > 0 {
+		fields["things"] = things
+	}
+	if req.Columns > 0 {
+		fields["acts"] = actsShape
+	}
+	if len(req.Places) > 0 {
+		fields["trail"] = listOf(oneOf(req.Places))
+	}
+	if len(req.Gaps.Beats) == 0 {
+		fields["story"] = strs
+	}
+	for name, from := range map[string][]string{"level": req.Levels, "bonus": req.Bonuses, "progress": req.Progress, "style": req.Styles} {
+		if len(from) > 0 {
+			fields[name] = oneOf(from)
+		}
+	}
+	if req.Gaps.SceneOpen {
+		fields["scene"] = oneOf(media.Scenes)
+	}
+	if req.Gaps.MoodOpen {
+		fields["mood"] = oneOf(creative.MusicMoods)
+	}
+	return object(shape{"designs": listOf(object(fields))})
 }
