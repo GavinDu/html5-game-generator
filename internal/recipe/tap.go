@@ -51,8 +51,21 @@ func compileTap(c *compiler) genrePlay {
 	for k, g := range n.Goodies {
 		goodieArt[k] = c.sprite(g, fmt.Sprintf("goodie%d-art", k+1), "goodie")
 	}
-	v := n.speeds[0]
-	for i := 0; i < tapGoodiePool; i++ {
+	v, session := n.speeds[0], 0
+	if len(n.Acts) > 0 {
+		tapped := func(id string) gameir.Condition {
+			return gameir.Condition{Event: "input", Source: id, Target: id, InputAction: tapAction}
+		}
+		xs := make([]float64, ActColumns("tap"))
+		for i := range xs {
+			xs[i] = laneX(i, len(xs), tapTargetSize)
+		}
+		goodieArt, session = c.acts(belt{
+			xs: xs, v: v, goodieSize: tapTargetSize * 0.94, hazardSize: tapTargetSize,
+			goodieComponents: []string{"collider", "physics_body"}, got: tapped, hurt: tapped,
+		})
+	}
+	for i := 0; i < tapGoodiePool && len(n.Acts) == 0; i++ {
 		k := i % len(n.Goodies)
 		id := fmt.Sprintf("goodie-%d", i+1)
 		x := laneX(i, tapGoodiePool, tapTargetSize)
@@ -73,7 +86,7 @@ func compileTap(c *compiler) genrePlay {
 		})
 	}
 
-	if len(n.Hazards) > 0 {
+	if len(n.Hazards) > 0 && len(n.Acts) == 0 {
 		hv := n.speeds[1]
 		hazardArt := make([]string, len(n.Hazards))
 		for k, h := range n.Hazards {
@@ -107,6 +120,9 @@ func compileTap(c *compiler) genrePlay {
 	exp := c.baseExperience("tapper", "tap_target", tapRate)
 	c.collectGoal(exp, fmt.Sprintf("Tap %d %s", n.Goal, goodieNames(n.Goodies)))
 	exp.Pacing.TargetSessionSec = catchSession(n.Goal, v, tapRate, tapGoodiePool)
+	if session > 0 {
+		exp.Pacing.TargetSessionSec = session
+	}
 	if n.mechanic == "whack" {
 		exp.HUD = gameir.ExpHUD{Left: "objective_progress", Right: "health"}
 	} else {

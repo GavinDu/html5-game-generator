@@ -79,6 +79,10 @@ word the creator wrote.
 - **Never required.** An error, a refusal, an empty reply or one that fails
   the design checks leaves the rules' own game.
 
+That is the default. With an OpenAI-compatible model set, a
+[designer](GAME_DESIGNER.md) may do more inside the same rules: draw the
+level, tell the story and choose any answer the creator skipped.
+
 ## Model calls per game
 
 Counted through the API with stand-in models, on the version before the

@@ -64,6 +64,10 @@ type Runner struct {
 	// the rules' own names and words.
 	gapFiller  creative.GapFiller
 	gapTimeout time.Duration
+	// designer, when there is one, takes the gap filler's place: it offers
+	// several whole designs and the best is kept (designs.go).
+	designer creative.Designer
+	designs  DesignOptions
 	// restyleEditor is the image model ART restyles with before the
 	// procedural restylers; nil draws styles procedurally only.
 	restyleEditor  restyle.ImageEditor
@@ -309,6 +313,24 @@ func applyRemixDesignDoc(doc *model.DesignDoc, parent *model.Game) {
 	}
 }
 
+// specRequest is what a job's options ask of SPEC.
+func specRequest(elements []model.Element, intent string, keywords []string, opts StartOptions) creative.SpecRequest {
+	req := creative.SpecRequest{Elements: elements, Intent: intent, Keywords: keywords, Genre: opts.Genre, Style: opts.Style,
+		Play: opts.Template.Play, Title: opts.Template.Title, Feel: templates.Feel(opts.Template), Scene: opts.Template.Pack,
+		Journey: templates.Journey(opts.Template)}
+	if req.Play != "" {
+		req.Spare = templates.Spare(opts.Template)
+	}
+	return req
+}
+
+func (r *Runner) specifierFor(opts StartOptions) creative.Specifier {
+	if opts.ReadyMade {
+		return templates.Specifier{Pick: opts.Template}
+	}
+	return r.specifier
+}
+
 func (r *Runner) runSpec(jobID string, elements []model.Element, intent string, keywords []string, opts StartOptions) {
 	job, ok := r.store.GetJob(jobID)
 	if !ok {
@@ -336,16 +358,8 @@ func (r *Runner) runSpec(jobID string, elements []model.Element, intent string, 
 			applyRemixDesignDoc(job.DesignDoc, parent)
 			return nil
 		}
-		req := creative.SpecRequest{Elements: elements, Intent: intent, Keywords: keywords, Genre: opts.Genre, Style: opts.Style,
-			Play: opts.Template.Play, Title: opts.Template.Title, Feel: templates.Feel(opts.Template), Scene: opts.Template.Pack,
-			Journey: templates.Journey(opts.Template)}
-		if req.Play != "" {
-			req.Spare = templates.Spare(opts.Template)
-		}
-		specifier := r.specifier
-		if opts.ReadyMade {
-			specifier = templates.Specifier{Pick: opts.Template}
-		}
+		req := specRequest(elements, intent, keywords, opts)
+		specifier := r.specifierFor(opts)
 		if opts.Content != nil {
 			els, gist, err := r.analyzeContent(job.GameID, opts.Content, intent, record)
 			if err != nil {

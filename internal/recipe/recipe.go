@@ -95,6 +95,9 @@ type Recipe struct {
 	// stand in for the painted scene, the first where play starts and the
 	// others as the goal fills, or place by place on an adventure.
 	Photos []string `json:"photos,omitempty"`
+	// Acts are the level design, row by row (acts.go). Empty sends the
+	// genre's own few things down over and over.
+	Acts []Act `json:"acts,omitempty"`
 }
 
 // Actor is one character or object. Sprite names an image the art stage
@@ -247,6 +250,7 @@ func (r *Recipe) Check() []string {
 	}
 	if genreOK {
 		r.checkTrail(genre, add, checkActor)
+		r.checkActs(genre, add)
 	}
 	if len(r.Photos) > MaxPhotos {
 		add("at most %d photos", MaxPhotos)
@@ -450,7 +454,11 @@ func normalize(in *Recipe) normalized {
 		if n.Goal == 0 {
 			n.Goal = 10
 		}
-		n.Goal = clampInt(n.Goal, MinCatchGoal, MaxCatchGoal)
+		most := MaxCatchGoal
+		if len(n.Acts) > 0 {
+			most = MaxActGoal
+		}
+		n.Goal = clampInt(n.Goal, MinCatchGoal, most)
 		if n.Goal < len(n.Story) {
 			n.Goal = len(n.Story)
 		}
@@ -704,6 +712,10 @@ func catchSession(goal int, v, rate float64, pool int) int {
 // baseExperience is the part of the experience block every genre shares:
 // the shell's start card, milestones, result text, leaderboard and ramp.
 func (c *compiler) baseExperience(archetype, scheme string, catchRate float64) *gameir.Experience {
+	ramp := []gameir.ExpRampStep{{At: 0, SpeedMul: 1}, {At: 0.6, SpeedMul: 1.15}, {At: 0.85, SpeedMul: 1.3}}
+	if len(c.n.Acts) > 0 {
+		ramp, catchRate = c.n.actRamp(), actRate
+	}
 	return &gameir.Experience{
 		Archetype:   archetype,
 		Controls:    gameir.ExpControls{Scheme: scheme},
@@ -714,7 +726,7 @@ func (c *compiler) baseExperience(archetype, scheme string, catchRate float64) *
 		Feedback:    gameir.ExpFeedback{Juice: "standard"},
 		Pacing: gameir.ExpPacing{
 			FirstRewardWithinSec: 5, ExpectedCatchRate: catchRate,
-			Ramp: []gameir.ExpRampStep{{At: 0, SpeedMul: 1}, {At: 0.6, SpeedMul: 1.15}, {At: 0.85, SpeedMul: 1.3}},
+			Ramp: ramp,
 		},
 	}
 }
@@ -1129,5 +1141,6 @@ func (r *Recipe) Clone() *Recipe {
 	out.Hazards = append([]Actor(nil), r.Hazards...)
 	out.Trail = cloneTrail(r.Trail)
 	out.Photos = append([]string(nil), r.Photos...)
+	out.Acts = cloneActs(r.Acts)
 	return &out
 }

@@ -1,0 +1,31 @@
+{
+  "about": "Games to design and play. dev is for tuning prompts, measures and level drawing. held is never looked at while tuning: run it once, at the end, for the number that counts.",
+  "dev": [
+    {"name": "cat-fish-crabs", "idea": "A cat who catches fish and dodges crabs"},
+    {"name": "space-dodge", "pick": {"pack": "space", "play": "dodge"}},
+    {"name": "ocean-catch-long", "pick": {"pack": "ocean", "play": "catch", "length": "long"}},
+    {"name": "garden-survive", "pick": {"pack": "garden", "play": "survive"}},
+    {"name": "snack-pop", "pick": {"pack": "snack", "play": "pop"}},
+    {"name": "spooky-whack-tricky", "pick": {"pack": "spooky", "play": "whack", "level": "tricky"}},
+    {"name": "snow-run", "pick": {"pack": "snow", "play": "run"}},
+    {"name": "robot-meteors", "idea": "A brave robot dodges meteors"},
+    {"name": "ocean-quest", "pick": {"pack": "ocean", "play": "quest"}},
+    {"name": "garden-grow-dino", "pick": {"pack": "garden", "play": "grow", "hero": "more/dino"}},
+    {"name": "snack-sort", "pick": {"pack": "snack", "play": "sort"}},
+    {"name": "birthday-balloons", "idea": "popping balloons at a birthday party"}
+  ],
+  "held": [
+    {"name": "squirrel-acorns", "idea": "a squirrel collects acorns and runs from the rain"},
+    {"name": "snack-dodge-easy", "pick": {"pack": "snack", "play": "dodge", "hero": "more/robot", "level": "easy"}},
+    {"name": "spooky-catch-quick", "pick": {"pack": "spooky", "play": "catch", "length": "quick"}},
+    {"name": "snow-survive", "pick": {"pack": "snow", "play": "survive"}},
+    {"name": "ocean-pop-long", "pick": {"pack": "ocean", "play": "pop", "length": "long"}},
+    {"name": "garden-whack", "pick": {"pack": "garden", "play": "whack"}},
+    {"name": "spooky-run-tricky", "pick": {"pack": "spooky", "play": "run", "level": "tricky"}},
+    {"name": "moon-cheese", "idea": "an astronaut catches moon cheese but never the aliens"},
+    {"name": "snow-wander", "pick": {"pack": "snow", "play": "wander"}},
+    {"name": "space-grow", "pick": {"pack": "space", "play": "grow"}},
+    {"name": "ocean-sort-easy", "pick": {"pack": "ocean", "play": "sort", "level": "easy"}},
+    {"name": "bedtime-fireflies", "idea": "my little sister taps fireflies at bedtime"}
+  ]
+}

@@ -255,6 +255,12 @@ func expBalanceCheck(doc *gameir.Document) Check {
 		if len(pickups) == 0 {
 			return mk(id, StatusSkip, "", "", "no concurrent pickups in the entry scene — recycle economics unknown", "game-ir.json", "")
 		}
+		if acts, err := beltActs(doc, pickups); err != nil {
+			return mk(id, StatusFail, "every act fills the goal at a known rate", err.Error(),
+				"a game in acts cannot be balanced when one of them never fills the goal", "game-ir.json", "put something to get in every act")
+		} else if len(acts) > 0 {
+			return beltBalance(id, doc, acts, catchRate, float64(session))
+		}
 		h := 844.0
 		if len(sc.WorldSize) == 2 && sc.WorldSize[1] > 0 {
 			h = sc.WorldSize[1]
@@ -305,6 +311,77 @@ func expBalanceCheck(doc *gameir.Document) Check {
 	}
 	return mk(id, StatusFail, "expected win within 0.7-1.3x of session target", fmt.Sprintf("ratio %.2f", ratio), ev, "game-ir.json",
 		"tune the objective target, the fall speeds / spawn intervals, or declare the session target the economics actually produce")
+}
+
+// beltAct is what one act of a game in acts (recipe.Act) offers: how much
+// progress lies on its belt, and how long the belt takes to come round.
+type beltAct struct {
+	progress float64
+	seconds  float64
+}
+
+// beltActs reads the acts of a game whose pickups come round on belts: each
+// carries its act, the belt's length and its speed. Nil means the game has
+// none. What a pickup is worth is counted from the rule that takes it, never
+// from what the pickup says about itself.
+func beltActs(doc *gameir.Document, pickups []gameir.Entity) ([]beltAct, error) {
+	number := func(v any) float64 {
+		switch x := v.(type) {
+		case int:
+			return float64(x)
+		case float64:
+			return x
+		}
+		return 0
+	}
+	worth := map[string]float64{}
+	for _, r := range doc.Rules {
+		sum := 0.0
+		for _, a := range r.Actions {
+			if a.Type == "add_variable" && a.Variable == doc.Experience.Objective.ProgressVariable {
+				sum += max(number(a.Value), 0)
+			}
+		}
+		if r.When.Event == "collected" || r.When.Event == "input" {
+			worth[r.When.Target] = max(worth[r.When.Target], sum)
+		}
+	}
+	var acts []beltAct
+	for _, p := range pickups {
+		k, loop, speed := int(number(p.Properties["act"])), number(p.Properties["loop"]), number(p.Properties["speed"])
+		if k < 1 || k > 16 || loop <= 0 || speed <= 0 {
+			continue
+		}
+		for len(acts) < k {
+			acts = append(acts, beltAct{})
+		}
+		acts[k-1].progress += worth[p.ID]
+		acts[k-1].seconds = loop / speed
+	}
+	for k, a := range acts {
+		if a.progress <= 0 {
+			return nil, fmt.Errorf("act %d has nothing that fills the goal", k+1)
+		}
+	}
+	return acts, nil
+}
+
+func beltBalance(id string, doc *gameir.Document, acts []beltAct, catchRate, session float64) Check {
+	// Each act fills the goal by the share it holds of all there is to get,
+	// so together they take as long as that much of them takes to come down.
+	all, once := 0.0, 0.0
+	for _, a := range acts {
+		all += a.progress
+		once += a.seconds
+	}
+	expected := once * float64(doc.Experience.Objective.Target) / (all * catchRate)
+	ratio := expected / session
+	ev := fmt.Sprintf("acts: %d belts, catch rate %.2f -> expected win %.1fs vs session target %.0fs (ratio %.2f, band 0.70-1.30)", len(acts), catchRate, expected, session, ratio)
+	if ratio >= 0.7 && ratio <= 1.3 {
+		return mk(id, StatusPass, "expected win within 0.7-1.3x of session target", fmt.Sprintf("ratio %.2f", ratio), ev, "game-ir.json", "")
+	}
+	return mk(id, StatusFail, "expected win within 0.7-1.3x of session target", fmt.Sprintf("ratio %.2f", ratio), ev, "game-ir.json",
+		"tune the objective target, what the acts hold or their speeds, or declare the session target the economics actually produce")
 }
 
 func expFailureCheck(doc *gameir.Document) Check {

@@ -32,13 +32,21 @@ func compileFalling(c *compiler) genrePlay {
 		Tweens: breathe(),
 	})
 
+	session := 0
 	goodieArt := make([]string, len(n.Goodies))
+	if len(n.Acts) > 0 {
+		goodieArt, session = c.acts(belt{
+			xs: []float64{45, 120, 195, 270, 345}, v: n.speeds[0],
+			goodieSize: goodieSize, hazardSize: hazardSize, goodieComponents: []string{"collider", "collectible", "physics_body"},
+			got: touched("collected"), hurt: touched("collision"),
+		})
+	}
 	for k, g := range n.Goodies {
 		goodieArt[k] = c.sprite(g, fmt.Sprintf("goodie%d-art", k+1), "goodie")
 	}
 	// A fixed pool staggered up the screen: the first goodie reaches the
 	// hero within a few seconds and density never grows.
-	if len(n.Goodies) > 0 {
+	if len(n.Goodies) > 0 && len(n.Acts) == 0 {
 		v := n.speeds[0]
 		for i := 0; i < goodiePool; i++ {
 			k := i % len(n.Goodies)
@@ -63,7 +71,7 @@ func compileFalling(c *compiler) genrePlay {
 		}
 	}
 
-	if len(n.Hazards) > 0 {
+	if len(n.Hazards) > 0 && len(n.Acts) == 0 {
 		v := n.speeds[1]
 		hazardArt := make([]string, len(n.Hazards))
 		for k, h := range n.Hazards {
@@ -126,6 +134,9 @@ func compileFalling(c *compiler) genrePlay {
 	default:
 		c.collectGoal(exp, fmt.Sprintf("Catch %d %s", n.Goal, goodieNames(n.Goodies)))
 		exp.Pacing.TargetSessionSec = catchSession(n.Goal, n.speeds[0], catchRate, goodiePool)
+		if session > 0 {
+			exp.Pacing.TargetSessionSec = session
+		}
 		if n.mechanic == "catch" {
 			exp.Archetype = "catcher"
 			exp.HUD = gameir.ExpHUD{Left: "objective_progress", Right: "score"}
@@ -146,4 +157,11 @@ func compileFalling(c *compiler) genrePlay {
 	c.hint(exp, hint)
 	c.exp = exp
 	return genrePlay{hero: hero, goodieArt: goodieArt, bindings: []bindingSpec{{"move", "drag"}, {"move", "tap"}}}
+}
+
+// touched is the event of the hero reaching a thing.
+func touched(event string) func(id string) gameir.Condition {
+	return func(id string) gameir.Condition {
+		return gameir.Condition{Event: event, Source: "hero", Target: id}
+	}
 }

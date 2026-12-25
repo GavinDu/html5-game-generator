@@ -2,6 +2,38 @@
   "additionalProperties": false,
   "description": "A short mobile game. The genre decides how it is played, the style how it looks, and the goodies and hazards what happens.",
   "properties": {
+    "acts": {
+      "description": "falling, tap and runner only: the level design, 2 to 4 acts that get faster. A row is 5 wide in falling, 4 in tap and 3 in runner; leave out for the genre's own",
+      "items": {
+        "additionalProperties": false,
+        "description": "one stretch of the game",
+        "properties": {
+          "rows": {
+            "description": "5 to 10 rows in the order they come down",
+            "items": {
+              "description": "one row, drawn left to right: o something to get, O a big one that counts three times, x trouble, . nothing",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "speed": {
+            "enum": [
+              "gentle",
+              "steady",
+              "quick",
+              "rush"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "speed",
+          "rows"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
     "bonus": {
       "description": "a surprise that drops in now and then. golden: a star worth 5 points. heart: gives a life back (only with hazards). Empty for none",
       "enum": [

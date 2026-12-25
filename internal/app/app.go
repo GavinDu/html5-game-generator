@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"doodlequest/internal/api"
+	"doodlequest/internal/designer"
 	"doodlequest/internal/inventory"
 	"doodlequest/internal/llm"
 	"doodlequest/internal/pipeline"
@@ -64,7 +65,9 @@ func Run() {
 	// DQ_LLM_PROVIDER=anthropic (model: DQ_LLM_MODEL, default
 	// claude-opus-5-5) adds one optional call per game that names and words
 	// what the creator left open; unset or "heuristic" leaves it out.
-	if p := strings.ToLower(strings.TrimSpace(os.Getenv("DQ_LLM_PROVIDER"))); p != "" && p != "heuristic" {
+	// DQ_LLM_PROVIDER=openai-compatible (or gateway) has any model behind
+	// DQ_LLM_BASE_URL design games instead (docs/GAME_DESIGNER.md).
+	if p := strings.ToLower(strings.TrimSpace(os.Getenv("DQ_LLM_PROVIDER"))); p != "" && p != "heuristic" && !designer.Handles(p) {
 		provider, err := llm.FromEnv()
 		if err != nil {
 			log.Fatalf("creative provider: %v", err)
@@ -73,6 +76,11 @@ func Run() {
 			runner.ConfigureGapFiller("anthropic:"+provider.Model(), provider, 0)
 		}
 	}
+	said, err := designer.Install(runner, os.Getenv)
+	if err != nil {
+		log.Fatalf("designer: %v", err)
+	}
+	log.Print(said)
 	log.Printf("creative provider: %s", runner.Provider())
 	// Sprite restyling: DQ_RESTYLE_PROVIDER=openai adds an image model
 	// in front of the procedural styles; unset draws them procedurally.

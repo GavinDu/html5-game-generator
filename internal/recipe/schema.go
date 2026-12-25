@@ -87,6 +87,17 @@ func Schema(sprites []string) map[string]any {
 				"description": "adventure only: the 2 to 6 places the journey goes through, in order; leave out for the default journey"},
 			"photos": map[string]any{"type": "array", "items": str("image ID of the creator's own picture of a place"),
 				"description": "0 to 4 pictures that stand in for the painted scene; leave out unless the creator chose them"},
+			"acts": map[string]any{"type": "array",
+				"items": map[string]any{
+					"type": "object", "additionalProperties": false, "description": "one stretch of the game",
+					"properties": map[string]any{
+						"speed": map[string]any{"type": "string", "enum": ActSpeeds},
+						"rows": map[string]any{"type": "array", "items": str("one row, drawn left to right: o something to get, O a big one that counts three times, x trouble, . nothing"),
+							"description": "5 to 10 rows in the order they come down"},
+					},
+					"required": []string{"speed", "rows"},
+				},
+				"description": "falling, tap and runner only: the level design, 2 to 4 acts that get faster. A row is 5 wide in falling, 4 in tap and 3 in runner; leave out for the genre's own"},
 			"story": map[string]any{"type": "array", "items": str("one short line of the plot, at most 120 characters"),
 				"description": "0 to 6 lines of plot shown one at a time while the game plays: the first at the start, the rest as the goal fills; winText ends the story. Keep every creator story beat word for word and in order"},
 		},
