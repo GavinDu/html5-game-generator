@@ -938,6 +938,12 @@ func openingLine(r *recipe.Recipe, hero string) string {
 		line = fmt.Sprintf("Help %s tap the %s, but never the %s!", hero, goods, bads)
 	case "pop":
 		line = fmt.Sprintf("Help %s tap the %s!", hero, goods)
+	case "run":
+		line = fmt.Sprintf("Run, %s! Grab the %s on the way!", hero, goods)
+	case "grow":
+		line = fmt.Sprintf("Eat the %s and grow, %s!", goods, hero)
+	case "sort":
+		line = fmt.Sprintf("What a mess! Help %s put everything in its basket!", hero)
 	case "quest", "wander":
 		line = fmt.Sprintf("Help %s find %s and everyone who needs them!", hero, goods)
 	default:
@@ -970,6 +976,12 @@ func heuristicTitle(r *recipe.Recipe, name string) string {
 			return "Tap Party"
 		case "quest", "wander":
 			return "The Big Adventure"
+		case "run":
+			return "The Big Dash"
+		case "grow":
+			return "Eat and Grow"
+		case "sort":
+			return "Everything in Its Basket"
 		}
 		return "The Big Catch"
 	}
@@ -980,6 +992,12 @@ func heuristicTitle(r *recipe.Recipe, name string) string {
 		title = fmt.Sprintf("%s Taps the %s", name, goods)
 	case m == "pop":
 		title = name + "'s Tap Party"
+	case m == "run":
+		title = name + "'s Big Dash"
+	case m == "grow":
+		title = "The Biggest " + name
+	case m == "sort":
+		title = fmt.Sprintf("%s Sorts the %s", name, goods)
 	case len(r.Hazards) > 0 && r.Progress == "path":
 		title = name + " Gets Away"
 	case r.Genre == recipe.GenreAdventure:
@@ -1014,6 +1032,12 @@ func pitchLine(r *recipe.Recipe, name string) string {
 	switch {
 	case r.Genre == recipe.GenreAdventure:
 		return fmt.Sprintf("%s explores, finds %s and helps friends on the way.", name, recipe.Plural(collectible))
+	case r.Genre == recipe.GenreRunner:
+		return fmt.Sprintf("%s runs down three lanes, grabbing %s.", name, recipe.Plural(collectible))
+	case r.Genre == recipe.GenreGrow:
+		return fmt.Sprintf("%s eats %s and grows until nothing is too big.", name, recipe.Plural(collectible))
+	case r.Genre == recipe.GenreSort:
+		return fmt.Sprintf("%s and everything else, each in the right basket.", upperFirst(recipe.Plural(collectible)))
 	case len(r.Hazards) > 0 && len(r.Goodies) == 0:
 		return fmt.Sprintf("%s dodges the %s until they pass.", name, r.Hazards[0].Name)
 	case len(r.Hazards) > 0 && tap:

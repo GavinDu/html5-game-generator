@@ -25,7 +25,7 @@ import (
 
 // Plays are the ways to play offered to a creator, in order; the first is
 // the default. Each is a recipe mechanic.
-var Plays = []string{"dodge", "catch", "survive", "pop", "whack", "quest", "wander"}
+var Plays = []string{"dodge", "catch", "survive", "pop", "whack", "quest", "wander", "run", "grow", "sort"}
 
 // MaxTitleRunes bounds a creator's own name for their game.
 const MaxTitleRunes = 60
@@ -77,6 +77,7 @@ var packs = []Pack{
 			"dodge": "Rocket Through the Rocks", "catch": "Star Catcher Rocket", "survive": "Asteroid Rush",
 			"pop": "Tap the Night Sky", "whack": "Stars, Not Asteroids",
 			"quest": "Rocket's Long Way Home", "wander": "Planet Picnic",
+			"run": "Meteor Lane Dash", "grow": "The Rocket That Ate the Stars", "sort": "Tidy Up the Galaxy",
 		},
 		Words: Words{
 			Open: "Three, two, one, lift-off! {hero} needs those {goodies}.", Dodge: "Hold on tight, {hero}! {hazards} ahead!",
@@ -91,6 +92,7 @@ var packs = []Pack{
 			"dodge": "Turtle's Treasure Swim", "catch": "The Shell Collector", "survive": "Jellyfish Current",
 			"pop": "Tide Pool Taps", "whack": "Mind the Jellyfish",
 			"quest": "The Shell Castle", "wander": "A Swim to Remember",
+			"run": "Down the Big Current", "grow": "Small Turtle, Big Sea", "sort": "Beach Day Tidy-Up",
 		},
 		Words: Words{
 			Open: "Splash! {hero} is off to find {goodies}.", Dodge: "Swim, {hero}! Here come the {hazards}!",
@@ -105,6 +107,7 @@ var packs = []Pack{
 			"dodge": "Harvest Before the Rain", "catch": "Bunny's Big Harvest", "survive": "Stay Dry, Bunny",
 			"pop": "Garden Pick and Tap", "whack": "Pick the Ripe Ones",
 			"quest": "Over the Hill and Far", "wander": "The Lost Basket",
+			"run": "Bunny's Morning Run", "grow": "The Biggest Bunny", "sort": "Market Day Baskets",
 		},
 		Words: Words{
 			Open: "Good morning! {hero} is filling a basket with {goodies}.", Dodge: "Quick, {hero}! {hazards} are on the way!",
@@ -119,6 +122,7 @@ var packs = []Pack{
 			"dodge": "Sweets, Hold the Spice", "catch": "Hamster Snack Time", "survive": "Hot Pepper Storm",
 			"pop": "Cookie Tap Party", "whack": "Too Hot to Tap",
 			"quest": "The Candy Hill Quest", "wander": "A Sweet Little Walk",
+			"run": "Late for Snack Time", "grow": "One Very Full Hamster", "sort": "The Tidy Bakery",
 		},
 		Words: Words{
 			Open: "Snack time! {hero} smells {goodies}.", Dodge: "Watch your plate, {hero}! {hazards} everywhere!",
@@ -133,6 +137,7 @@ var packs = []Pack{
 			"dodge": "Candy Under the Bats", "catch": "Little Ghost's Treats", "survive": "Night of the Bats",
 			"pop": "Tap or Treat", "whack": "Treats, Not Bats",
 			"quest": "The Bravest Little Ghost", "wander": "Moonlight Walk",
+			"run": "Run Before Midnight", "grow": "The Ghost Who Grew", "sort": "Sorting the Treat Bag",
 		},
 		Words: Words{
 			Open: "The moon is up. {hero} is out for {goodies}.", Dodge: "Shh, {hero}! The {hazards} are awake!",
@@ -147,6 +152,7 @@ var packs = []Pack{
 			"dodge": "Mittens and Icicles", "catch": "The First Snowfall", "survive": "Icicle Season",
 			"pop": "Snowflake Taps", "whack": "Careful, Icicles",
 			"quest": "Footprints in the Snow", "wander": "The Snow Cub's Walk",
+			"run": "Snow Lane Sprint", "grow": "Snowball Cub", "sort": "The Mitten Drawer",
 		},
 		Words: Words{
 			Open: "First snow! {hero} is collecting {goodies}.", Dodge: "Careful, {hero}! {hazards} up above!",
@@ -456,6 +462,12 @@ func mixedTitle(play string, c casting) string {
 		return "Tap Tap " + goodie
 	case "quest", "wander":
 		return hero + "'s Big Adventure"
+	case "run":
+		return hero + "'s Big Dash"
+	case "grow":
+		return "The Biggest " + hero
+	case "sort":
+		return hero + " Sorts the " + recipe.Plural(goodie)
 	case "whack":
 		return recipe.Plural(goodie) + ", Not " + recipe.Plural(hazard)
 	}

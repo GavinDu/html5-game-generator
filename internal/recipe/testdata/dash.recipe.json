@@ -1,0 +1,15 @@
+{
+  "recipe": "1",
+  "title": "Puppy's Dash for the Bones",
+  "pitch": "Puppy runs down three lanes for bones and misses the bees.",
+  "genre": "runner",
+  "hero": {"name": "puppy", "sprite": "el_1"},
+  "goodies": [{"name": "bone"}, {"name": "heart", "points": 2}],
+  "hazards": [{"name": "bee"}],
+  "goal": 12,
+  "lives": 3,
+  "risk": "low",
+  "progress": "path",
+  "scene": "garden",
+  "story": ["The bees are up. Run, puppy!", "Almost home!"]
+}

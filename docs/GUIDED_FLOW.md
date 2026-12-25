@@ -12,7 +12,7 @@ list the way to play.
 
 | Page | Question | Answers | Default | What the answer changes |
 |---|---|---|---|---|
-| play | How do you play? (`play`) | catch and dodge, catch, dodge, tap, tap with care, adventure, gentle adventure | catch and dodge | the controls, which roles the game has, how it is won and lost |
+| play | How do you play? (`play`) | catch and dodge, catch, dodge, tap, tap with care, adventure, gentle adventure, run the lanes, eat and grow, sort it | catch and dodge | the controls, which roles the game has, how it is won and lost |
 | world | Where does it happen? (`pack`) | space, ocean, garden, snacks, spooky night, snow day | space | the painted scene behind play, the music, the story's words, and the cast nobody picked |
 | cast | Who is the hero? (`hero`) | 22 characters | the world's own | who you play as, and the game's name |
 | cast | What do you collect? (`catch`, up to 2) | 21 things | the world's own two | what falls or drifts, and the story |
@@ -22,8 +22,8 @@ list the way to play.
 | feel | How hard is it? (`level`) | easy, just right, tricky | just right | speed (calm, normal, fast), lives (5, 3, 2) and whether hazards hold back |
 | feel | How long is a round? (`length`) | quick, regular, long | regular | how many to get (8, 12, 20), seconds to last (20, 30, 45), or things to find in each place (2, 3, 4) |
 | feel | Any surprises? (`surprise`) | golden star, extra heart, none | golden star, or the heart when there is nothing to catch | a star worth 5 swoops through, or a heart that gives a life back |
-| feel | What shows you're winning? (`progress`) | a rainbow, a run home (falling and tapping games only) | a rainbow | the picture that fills as the goal does |
-| look | How does it look? (`style`) | as drawn, sticker, pixel, neon | the best for the way to play | how the cast and the scene are drawn; never how it plays |
+| feel | What shows you're winning? (`progress`) | a rainbow, a run home (falling, lane and growing games) | a rainbow | the picture that fills as the goal does |
+| look | How does it look? (`style`) | as drawn, sticker, pixel, neon, cozy | the best for the way to play | how the cast and the scene are drawn; never how it plays |
 
 A name is optional and is asked on the last page.
 
@@ -111,6 +111,11 @@ separate, off by default, and unchanged: one call for each sprite.
 - **A start and an end card** with the hero on it, and the creator's story
   lines shown over play.
 
+## Ideas
+
+`GET /v1/ideas` suggests whole sets of answers, from what is popular now and
+what the person likes. See [the idea learner](IDEAS.md).
+
 ## Recommending a game
 
 `GET /v1/templates` holds what a client needs to recommend a whole game from
@@ -124,7 +129,8 @@ in:
   (`CreateRecommendation.swift`); a new piece of art is recommended as soon
   as it has words here.
 - **`limits`**: how many pictures, notes and roles a game takes.
-- **`leanings`**: nudges from elsewhere, absent today.
+- **`leanings`**: nudges from [the idea learner](IDEAS.md): what the person
+  liked, then what is popular.
 
 ### Where outside ideas come in
 

@@ -1,0 +1,257 @@
+[
+  {
+    "trait": "play:sort",
+    "source": "appmagic",
+    "url": "https://appmagic.rocks/research/casual-report-H12026",
+    "claim": "Sorting puzzles more than tripled their revenue in the first half of 2026 compared with a year before.",
+    "published": "2026-07-23",
+    "read": "2026-12-24",
+    "strength": 3
+  },
+  {
+    "trait": "play:sort",
+    "source": "gamedevreports",
+    "url": "https://gamedevreports.substack.com/p/appmagic-mobile-casual-games-in-h1",
+    "claim": "Sorting puzzles: revenue up 229% and downloads up 56% in the first half of 2026.",
+    "origin": "appmagic",
+    "published": "2026-08-06",
+    "read": "2026-12-24",
+    "strength": 3
+  },
+  {
+    "trait": "play:sort",
+    "source": "pocketgamer",
+    "url": "https://www.pocketgamer.biz/report-hypercasual-and-puzzle-games-dominate-the-browser-gaming-space/",
+    "claim": "Puzzles are the top kind of browser game in the morning and led on 21% of days in a year of US figures.",
+    "published": "2026-05-21",
+    "read": "2026-12-24",
+    "strength": 2
+  },
+  {
+    "trait": "play:grow",
+    "source": "appmagic",
+    "url": "https://appmagic.rocks/research/casual-report-H12026",
+    "claim": "About 120 games where you grow by swallowing things came out across 2025 and 2026, and several newcomers earned millions.",
+    "published": "2026-07-23",
+    "read": "2026-12-24",
+    "strength": 2
+  },
+  {
+    "trait": "play:grow",
+    "source": "thenews",
+    "url": "https://www.thenews.com.pk/latest/1418479-best-poki-games-for-october-2026-what-to-play-right-now",
+    "claim": "A game of swallowing things to grow is on the October list of popular Poki games.",
+    "published": "2026-10-02",
+    "read": "2026-12-24",
+    "strength": 2
+  },
+  {
+    "trait": "play:runner",
+    "source": "thenews",
+    "url": "https://www.thenews.com.pk/latest/1426594-top-poki-games-to-play-for-free-in-december-2026",
+    "claim": "Two runners are on the December list of popular Poki games; another was on October's.",
+    "published": "2026-12-06",
+    "read": "2026-12-24",
+    "strength": 3
+  },
+  {
+    "trait": "play:arcade",
+    "source": "pocketgamer",
+    "url": "https://www.pocketgamer.biz/report-hypercasual-and-puzzle-games-dominate-the-browser-gaming-space/",
+    "claim": "Simple arcade games were the top kind of browser game on 79% of days in a year of US figures.",
+    "published": "2026-05-21",
+    "read": "2026-12-24",
+    "strength": 3
+  },
+  {
+    "trait": "play:arcade",
+    "source": "pocketgamer",
+    "url": "https://www.pocketgamer.biz/inside-pokis-vision-for-the-future-of-browser-gaming/",
+    "claim": "Poki says casual, puzzle, arcade and sports games do well on its site.",
+    "published": "2026-07-15",
+    "read": "2026-12-24",
+    "strength": 2
+  },
+  {
+    "trait": "play:merge",
+    "source": "appmagic",
+    "url": "https://appmagic.rocks/research/casual-report-H12026",
+    "claim": "Merge games nearly doubled their revenue to about $1.2 billion in the first half of 2026, with 20% more downloads.",
+    "published": "2026-07-23",
+    "read": "2026-12-24",
+    "strength": 3
+  },
+  {
+    "trait": "play:block",
+    "source": "appmagic",
+    "url": "https://appmagic.rocks/research/casual-report-H12026",
+    "claim": "More than 2,000 new block puzzles came out in the first half of 2026, 89% more than a year before.",
+    "published": "2026-07-23",
+    "read": "2026-12-24",
+    "strength": 3
+  },
+  {
+    "trait": "play:match",
+    "source": "gamedevreports",
+    "url": "https://gamedevreports.substack.com/p/appmagic-mobile-casual-games-in-h1",
+    "claim": "Match three is the biggest puzzle at $2.5 billion in half a year, flat in revenue, with 10% more downloads.",
+    "origin": "appmagic",
+    "published": "2026-08-06",
+    "read": "2026-12-24",
+    "strength": 2
+  },
+  {
+    "trait": "play:arrows",
+    "source": "gamerefinery",
+    "url": "https://www.gamerefinery.com/mobile-game-market-review-april-2026/",
+    "claim": "Puzzles made of arrows are trending.",
+    "published": "2026-05-13",
+    "read": "2026-12-24",
+    "strength": 2
+  },
+  {
+    "trait": "play:driving",
+    "source": "thenews",
+    "url": "https://www.thenews.com.pk/latest/1426594-top-poki-games-to-play-for-free-in-december-2026",
+    "claim": "Two games of driving over hills and jumps are on the December list of popular Poki games.",
+    "published": "2026-12-06",
+    "read": "2026-12-24",
+    "strength": 2
+  },
+  {
+    "trait": "play:swing",
+    "source": "thenews",
+    "url": "https://www.thenews.com.pk/latest/1426594-top-poki-games-to-play-for-free-in-december-2026",
+    "claim": "A game of swinging from hook to hook is on the December list of popular Poki games.",
+    "published": "2026-12-06",
+    "read": "2026-12-24",
+    "strength": 1
+  },
+  {
+    "trait": "play:idle",
+    "source": "howtomarketagame",
+    "url": "https://howtomarketagame.com/2026/05/14/2026-q1-games/",
+    "claim": "Four idle games were among the PC hits of early 2026, more than any other kind but one, and the kind is growing.",
+    "published": "2026-05-14",
+    "read": "2026-12-24",
+    "strength": 2
+  },
+  {
+    "trait": "play:detective",
+    "source": "fastplaygames",
+    "url": "https://fastplaygames.com/blog/trending-browser-games-april-2026",
+    "claim": "Detective games were the fastest riser in March 2026, with play time up about 45% in a month.",
+    "published": "2026-04-01",
+    "read": "2026-12-24",
+    "strength": 2
+  },
+  {
+    "trait": "theme:farm",
+    "source": "gamedevreports",
+    "url": "https://gamedevreports.substack.com/p/appmagic-mobile-casual-games-in-h1",
+    "claim": "Farming games: revenue up 15% and downloads up 33% in the first half of 2026.",
+    "origin": "appmagic",
+    "published": "2026-08-06",
+    "read": "2026-12-24",
+    "strength": 3
+  },
+  {
+    "trait": "theme:farm",
+    "source": "thenews",
+    "url": "https://www.thenews.com.pk/latest/1418479-best-poki-games-for-october-2026-what-to-play-right-now",
+    "claim": "A relaxed farm game is on the October list of popular Poki games.",
+    "published": "2026-10-02",
+    "read": "2026-12-24",
+    "strength": 2
+  },
+  {
+    "trait": "theme:food",
+    "source": "appmagic",
+    "url": "https://appmagic.rocks/research/casual-report-H12026",
+    "claim": "A merge game about food and travel became the second biggest of its kind, and several cooking games follow it.",
+    "published": "2026-07-23",
+    "read": "2026-12-24",
+    "strength": 3
+  },
+  {
+    "trait": "theme:sea",
+    "source": "appmagic",
+    "url": "https://appmagic.rocks/research/casual-report-H12026",
+    "claim": "Harbors and seaside places are the setting of leading merge and matching games.",
+    "published": "2026-07-23",
+    "read": "2026-12-24",
+    "strength": 2
+  },
+  {
+    "trait": "theme:fishing",
+    "source": "appmagic",
+    "url": "https://appmagic.rocks/research/casual-report-H12026",
+    "claim": "Fishing and travel are the setting of newer casual hits.",
+    "published": "2026-07-23",
+    "read": "2026-12-24",
+    "strength": 2
+  },
+  {
+    "trait": "theme:dino",
+    "source": "thenews",
+    "url": "https://www.thenews.com.pk/latest/1418479-best-poki-games-for-october-2026-what-to-play-right-now",
+    "claim": "A game of being a dinosaur is on the October list of popular Poki games.",
+    "published": "2026-10-02",
+    "read": "2026-12-24",
+    "strength": 2
+  },
+  {
+    "trait": "theme:treasure",
+    "source": "thenews",
+    "url": "https://www.thenews.com.pk/latest/1426594-top-poki-games-to-play-for-free-in-december-2026",
+    "claim": "The first runner on the December list of popular Poki games is about a treasure hunter chased by a monster.",
+    "published": "2026-12-06",
+    "read": "2026-12-24",
+    "strength": 2
+  },
+  {
+    "trait": "theme:winter",
+    "source": "thenews",
+    "url": "https://www.thenews.com.pk/latest/1426594-top-poki-games-to-play-for-free-in-december-2026",
+    "claim": "A sledding game in the snow is on the December list of popular Poki games.",
+    "published": "2026-12-06",
+    "read": "2026-12-24",
+    "strength": 2
+  },
+  {
+    "trait": "style:cozy",
+    "source": "pcgamer",
+    "url": "https://www.pcgamer.com/games/life-sim/the-cozy-game-boom-is-the-clearest-trend-on-steam-over-five-years-of-data",
+    "claim": "The share of successful new PC games that call themselves cozy went from 0.4% in 2022 to 3.1% in 2025, the clearest trend in five years of data.",
+    "published": "2026-02-16",
+    "read": "2026-12-24",
+    "strength": 3
+  },
+  {
+    "trait": "style:cozy",
+    "source": "appmagic",
+    "url": "https://appmagic.rocks/research/casual-report-H12026",
+    "claim": "A cozy look is named as a way for casual games to reach more people.",
+    "published": "2026-07-23",
+    "read": "2026-12-24",
+    "strength": 2
+  },
+  {
+    "trait": "session:instant",
+    "source": "pocketgamer",
+    "url": "https://www.pocketgamer.biz/inside-pokis-vision-for-the-future-of-browser-gaming/",
+    "claim": "Poki says its most successful games can be played within three seconds, and that players stay 11 to 20 minutes.",
+    "published": "2026-07-15",
+    "read": "2026-12-24",
+    "strength": 2
+  },
+  {
+    "trait": "session:winter",
+    "source": "pocketgamer",
+    "url": "https://www.pocketgamer.biz/report-hypercasual-and-puzzle-games-dominate-the-browser-gaming-space/",
+    "claim": "Browser play peaks in winter and at lunchtime on weekdays.",
+    "published": "2026-05-21",
+    "read": "2026-12-24",
+    "strength": 2
+  }
+]

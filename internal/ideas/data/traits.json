@@ -1,0 +1,250 @@
+[
+  {
+    "id": "play:sort",
+    "kind": "play",
+    "name": "Sorting",
+    "reason": "Sorting games are among the fastest-growing puzzles this year",
+    "plays": [
+      "sort"
+    ],
+    "articles": [
+      "Puzzle_video_game"
+    ]
+  },
+  {
+    "id": "play:grow",
+    "kind": "play",
+    "name": "Eat and grow",
+    "reason": "Games where you eat small things to become big keep drawing players",
+    "plays": [
+      "grow"
+    ]
+  },
+  {
+    "id": "play:runner",
+    "kind": "play",
+    "name": "Lane running",
+    "reason": "Runners keep making the lists of popular browser games",
+    "plays": [
+      "run"
+    ],
+    "articles": [
+      "Endless_runner"
+    ]
+  },
+  {
+    "id": "play:arcade",
+    "kind": "play",
+    "name": "One-tap arcade",
+    "reason": "Quick arcade games are what people play most in a browser",
+    "plays": [
+      "pop",
+      "dodge",
+      "whack"
+    ],
+    "articles": [
+      "Casual_game"
+    ]
+  },
+  {
+    "id": "play:merge",
+    "kind": "play",
+    "name": "Merging",
+    "reason": "Merge games nearly doubled this year",
+    "needs": "A board of squares where two of the same thing are dragged together and become the next one up. The same board would also carry block puzzles, match three and sorting by tubes."
+  },
+  {
+    "id": "play:block",
+    "kind": "play",
+    "name": "Block puzzles",
+    "reason": "Block puzzles had the most new games this year",
+    "needs": "The same board of squares, with shapes to place and full lines to clear."
+  },
+  {
+    "id": "play:match",
+    "kind": "play",
+    "name": "Match three",
+    "reason": "Match three is still the biggest puzzle",
+    "articles": [
+      "Tile-matching_video_game"
+    ],
+    "needs": "The same board of squares, with swaps, matches and new pieces falling in."
+  },
+  {
+    "id": "play:arrows",
+    "kind": "play",
+    "name": "Arrow puzzles",
+    "reason": "Puzzles where arrows slide off in the right order are trending",
+    "needs": "The board of squares, with pieces that slide one way, and levels checked to be solvable."
+  },
+  {
+    "id": "play:driving",
+    "kind": "play",
+    "name": "Hill driving",
+    "reason": "Bikes and cars over bumpy hills stay near the top",
+    "needs": "A side view that scrolls over uneven ground, and a vehicle with wheels that turn and tip."
+  },
+  {
+    "id": "play:swing",
+    "kind": "play",
+    "name": "Swinging",
+    "reason": "Swinging from hook to hook stays popular",
+    "needs": "A rope that attaches while you hold and lets go when you release, over a scrolling course."
+  },
+  {
+    "id": "play:idle",
+    "kind": "play",
+    "name": "Idle collecting",
+    "reason": "Idle games keep growing",
+    "articles": [
+      "Incremental_game"
+    ],
+    "needs": "Progress kept between visits, which the player does not store today."
+  },
+  {
+    "id": "play:detective",
+    "kind": "play",
+    "name": "Find the clue",
+    "reason": "Detective games had the biggest jump in a month",
+    "needs": "A still picture with hidden things to find; it could use a creator's own photo."
+  },
+  {
+    "id": "theme:farm",
+    "kind": "theme",
+    "name": "Farm and market",
+    "reason": "Farms are popular",
+    "pack": "garden",
+    "plays": [
+      "sort",
+      "grow",
+      "run",
+      "catch"
+    ]
+  },
+  {
+    "id": "theme:food",
+    "kind": "theme",
+    "name": "Bakery and snacks",
+    "reason": "Food is popular",
+    "pack": "snack",
+    "plays": [
+      "sort",
+      "grow",
+      "pop",
+      "run",
+      "catch"
+    ]
+  },
+  {
+    "id": "theme:sea",
+    "kind": "theme",
+    "name": "By the sea",
+    "reason": "The seaside is popular",
+    "pack": "ocean",
+    "plays": [
+      "grow",
+      "sort",
+      "run",
+      "pop"
+    ]
+  },
+  {
+    "id": "theme:fishing",
+    "kind": "theme",
+    "name": "Fishing",
+    "reason": "Fishing is popular",
+    "pack": "ocean",
+    "hero": "more/cat",
+    "catch": [
+      "more/fish",
+      "ocean/shell"
+    ],
+    "dodge": "more/crab",
+    "plays": [
+      "sort",
+      "dodge"
+    ],
+    "titles": {
+      "sort": "The Fish Market",
+      "dodge": "Gone Fishing"
+    }
+  },
+  {
+    "id": "theme:dino",
+    "kind": "theme",
+    "name": "Dinosaurs",
+    "reason": "Dinosaurs are popular",
+    "pack": "garden",
+    "hero": "more/dino",
+    "catch": [
+      "more/apple",
+      "more/flower"
+    ],
+    "dodge": "more/fire",
+    "plays": [
+      "grow",
+      "run"
+    ],
+    "titles": {
+      "grow": "From Egg to Giant",
+      "run": "Dino on the Run"
+    }
+  },
+  {
+    "id": "theme:treasure",
+    "kind": "theme",
+    "name": "Treasure chase",
+    "reason": "Running off with treasure is popular",
+    "pack": "spooky",
+    "hero": "more/explorer",
+    "catch": [
+      "more/gem",
+      "more/coin"
+    ],
+    "dodge": "more/monster",
+    "plays": [
+      "run",
+      "whack"
+    ],
+    "titles": {
+      "run": "Grab the Gems and Go",
+      "whack": "Gems, Not Grumps"
+    }
+  },
+  {
+    "id": "theme:winter",
+    "kind": "theme",
+    "name": "Snow day",
+    "reason": "Snow is popular",
+    "pack": "snow",
+    "plays": [
+      "run",
+      "pop",
+      "sort"
+    ]
+  },
+  {
+    "id": "style:cozy",
+    "kind": "style",
+    "name": "Cozy",
+    "reason": "Cozy is the clearest trend in how games present themselves",
+    "styles": [
+      "cozy"
+    ],
+    "articles": [
+      "Cozy_game"
+    ]
+  },
+  {
+    "id": "session:instant",
+    "kind": "session",
+    "name": "Playing within three seconds",
+    "reason": "People leave when a game takes longer to start"
+  },
+  {
+    "id": "session:winter",
+    "kind": "session",
+    "name": "More play in winter",
+    "reason": "Browser play peaks in winter"
+  }
+]

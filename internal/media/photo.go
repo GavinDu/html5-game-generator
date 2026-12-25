@@ -54,6 +54,9 @@ func PhotoScene(src image.Image, style string) []byte {
 			for c := range v {
 				v[c] += (255 - v[c]) * 0.35
 			}
+		case "cozy":
+			warm := cozyTone(color.NRGBA{uint8(math.Max(0, v[0])), uint8(math.Max(0, v[1])), uint8(math.Max(0, v[2])), 255})
+			v = [3]float64{float64(warm.R), float64(warm.G), float64(warm.B)}
 		case "neon":
 			// Night falls on it: its light shows as violet.
 			l := (0.3*v[0] + 0.59*v[1] + 0.11*v[2]) / 255

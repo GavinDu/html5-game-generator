@@ -107,11 +107,16 @@ func RequiredCapabilities(d *Document) []string {
 				need["fx.camera"] = true
 			case "emit_particles":
 				need["fx.emitters"] = true
+			case "scale_entity":
+				need[CapabilityScale] = true
 			}
 		}
 	}
 	if d.Experience != nil {
 		need["shell.v1"] = true
+		if d.Experience.Controls.MovementAxes != "" {
+			need["input.movement_axes.v1"] = true
+		}
 	}
 	out := make([]string, 0, len(need))
 	for c := range need {

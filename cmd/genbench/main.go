@@ -98,6 +98,13 @@ var templateGames = []input{
 	{Name: "adventure-shell-castle", Pick: templates.Pick{Pack: "ocean", Play: "quest", Hero: "more/explorer", Catch: []string{"more/pearl", "ocean/shell"},
 		Dodge: "more/crab", Level: "easy", Trail: []string{"ship", "reef", "kelp", "grotto", "castle"}, Title: "The Way to Shell Castle"}},
 	{Name: "adventure-spooky-walk", Pick: templates.Pick{Pack: "spooky", Play: "wander", Length: "quick", Meet: []string{"more/robot"}}, Style: "sticker"},
+	// The learner's ways to play and the cozy look, as its ideas pick them.
+	{Name: "idea-lanes-treasure", Pick: templates.Pick{Pack: "spooky", Play: "run", Hero: "more/explorer", Catch: []string{"more/gem", "more/coin"}, Dodge: "more/monster"}},
+	{Name: "idea-lanes-winter", Pick: templates.Pick{Pack: "snow", Play: "run", Length: "quick"}, Style: "sticker"},
+	{Name: "idea-grow-dino", Pick: templates.Pick{Pack: "garden", Play: "grow", Hero: "more/dino", Catch: []string{"more/apple", "more/flower"}, Dodge: "more/fire"}},
+	{Name: "idea-grow-sea", Pick: templates.Pick{Pack: "ocean", Play: "grow", Level: "tricky"}, Style: "cozy"},
+	{Name: "idea-sort-bakery", Pick: templates.Pick{Pack: "snack", Play: "sort"}, Style: "cozy"},
+	{Name: "idea-sort-fish", Pick: templates.Pick{Pack: "ocean", Play: "sort", Hero: "more/cat", Catch: []string{"more/fish", "ocean/shell", "more/pearl"}, Level: "easy"}},
 	{Name: "idea-dragon-adventure", Idea: "a dragon on a snowy adventure finds stars but never bats"},
 	{Name: "idea-dog-picked-dodge", Idea: "my dog", Pick: templates.Pick{Play: "dodge"}},
 	{Name: "idea-cat-picked-pop", Idea: "A cat who catches fish and dodges crabs", Pick: templates.Pick{Play: "pop"}},

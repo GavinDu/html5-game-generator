@@ -63,8 +63,11 @@ var levels = map[string]level{
 }
 
 // goals is how many to catch, and how many seconds to last.
+// A thing is sorted in a second or two, so a round of sorting has more.
 // An adventure's length is how much each place asks for (PinJourney).
 var goals = map[string][2]int{"quick": {8, 20}, "regular": {12, 30}, "long": {20, 45}}
+
+var sortGoals = map[string]int{"quick": 12, "regular": 20, "long": 30}
 
 // PinFeel applies the creator's answers to a design. An answer that means
 // nothing for its way to play (a heart when nothing can be lost) is left
@@ -92,6 +95,9 @@ func PinFeel(doc *model.DesignDoc, f Feel) {
 		if survive {
 			r.Goal = g[1]
 		}
+		if r.Genre == recipe.GenreSort {
+			r.Goal = sortGoals[f.Length]
+		}
 	}
 	switch f.Bonus {
 	case "golden", "heart":
@@ -105,7 +111,7 @@ func PinFeel(doc *model.DesignDoc, f Feel) {
 	if len(r.Goodies) == 0 && r.Bonus == "golden" || len(r.Hazards) == 0 && r.Bonus == "heart" {
 		r.Bonus = ""
 	}
-	if r.Progress == "path" && (r.Genre == "tap" || survive) || r.Genre == recipe.GenreAdventure {
+	if r.Progress == "path" && (r.Genre == "tap" || r.Genre == recipe.GenreSort || survive) || r.Genre == recipe.GenreAdventure {
 		r.Progress = ""
 	}
 }
@@ -125,7 +131,7 @@ func Suits(play, answer string) bool {
 		// On an adventure the places themselves show how far it is.
 		return m.Goodies && g.ID != recipe.GenreAdventure
 	case answer == "path":
-		return m.Goodies && g.ID != "tap" && g.ID != recipe.GenreAdventure
+		return m.Goodies && g.ID != "tap" && g.ID != recipe.GenreSort && g.ID != recipe.GenreAdventure
 	}
 	return true
 }

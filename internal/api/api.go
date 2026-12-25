@@ -20,6 +20,7 @@ import (
 
 	"doodlequest/internal/creative"
 	"doodlequest/internal/gameir"
+	"doodlequest/internal/ideas"
 	"doodlequest/internal/model"
 	"doodlequest/internal/pipeline"
 	"doodlequest/internal/socialgraph"
@@ -108,6 +109,11 @@ type Server struct {
 	followedAt   map[string]map[string]time.Time
 	reactedAt    map[string]map[string]time.Time
 	activitySeen map[string]time.Time
+	// tasteResetAt is when an account last asked for a fresh start: what it
+	// did before no longer shapes its game ideas (ideas.go).
+	tasteResetAt map[string]time.Time
+	// ideaPool is what GET /v1/ideas chooses from.
+	ideaPool []ideas.Idea
 	// deletedSubjects tombstones account-deleted subjects: their bearer
 	// tokens stop working and they cannot sign in again (see apple_auth.go).
 	deletedSubjects map[string]bool
@@ -152,7 +158,7 @@ type Server struct {
 }
 
 func New(st store.Store, r *pipeline.Runner) *Server {
-	s := &Server{store: st, runner: r, deliveryInvalidator: noopDeliveryCacheInvalidator{}, previewScanRequired: strings.EqualFold(strings.TrimSpace(os.Getenv("DQ_PREVIEW_SCAN_REQUIRED")), "true"), follows: map[string]map[string]struct{}{}, reactions: map[string]map[string]string{}, comments: map[string][]socialComment{}, saves: map[string]map[string]bool{}, blocks: map[string]map[string]bool{}, notInterested: map[string]map[string]bool{}, mutedTopics: map[string]map[string]bool{}, profiles: map[string]creatorProfile{}, commentIdempotency: map[string]commentIdempotencyRecord{}, followedAt: map[string]map[string]time.Time{}, reactedAt: map[string]map[string]time.Time{}, activitySeen: map[string]time.Time{}, deletedSubjects: map[string]bool{}, socialEventIDs: map[socialEventKey]struct{}{}, teleV2EventIDs: map[string]struct{}{}}
+	s := &Server{store: st, runner: r, deliveryInvalidator: noopDeliveryCacheInvalidator{}, previewScanRequired: strings.EqualFold(strings.TrimSpace(os.Getenv("DQ_PREVIEW_SCAN_REQUIRED")), "true"), follows: map[string]map[string]struct{}{}, reactions: map[string]map[string]string{}, comments: map[string][]socialComment{}, saves: map[string]map[string]bool{}, blocks: map[string]map[string]bool{}, notInterested: map[string]map[string]bool{}, mutedTopics: map[string]map[string]bool{}, profiles: map[string]creatorProfile{}, commentIdempotency: map[string]commentIdempotencyRecord{}, followedAt: map[string]map[string]time.Time{}, reactedAt: map[string]map[string]time.Time{}, activitySeen: map[string]time.Time{}, tasteResetAt: map[string]time.Time{}, ideaPool: servedIdeas(), deletedSubjects: map[string]bool{}, socialEventIDs: map[socialEventKey]struct{}{}, teleV2EventIDs: map[string]struct{}{}}
 	if dsn := strings.TrimSpace(os.Getenv("DQ_SOCIAL_DATABASE_URL")); dsn != "" {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		graph, err := socialgraph.OpenPostgres(ctx, dsn)
@@ -232,6 +238,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("POST /v1/games", s.handleCreateGame)
 	mux.HandleFunc("GET /v1/genres", s.handleGenres)
 	mux.HandleFunc("GET /v1/templates", s.handleTemplates)
+	mux.HandleFunc("GET /v1/ideas", s.handleIdeas)
 	mux.HandleFunc("GET /v1/templates/art/{style}/{pack}/{item}", s.handleTemplateArt)
 	mux.HandleFunc("GET /v1/games/{id}", s.handleGetGame)
 	mux.HandleFunc("GET /v1/games/{id}/remix-eligibility", s.handleRemixEligibility)

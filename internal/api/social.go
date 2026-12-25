@@ -134,6 +134,7 @@ type socialStateSnapshot struct {
 	FollowedAt      map[string]map[string]time.Time `json:"followed_at,omitempty"`
 	ReactedAt       map[string]map[string]time.Time `json:"reacted_at,omitempty"`
 	ActivitySeen    map[string]time.Time            `json:"activity_seen,omitempty"`
+	TasteResetAt    map[string]time.Time            `json:"taste_reset_at,omitempty"`
 	Profiles        map[string]creatorProfile       `json:"profiles,omitempty"`
 	DeletedSubjects map[string]bool                 `json:"deleted_subjects,omitempty"`
 }
@@ -208,6 +209,9 @@ func (s *Server) loadSocialState() {
 			if state.ActivitySeen != nil {
 				s.activitySeen = state.ActivitySeen
 			}
+			if state.TasteResetAt != nil {
+				s.tasteResetAt = state.TasteResetAt
+			}
 			if state.Profiles != nil {
 				s.profiles = state.Profiles
 			}
@@ -272,7 +276,7 @@ func (s *Server) appendSocialEventLocked(event socialEvent) {
 }
 
 func (s *Server) persistSocialStateLocked() error {
-	state := socialStateSnapshot{Reactions: s.reactions, Comments: s.comments, Saves: s.saves, Blocks: s.blocks, NotInterested: s.notInterested, MutedTopics: s.mutedTopics, CommentIdempotency: s.commentIdempotency, Reports: s.reports, Follows: s.follows, FollowedAt: s.followedAt, ReactedAt: s.reactedAt, ActivitySeen: s.activitySeen, Profiles: s.profiles, DeletedSubjects: s.deletedSubjects}
+	state := socialStateSnapshot{Reactions: s.reactions, Comments: s.comments, Saves: s.saves, Blocks: s.blocks, NotInterested: s.notInterested, MutedTopics: s.mutedTopics, CommentIdempotency: s.commentIdempotency, Reports: s.reports, Follows: s.follows, FollowedAt: s.followedAt, ReactedAt: s.reactedAt, ActivitySeen: s.activitySeen, TasteResetAt: s.tasteResetAt, Profiles: s.profiles, DeletedSubjects: s.deletedSubjects}
 	data, err := json.Marshal(state)
 	if err != nil {
 		return err
@@ -1563,6 +1567,9 @@ func (s *Server) handleResetPreferences(w http.ResponseWriter, r *http.Request) 
 	s.socialMu.Lock()
 	delete(s.mutedTopics, viewer)
 	delete(s.notInterested, viewer)
+	if viewer != "" {
+		s.tasteResetAt[viewer] = time.Now().UTC()
+	}
 	s.persistSocialStateLocked()
 	s.socialMu.Unlock()
 	writeJSON(w, http.StatusOK, map[string]any{"reset": true})

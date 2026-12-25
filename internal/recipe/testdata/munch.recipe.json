@@ -1,0 +1,15 @@
+{
+  "recipe": "1",
+  "title": "Little Fish, Big Sea",
+  "pitch": "Little fish eats pearls and grows until even the crabs look small.",
+  "genre": "grow",
+  "hero": {"name": "little fish", "sprite": "el_1"},
+  "goodies": [{"name": "pearl"}, {"name": "shell"}],
+  "hazards": [{"name": "crab"}],
+  "goal": 12,
+  "lives": 3,
+  "risk": "low",
+  "scene": "ocean",
+  "bonus": "golden",
+  "story": ["It is a big sea for a little fish.", "The crabs look smaller every minute."]
+}

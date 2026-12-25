@@ -21,6 +21,11 @@ var (
 	// Going places: the adventure genre.
 	fitAdventureWords = words("adventure", "adventures", "explore", "explores", "exploring", "explorer",
 		"quest", "journey", "expedition", "voyage")
+	// Putting things where they belong, getting bigger, and running in lanes:
+	// the ways to play named only by words that mean nothing else here.
+	fitSortWords = words("sort", "sorts", "sorting", "tidy", "tidies", "tidying")
+	fitGrowWords = words("grow", "grows", "growing", "bigger")
+	fitLaneWords = words("runner", "lane", "lanes")
 	// Asking for a challenge keeps hazards at full strength.
 	fitHardWords = words("hard", "harder", "challenge", "challenging", "tough", "danger",
 		"dangerous", "scary", "battle", "fight", "boss", "extreme", "impossible")
@@ -42,7 +47,8 @@ func words(ws ...string) map[string]bool {
 // field the creator (or a pinned pick) already set alone:
 //
 //   - genre: tap when the idea is about tapping or popping things, and an
-//     adventure when it is about one or about exploring;
+//     adventure when it is about one or about exploring; sorting, growing
+//     and lanes name theirs;
 //   - progress: a path to an exit for escapes, chases, races and journeys;
 //   - risk: low unless the idea asks for a challenge, because hazards are
 //     a side risk to catching for the young players most games are made
@@ -71,6 +77,14 @@ func FitToWords(r *recipe.Recipe, text ...string) {
 	}
 	if r.Genre == "" && any(fitAdventureWords) && len(r.Goodies) > 0 {
 		r.Genre = recipe.GenreAdventure
+	}
+	for _, w := range []struct {
+		genre string
+		words map[string]bool
+	}{{recipe.GenreSort, fitSortWords}, {recipe.GenreGrow, fitGrowWords}, {recipe.GenreRunner, fitLaneWords}} {
+		if r.Genre == "" && any(w.words) && len(r.Goodies) > 0 {
+			r.Genre = w.genre
+		}
 	}
 	if r.Progress == "" && (r.Genre == "" || r.Genre == recipe.DefaultGenre) && any(fitPathWords) && len(r.Hazards) > 0 {
 		r.Progress = "path"

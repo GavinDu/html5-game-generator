@@ -159,6 +159,9 @@ report `pixijs-rapier-capability-inventory`).
   run is in, touches are read in world space, the player walks to them at
   `experience.controls.moveSpeed`, and `enter_place` moves the run on with
   score, lives and variables intact ([Adventures](ADVENTURE.md)).
+- **Growing** (`entity.scale.v1`): `scale_entity` gives an entity a new
+  size while the run goes on, picture and body together, as a share of the
+  size it was authored with (0.25 to 4).
 - **Recycling**: an entity with `properties.recycle: true` that is
   destroyed or leaves the bottom of the stage respawns at the top in a
   fresh column — the renewable-rain pattern from v1.0, generalized to

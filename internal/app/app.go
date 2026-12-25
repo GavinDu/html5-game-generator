@@ -92,6 +92,9 @@ func Run() {
 		log.Printf("play check: off")
 	}
 	srv := api.New(st, runner)
+	// What a person liked, then what is popular, settles what their own
+	// pictures leave open (docs/IDEAS.md).
+	srv.SetLeaningSource(srv.IdeaLeanings())
 	// Posters are drawn at publish. At startup the server also draws one
 	// for every public game still without a poster for its current version
 	// (older posts, shipped samples whose gameplay changed). No model or

@@ -32,7 +32,7 @@ unchanged.
 
 | Field | Meaning |
 |---|---|
-| `play` | `dodge`, `catch`, `survive`, `pop`, `whack`, `quest` or `wander`. With a pack and no play, the first one the genre has. |
+| `play` | `dodge`, `catch`, `survive`, `pop`, `whack`, `quest`, `wander`, `run`, `grow` or `sort`. With a pack and no play, the first one the genre has. |
 | `pack` | a ready-made world. Alone, it is the whole cast. With an idea, pictures or a kit, it only fills roles they leave empty. |
 | `hero`, `dodge` | a piece of ready-made art as `<folder>/<item>`, such as `more/robot`, in place of the world's own |
 | `catch` | one to three pieces of art to collect; the first gives the most lines their words |

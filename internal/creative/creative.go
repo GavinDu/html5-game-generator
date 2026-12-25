@@ -194,7 +194,7 @@ func Describe(doc *model.DesignDoc) {
 	doc.Title, doc.Plot = r.Title, r.Pitch
 	doc.Story = StoryLines(doc)
 	doc.Controls = []string{"drag", "tap"}
-	if r.Controls == "tap" || r.Genre == "tap" {
+	if g, _ := recipe.LookupGenre(r.Genre); r.Controls == "tap" || len(g.Controls) == 1 && g.Controls[0] == "tap" {
 		doc.Controls = []string{"tap"}
 	}
 	res, err := recipe.Compile(r, recipe.Options{GameID: "design-preview"})
@@ -215,6 +215,12 @@ func Describe(doc *model.DesignDoc) {
 		doc.Mechanics = fmt.Sprintf("%s to move %s and catch falling %s.", verb, r.Hero.Name, nameList(r.Goodies))
 	case "quest", "wander":
 		doc.Mechanics = fmt.Sprintf("Touch where %s should go. Find %s for whoever is there, and the way to the next place opens.", r.Hero.Name, nameList(r.Goodies))
+	case "run":
+		doc.Mechanics = fmt.Sprintf("Tap left or right to move %s between three lanes, grab %s and miss the trouble.", r.Hero.Name, nameList(r.Goodies))
+	case "grow":
+		doc.Mechanics = fmt.Sprintf("Drag %s anywhere to eat %s and grow, until nothing is too big.", r.Hero.Name, nameList(r.Goodies))
+	case "sort":
+		doc.Mechanics = "Tap the basket each thing belongs in before it crosses the line."
 	case "dodge":
 		doc.Mechanics = fmt.Sprintf("%s to move %s, catch falling %s and dodge falling %s.", verb, r.Hero.Name, nameList(r.Goodies), nameList(r.Hazards))
 	default:
@@ -225,6 +231,9 @@ func Describe(doc *model.DesignDoc) {
 		doc.LoseCondition = fmt.Sprintf("Getting hit %d times ends the run.", exp.Failure.Health)
 		if r.Genre == "tap" {
 			doc.LoseCondition = fmt.Sprintf("Tapping a %s %d times ends the run.", strings.TrimSpace(r.Hazards[0].Name), exp.Failure.Health)
+		}
+		if r.Genre == recipe.GenreSort {
+			doc.LoseCondition = fmt.Sprintf("Using the wrong basket %d times ends the run.", exp.Failure.Health)
 		}
 	} else {
 		doc.LoseCondition = "None — gentle play, no way to lose."

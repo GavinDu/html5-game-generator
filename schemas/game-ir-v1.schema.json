@@ -46,6 +46,7 @@
           "input.pointer",
           "input.movement_axes.v1",
           "explore.places.v1",
+          "entity.scale.v1",
           "shell.v1"
         ]
       }
@@ -2265,7 +2266,8 @@
                     "camera_shake",
                     "camera_follow",
                     "add_variable",
-                    "enter_place"
+                    "enter_place",
+                    "scale_entity"
                   ]
                 },
                 "target": {
