@@ -20,8 +20,14 @@
 // -templates adds games made from the guided questions alone (no words or
 // pictures; see docs/GUIDED_FLOW.md).
 //
-// Providers: heuristic (rules only) | anthropic (the rules, with a model
-// filling what the creator left open; DQ_LLM_MODEL, Anthropic credentials).
+// Providers: heuristic (rules only) | anthropic | openai (the rules, with a
+// model filling what the creator left open). anthropic uses DQ_LLM_MODEL and
+// Anthropic credentials; openai is any OpenAI-compatible server or proxy
+// (DQ_LLM_BASE_URL, DQ_LLM_MODEL, DQ_LLM_RESPONSE_FORMAT, DQ_LLM_IMAGES; see
+// package llm). DQ_LLM_TIMEOUT_SECONDS sets how long one game may wait.
+//
+//	DQ_LLM_BASE_URL=http://127.0.0.1:8080/v1 DQ_LLM_MODEL=qwen3 DQ_LLM_RESPONSE_FORMAT=none \
+//	  go run ./cmd/genbench -templates -provider openai
 package main
 
 import (
@@ -210,7 +216,7 @@ func main() {
 	imagesDir := flag.String("images", "", "directory of .jpg/.png drawings")
 	synthetic := flag.Bool("synthetic", false, "compose test drawings from the shipped inventory sprites")
 	inventoryDir := flag.String("inventory", "inventory", "inventory dir (sprite source for -synthetic)")
-	provider := flag.String("provider", "heuristic", "heuristic | anthropic")
+	provider := flag.String("provider", "heuristic", "heuristic | anthropic | openai")
 	export := flag.String("export", "", "write passing games as inventory folders here")
 	reportPath := flag.String("report", "", "write the JSON report here")
 	ideas := flag.Bool("ideas", false, "also make games from typed ideas alone (no picture)")
@@ -249,13 +255,17 @@ func main() {
 	runner := pipeline.NewRunner(st)
 	switch *provider {
 	case "heuristic": // the default; no model
-	case "anthropic":
-		os.Setenv("DQ_LLM_PROVIDER", "anthropic")
+	case "anthropic", "openai":
+		os.Setenv("DQ_LLM_PROVIDER", *provider)
 		c, err := llm.FromEnv()
 		if err != nil {
 			log.Fatal(err)
 		}
-		runner.ConfigureGapFiller("anthropic:"+c.Model(), c, 0)
+		timeout, err := llm.TimeoutFromEnv()
+		if err != nil {
+			log.Fatal(err)
+		}
+		runner.ConfigureGapFiller(c.Name(), c, timeout)
 	default:
 		log.Fatalf("unknown provider %q", *provider)
 	}

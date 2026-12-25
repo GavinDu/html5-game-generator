@@ -25,7 +25,26 @@ The backend exposes `POST /v1/game-ir/validate`, `GET /v1/games/{id}/game-ir`, `
 
 ## Creative provider
 
-Rules and ready-made parts design every game from the creator's answers, idea, pictures and story; see [`docs/GUIDED_FLOW.md`](docs/GUIDED_FLOW.md). `DQ_LLM_PROVIDER=anthropic` (Claude via the official Go SDK; `DQ_LLM_MODEL`, default `claude-opus-5-5`; credentials from `ANTHROPIC_API_KEY` or an `ant auth login` profile) lets a model fill what the creator left open: names, words, and a better cut around a picture nobody named. That is at most one request per game, none for a game made of answers alone, and the game is made without it when it is slow, down or wrong. Unset, or `heuristic`, no model is called. `go run ./cmd/genbench` measures either end to end.
+Rules and ready-made parts design every game from the creator's answers, idea, pictures and story; see [`docs/GUIDED_FLOW.md`](docs/GUIDED_FLOW.md). `DQ_LLM_PROVIDER` lets a model fill what the creator left open: names, words, and a better cut around a picture nobody named. That is at most one request per game, none for a game made of answers alone, and the game is made without it when it is slow, down or wrong. Unset, or `heuristic`, no model is called. `go run ./cmd/genbench -provider <name>` measures any of them end to end.
+
+- `openai`: any server that speaks the OpenAI Chat Completions protocol (`POST {base}/chat/completions`), with no vendor SDK: a provider proxy such as Chat-Gateway, a local server (Ollama, llama.cpp `llama-server`, LM Studio, vLLM), or OpenAI itself.
+  - `DQ_LLM_BASE_URL` (required): the API root, e.g. `http://127.0.0.1:8080/v1`.
+  - `DQ_LLM_MODEL` (required).
+  - `DQ_LLM_API_KEY` (optional): sent as a bearer token. `OPENAI_API_KEY` is never read.
+  - `DQ_LLM_RESPONSE_FORMAT`:
+    - `json_schema` (default): strict schema in `response_format`.
+    - `json_object`: JSON mode, with the schema in the prompt.
+    - `none`: no `response_format`, with the schema in the prompt; the first JSON object in the reply is read.
+  - `DQ_LLM_IMAGES=true` sends the creator's pictures as `image_url` data URLs, for servers and models that accept images. It is off by default.
+- `anthropic`: Claude via the official Go SDK, with structured outputs. `DQ_LLM_MODEL` defaults to `claude-opus-5-5`; credentials come from `ANTHROPIC_API_KEY` or an `ant auth login` profile. Pictures are always sent.
+- `DQ_LLM_TIMEOUT_SECONDS` (1–600): how long one game waits for the model. The default is 20 s; local models and browser-backed proxies usually need more.
+
+Through Chat-Gateway, which rejects `response_format` and images:
+
+```sh
+DQ_LLM_PROVIDER=openai DQ_LLM_BASE_URL=http://127.0.0.1:8080/v1 DQ_LLM_MODEL=<gateway model> \
+DQ_LLM_RESPONSE_FORMAT=none DQ_LLM_TIMEOUT_SECONDS=180 PORT=9000 go run ./cmd/server
+```
 
 ## Pipeline
 
