@@ -70,7 +70,8 @@ Pictures are decoded and downscaled in the request (a bad one is 400
 `source/asset_<n>.jpg`. The whole request is at most 16 MiB; ten pictures
 at 1024 pixels are about 3 MiB. `GET /v1/templates` tells a client the
 limits (`limits`). Like the single source drawing they are never
-declared in Game IR, so no delivery endpoint serves them. Creator words are
+declared in Game IR, so no game delivery endpoint serves them; only a comic
+their creator chose can show them ([COMIC.md](COMIC.md)). Creator words are
 shown in the game, so the leaderboard name word list applies to them, word
 by word (400 `invalid_content`).
 
@@ -94,7 +95,7 @@ picture it was made from is not served.
 
 ## The gist
 
-`GET /v1/jobs/{id}` shows it on the design (`design_doc.gist`), with
+`GET /v1/jobs/{id}` shows its creator the design (`design_doc.gist`), with
 `design_doc.story` saying who wrote each line (`creator` or `ai`), so a
 client can show the creator what was kept and what was added.
 

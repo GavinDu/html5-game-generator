@@ -798,14 +798,10 @@ func (s *Server) handleGetGame(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	response := *game
 	// Source references and evidence can identify private creator media.
-	// Only the owner receives the full expression record; public viewers
-	// receive the game without source provenance until a safe projection exists.
-	if response.OwnerID != userID(r) {
-		response.PlayableExpression = nil
-	}
-	writeJSON(w, http.StatusOK, &response)
+	// Only the owner receives the full record; everyone else gets the
+	// public projection.
+	writeJSON(w, http.StatusOK, publicGame(game, userID(r)))
 }
 
 // POST /v1/games/{id}/confirm — approve (optionally edited) design doc,
@@ -840,6 +836,10 @@ func (s *Server) handleGetJob(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		writeErr(w, http.StatusNotFound, "job not found")
 		return
+	}
+	if game, found := s.store.GetGame(job.GameID); found && game.OwnerID != userID(r) {
+		// The design holds the creator's captions, notes and story.
+		job.DesignDoc = nil
 	}
 	writeJSON(w, http.StatusOK, job)
 }
@@ -973,7 +973,7 @@ func (s *Server) handleGroupGames(w http.ResponseWriter, r *http.Request) {
 	if out == nil {
 		out = []*model.Game{}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"games": out})
+	writeJSON(w, http.StatusOK, map[string]any{"games": publicGames(out, userID(r))})
 }
 
 // POST /v1/games/{id}/visibility — author-controlled sharing.
@@ -1265,9 +1265,8 @@ func (s *Server) handleFeed(w http.ResponseWriter, r *http.Request) {
 		if game == nil {
 			continue
 		}
-		publicGame := *game
-		publicGame.PlayableExpression = nil
-		legacyGames = append(legacyGames, &publicGame)
+		// The feed is the same for everyone, the owner included.
+		legacyGames = append(legacyGames, publicGame(game, ""))
 	}
 	writeJSON(w, 200, map[string]any{
 		"games": legacyGames, "scope": scope, "next_cursor": next,

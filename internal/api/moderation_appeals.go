@@ -7,6 +7,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"doodlequest/internal/comic"
 	"doodlequest/internal/model"
 	"doodlequest/internal/pipeline"
 )
@@ -24,6 +25,7 @@ func screenPublication(game *model.Game) []string {
 	}
 	parts := []string{game.Title, game.Intent, game.Caption, game.Idea}
 	parts = append(parts, game.Topics...)
+	parts = append(parts, comic.Texts(game.Comic)...)
 	for _, element := range game.Elements {
 		parts = append(parts, element.Label, element.Description)
 	}
