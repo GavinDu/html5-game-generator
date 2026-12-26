@@ -67,3 +67,14 @@ func TestPersistentStartupRefusesCorruptOrUnreadableSnapshot(t *testing.T) {
 		})
 	}
 }
+
+func TestListenAddress(t *testing.T) {
+	for _, c := range []struct{ host, port, want string }{
+		{"", "", ":8080"}, {"", "5000", ":5000"}, {"127.0.0.1", "5000", "127.0.0.1:5000"}, {" ::1 ", "", "[::1]:8080"},
+	} {
+		env := map[string]string{"DQ_LISTEN_HOST": c.host, "PORT": c.port}
+		if got := listenAddress(func(k string) string { return env[k] }); got != c.want {
+			t.Errorf("%+v: %s", c, got)
+		}
+	}
+}

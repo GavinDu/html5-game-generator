@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -113,13 +114,20 @@ func Run() {
 		log.Printf("poster backfill: %d game(s) got a poster", n)
 	}
 
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
-	}
-	addr := ":" + port
+	addr := listenAddress(os.Getenv)
 	log.Printf("doodlequest listening on %s", addr)
 	if err := http.ListenAndServe(addr, srv.Routes()); err != nil {
 		log.Fatal(err)
 	}
+}
+
+// listenAddress is every network interface, as hosting needs, unless
+// DQ_LISTEN_HOST names one: 127.0.0.1 keeps the server, and whatever model it
+// may ask, to this computer.
+func listenAddress(getenv func(string) string) string {
+	port := getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+	return net.JoinHostPort(strings.TrimSpace(getenv("DQ_LISTEN_HOST")), port)
 }

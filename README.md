@@ -7,7 +7,7 @@ official Anthropic Go SDK; builds anywhere (including Replit) with `go build`.
 
 ## Layout
 
-- `cmd/server` — entrypoint (`PORT` env, default 8080)
+- `cmd/server` — entrypoint (`PORT` env, default 8080; `DQ_LISTEN_HOST=127.0.0.1` keeps it to this computer)
 - `internal/model` — domain types (games, jobs, stages, groups, manifests)
 - `internal/store` — `Store` interface + in-memory implementation (swap for Postgres later)
 - `internal/pipeline` — async stage machine: spec → (user confirm, skipped with `auto_confirm`) → art → codegen → validate → publish

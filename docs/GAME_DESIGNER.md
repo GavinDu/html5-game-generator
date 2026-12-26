@@ -76,6 +76,11 @@ plan of whoever signed in, and the setting is for the whole gateway: whatever
 else asks it for ChatGPT goes the same way. This way is checked against its code and a
 stand-in only, not yet with an account.
 
+A server that asks a gateway on your own computer or through a tunnel should
+run with `DQ_LISTEN_HOST=127.0.0.1`. Otherwise it listens on every network
+interface, a Replit workspace may put that port on the internet, and strangers
+could use up the gateway by making games.
+
 ## What the adapter expects of an API
 
 `internal/llm/compat` uses the least an OpenAI-compatible API can offer, so
