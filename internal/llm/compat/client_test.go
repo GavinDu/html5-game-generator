@@ -144,7 +144,14 @@ func TestWhatFailuresMean(t *testing.T) {
 		"key":      {standin.Reply{Status: 401, Code: "invalid_api_key"}, Setup, 1},
 		"unknown":  {standin.Reply{Status: 424, Code: "provider_delivery_unknown"}, Unknown, 1},
 		"busy":     {standin.Reply{Status: 429, Code: "provider_busy", RetryAfter: 1}, Busy, 2},
-		"cooling":  {standin.Reply{Status: 502, Code: "all_providers_failed"}, Busy, 2},
+		"not sent": {standin.Reply{Status: 502, Code: "provider_send_not_ready"}, Busy, 2},
+		"broke":    {standin.Reply{Status: 502, Code: "provider_unavailable"}, Unknown, 1},
+		"cooling":  {standin.Reply{Status: 429, Code: "provider_unavailable", RetryAfter: 60}, Unknown, 1},
+		"no login": {standin.Reply{Status: 401, Code: "provider_session_expired"}, Setup, 1},
+		"no plan":  {standin.Reply{Status: 403, Code: "provider_access_denied"}, Setup, 1},
+		"no model": {standin.Reply{Status: 404, Code: "model_not_found"}, Setup, 1},
+		"used up":  {standin.Reply{Status: 429, Code: "provider_usage_limited"}, Blocked, 1},
+		"day done": {standin.Reply{Status: 429, Code: "daily_cap_reached", RetryAfter: 7200}, Blocked, 1},
 		"blocked":  {standin.Reply{Status: 503, Code: "provider_blocked"}, Blocked, 1},
 		"no quota": {standin.Reply{Status: 429, Code: "insufficient_quota"}, Setup, 1},
 	} {
@@ -163,6 +170,14 @@ func TestWhatFailuresMean(t *testing.T) {
 	}
 	if s.Calls() != 1 {
 		t.Fatalf("a blocked provider was asked %d times", s.Calls())
+	}
+	// A gateway's daily cap says when it ends, and nobody asks before that.
+	cl, _ = gateway(t, func(string, string) standin.Reply {
+		return standin.Reply{Status: 429, Code: "daily_cap_reached", RetryAfter: 7200}
+	})
+	_, _, _ = cl.Chat(context.Background(), []Message{{Role: "user", Content: "x"}})
+	if until, ok := cl.Paused(); !ok || time.Until(until) < 119*time.Minute {
+		t.Errorf("paused %v until %s", ok, until)
 	}
 	// A server that is not there is a setting to fix, not a busy one.
 	gone, _ := New(Config{BaseURL: "http://127.0.0.1:1/v1"})

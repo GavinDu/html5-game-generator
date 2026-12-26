@@ -175,6 +175,14 @@ func (c *Client) Name() string { return ProviderNames[0] + ":" + c.cfg.Model }
 // Model is the configured model name.
 func (c *Client) Model() string { return c.cfg.Model }
 
+// Paused says until when the client asks nobody, because a provider stopped
+// the account or its allowance is used up; ok is false when it may ask.
+func (c *Client) Paused() (until time.Time, ok bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.stopped, time.Now().Before(c.stopped)
+}
+
 // Timeout is how long one call may take.
 func (c *Client) Timeout() time.Duration { return c.cfg.Timeout }
 
@@ -200,7 +208,8 @@ const (
 	Refused Kind = "refused"
 	// Busy: nobody was free. Nothing was sent, so it may be tried again.
 	Busy Kind = "busy"
-	// Blocked: the provider stopped the account for a while.
+	// Blocked: the provider stopped the account for a while, or what its plan
+	// or the gateway allows is used up.
 	Blocked Kind = "blocked"
 	// Unknown: the prompt may have been delivered. Never sent again by
 	// itself, so one game is never asked for twice.
@@ -281,11 +290,8 @@ func (c *Client) ask(ctx context.Context, messages []Message, schema map[string]
 	case <-ctx.Done():
 		return "", usage, &Error{Kind: Busy, Message: "another game was still being designed"}
 	}
-	c.mu.Lock()
-	until := c.stopped
-	c.mu.Unlock()
-	if time.Now().Before(until) {
-		return "", usage, &Error{Kind: Blocked, Message: "the provider asked for a pause"}
+	if _, paused := c.Paused(); paused {
+		return "", usage, &Error{Kind: Blocked, Message: "the provider asked for a pause, or its allowance is used up"}
 	}
 	request := map[string]any{"model": c.cfg.Model, "messages": messages}
 	if schema != nil && c.cfg.ResponseFormat != ResponseFormats[0] {
@@ -414,13 +420,21 @@ func failure(resp *http.Response, raw []byte) *Error {
 	switch {
 	case e.Code == "provider_refused" || e.Code == "content_filter" || e.Code == "content_policy_violation":
 		e.Kind = Refused
-	case e.Code == "provider_blocked":
+	case slices.Contains([]string{"provider_blocked", "provider_usage_limited", "daily_cap_reached"}, e.Code):
+		// The account's plan or the gateway's own daily cap is used up, or
+		// the provider stopped the account: asking again soon only adds to it.
 		e.Kind = Blocked
 	case e.Status == http.StatusFailedDependency || e.Status == http.StatusRequestTimeout || e.Status == http.StatusGatewayTimeout:
 		e.Kind = Unknown
 	case e.Code == "insufficient_quota":
 		e.Kind = Setup
-	case e.Status == http.StatusTooManyRequests || e.Status == http.StatusBadGateway || e.Status == http.StatusServiceUnavailable:
+	case e.Code == "provider_send_not_ready":
+		e.Kind = Busy // the gateway is sure that nothing was sent
+	case e.Status == http.StatusBadGateway || e.Code == "provider_unavailable":
+		// It broke somewhere behind the gateway, maybe halfway through an
+		// answer that somebody's plan has paid for.
+		e.Kind = Unknown
+	case e.Status == http.StatusTooManyRequests || e.Status == http.StatusServiceUnavailable:
 		e.Kind = Busy
 	case e.Status >= 300 && e.Status < 500:
 		e.Kind = Setup

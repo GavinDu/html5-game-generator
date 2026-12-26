@@ -22,6 +22,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -177,6 +178,13 @@ func main() {
 		if !strings.Contains(b.Name, *only) {
 			continue
 		}
+		if client != nil {
+			// Going on would quietly count the rules' games as the model's.
+			if until, paused := client.Paused(); paused {
+				fmt.Printf("Stopped before %s: the model's allowance is used up or its account was paused, until %s at least.\n", b.Name, until.Format(time.Kitchen))
+				break
+			}
+		}
 		current, round = b.Name, 0
 		o := explore(runner, b)
 		o.Requests = round
@@ -197,14 +205,20 @@ func main() {
 		fmt.Println()
 	}
 	var rules, kept float64
-	better, n := 0, 0
+	better, n, designed := 0, 0, 0
 	for _, o := range all {
 		if o.Error == "" {
 			rules, kept, n = rules+o.Rules, kept+o.Kept, n+1
 			if o.Kept > o.Rules {
 				better++
 			}
+			if slices.ContainsFunc(o.Designs, func(d played) bool { return !d.Rules }) {
+				designed++
+			}
 		}
+	}
+	if client != nil {
+		fmt.Printf("%d of %d games got a design they could use from %s.\n", designed, n, who)
 	}
 	if n > 0 {
 		fresh(lab, all)

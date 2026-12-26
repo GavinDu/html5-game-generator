@@ -66,6 +66,14 @@ A gateway is the same with its own address. `DQ_LLM_MODEL=auto` lets it pick;
 `provider/model` keeps it on one provider. One in front of a chat product is
 bound by that product's terms and its daily cap.
 
+A gateway that reaches ChatGPT through OpenAI's own sign-in for apps
+(`transport: chatgpt_oauth` in Chat-Gateway) needs
+`DQ_LLM_MODEL=chatgpt/chatgpt`; the gateway's `oauth_model` picks the model
+behind it. That connection ends any answer after 150 seconds, whatever the
+timeouts say, so start with `-designs 1`. Every request counts toward the
+plan of whoever signed in. This way is checked against its code and a
+stand-in only, not yet with an account.
+
 ## What the adapter expects of an API
 
 `internal/llm/compat` uses the least an OpenAI-compatible API can offer, so
@@ -77,9 +85,11 @@ server.
 - JSON is asked for in words and read out of whatever comes back: a code
   fence, a sentence or thinking before it, a reference line after it, a
   comma too many. Of an answer cut off, the designs that are whole are used.
-- One request at a time. A busy answer (429, 502, 503 with a wait) is waited
-  for once. A refusal is final. An answer that may have been delivered (424)
-  is never asked for again. A blocked provider is left alone for 30 minutes.
+- One request at a time. A busy answer (429, 503) is waited for once. A
+  refusal is final. An answer that may have been delivered (424), or that
+  broke behind the gateway (502), is never asked for again. A blocked
+  provider, a used-up plan and a daily cap are left alone for 30 minutes, or
+  for as long as the answer says. The design lab stops there and says so.
 - When none of the designs can be used the model hears once what was wrong,
   so a game costs at most two requests a round.
 
