@@ -62,16 +62,18 @@ go run ./cmd/design-lab -from model -drawn 6 -out /tmp/dev                    # 
 go run ./cmd/server                                                           # the server, with the model as its designer
 ```
 
-A gateway is the same with its own address. `DQ_LLM_MODEL=auto` lets it pick;
-`provider/model` keeps it on one provider. One in front of a chat product is
-bound by that product's terms and its daily cap.
+A gateway is the same with its own address. `DQ_LLM_MODEL=auto` lets it pick,
+and one that shares requests out may answer each from another AI: always name
+`provider/model` for a run whose scores are to say something about one. One in
+front of a chat product is bound by that product's terms and its daily cap.
 
 A gateway that reaches ChatGPT through OpenAI's own sign-in for apps
 (`transport: chatgpt_oauth` in Chat-Gateway) needs
 `DQ_LLM_MODEL=chatgpt/chatgpt`; the gateway's `oauth_model` picks the model
 behind it. That connection ends any answer after 150 seconds, whatever the
 timeouts say, so start with `-designs 1`. Every request counts toward the
-plan of whoever signed in. This way is checked against its code and a
+plan of whoever signed in, and the setting is for the whole gateway: whatever
+else asks it for ChatGPT goes the same way. This way is checked against its code and a
 stand-in only, not yet with an account.
 
 ## What the adapter expects of an API
