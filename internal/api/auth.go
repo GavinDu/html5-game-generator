@@ -119,6 +119,7 @@ func requiresUserAuth(r *http.Request) bool {
 		r.URL.Path == "/v1/moderation/contact" ||
 		r.URL.Path == "/v1/moderation/reports" ||
 		r.URL.Path == "/v1/moderation/audit" ||
+		r.URL.Path == "/v1/moderation/comics" ||
 		strings.HasSuffix(r.URL.Path, "/moderation") ||
 		strings.Contains(r.URL.Path, "/moderation/reports/") ||
 		strings.HasSuffix(r.URL.Path, "/quarantine") ||

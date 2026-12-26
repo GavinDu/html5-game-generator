@@ -141,6 +141,8 @@ type feedCard struct {
 	Package            feedCardPackage         `json:"package"`
 	PlayableExpression *feedPlayableExpression `json:"playable_expression,omitempty"`
 	RemixOf            *feedRemixOf            `json:"remix_of,omitempty"`
+	// Comic tells the game's story in panels (see comic.go).
+	Comic *comicView `json:"comic,omitempty"`
 }
 
 // buildFeedCards creates the additive, versioned lightweight card view without
@@ -270,6 +272,7 @@ func (s *Server) buildFeedCards(ctx context.Context, games []*model.Game, viewer
 			// version's stored preview; otherwise the card stays
 			// pending rather than inventing a URL or metrics.
 			Preview: preview,
+			Comic:   s.publicComic(game, preview),
 			Stats:   statsPtr,
 			Viewer: feedCardViewer{
 				Liked:     liked[game.ID],

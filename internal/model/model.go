@@ -292,8 +292,12 @@ type Game struct {
 	// its feed card. It is set only at publish, and only when the creator
 	// keeps it in the publish form, so the public line is always one they
 	// chose to share (Intent stays the private generation input).
-	Idea             string           `json:"idea,omitempty"`
-	Topics           []string         `json:"topics,omitempty"`
+	Idea   string   `json:"idea,omitempty"`
+	Topics []string `json:"topics,omitempty"`
+	// Comic is the comic the creator chose to tell this game's story with.
+	// It may name their original pictures, so it is only ever set from
+	// their own choice and shown to others once reviewed (internal/comic).
+	Comic            *Comic           `json:"comic,omitempty"`
 	PublishedAt      *time.Time       `json:"published_at,omitempty"`
 	PublishedVersion int              `json:"published_version,omitempty"`
 	RemixParentID    string           `json:"remix_parent_id,omitempty"`
@@ -314,6 +318,34 @@ type Game struct {
 	PlayCheck *PlayCheck `json:"play_check,omitempty"`
 	CreatedAt time.Time  `json:"created_at"`
 	UpdatedAt time.Time  `json:"updated_at"`
+}
+
+// Comic is a posted game's story as a short comic. Pictures are named, not
+// embedded: the delivery endpoint serves a creator's original only while an
+// approved comic names it.
+type Comic struct {
+	// Revision counts the creator's changes, so a review belongs to exactly
+	// what the reviewer saw.
+	Revision int `json:"revision"`
+	// Status is pending, approved, rejected or removed.
+	Status string       `json:"status"`
+	Panels []ComicPanel `json:"panels"`
+	// Why is the creator's answer to "Why did you make this?".
+	Why       string    `json:"why,omitempty"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// ComicPanel is one panel: a picture, words, or both. The first panel is the
+// cover.
+type ComicPanel struct {
+	// Picture is "asset_<n>" or "drawing" for the creator's original,
+	// "art:<asset id>" for a picture of the game itself, or "".
+	Picture string `json:"picture,omitempty"`
+	Text    string `json:"text,omitempty"`
+	// From is who wrote Text: creator or ai. The server decides it.
+	From string `json:"from,omitempty"`
+	// Speech draws Text as a speech bubble instead of a caption.
+	Speech bool `json:"speech,omitempty"`
 }
 
 // PlayCheck is what the publish-time browser play check saw: a bot

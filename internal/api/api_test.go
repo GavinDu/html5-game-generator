@@ -65,8 +65,14 @@ func waitJob(t *testing.T, srv *Server, jobID string, want model.JobStatus) *mod
 	// about a second, and many times that under the race detector on a busy
 	// machine.
 	deadline := time.Now().Add(60 * time.Second)
+	owner := "" // only the owner is shown the design
+	if job, ok := srv.store.GetJob(jobID); ok {
+		if game, ok := srv.store.GetGame(job.GameID); ok {
+			owner = game.OwnerID
+		}
+	}
 	for time.Now().Before(deadline) {
-		rec := do(t, srv, "GET", "/v1/jobs/"+jobID, nil, "")
+		rec := do(t, srv, "GET", "/v1/jobs/"+jobID, nil, owner)
 		var job model.Job
 		decode(t, rec, &job)
 		if job.Status == want || job.Status == model.JobFailed {

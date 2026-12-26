@@ -338,6 +338,7 @@ func (s *Server) handleDeleteAccount(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	s.removeOwnerComics(subject)
 	writeJSON(w, http.StatusOK, map[string]any{"deleted": true, "subject": subject})
 }
 

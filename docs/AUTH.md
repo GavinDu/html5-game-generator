@@ -79,6 +79,8 @@ subjects.
 - After deletion the subject's bearer tokens are rejected (401 on
   protected routes, no identity on public reads) and re-issuance for
   the same Apple identity is refused (403). Deletion is final.
+- The account's comics are taken down: they can hold the person's own
+  pictures and words (docs/COMIC.md).
 - **Published games are not deleted.** They are public content
   addressed by an opaque identifier that carries no personal data
   (no name, email, or avatar is ever stored), and deleting them would

@@ -74,6 +74,9 @@ type publishPostRequest struct {
 	Topics        []string `json:"topics"`
 	RemixParentID string   `json:"remix_parent_id,omitempty"`
 	AllowRemixes  bool     `json:"allow_remixes"`
+	// Comic is what the creator chose to show of their pictures and story.
+	// Without it nothing of theirs goes public beyond caption and idea.
+	Comic *comicRequest `json:"comic,omitempty"`
 }
 type textRequest struct {
 	Body string `json:"body"`
@@ -307,6 +310,13 @@ func (s *Server) registerSocialRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE /v1/users/{id}/block", s.handleUnblock)
 	mux.HandleFunc("POST /v1/games/{id}/publish", s.handlePublishPost)
 	mux.HandleFunc("GET /v1/games/{id}/post", s.handleGetPost)
+	mux.HandleFunc("GET /v1/games/{id}/comic", s.handleGetComic)
+	mux.HandleFunc("GET /v1/games/{id}/comic/draft", s.handleComicDraft)
+	mux.HandleFunc("PUT /v1/games/{id}/comic", s.handlePutComic)
+	mux.HandleFunc("DELETE /v1/games/{id}/comic", s.handleDeleteComic)
+	mux.HandleFunc("GET /v1/games/{id}/comic/{revision}/{picture}", s.handleComicPicture)
+	mux.HandleFunc("POST /v1/games/{id}/comic/moderation", s.handleModerateComic)
+	mux.HandleFunc("GET /v1/moderation/comics", s.handlePendingComics)
 	mux.HandleFunc("POST /v1/games/{id}/reactions", s.handleSetReaction)
 	mux.HandleFunc("DELETE /v1/games/{id}/reactions", s.handleDeleteReaction)
 	mux.HandleFunc("GET /v1/games/{id}/comments", s.handleListComments)
@@ -643,7 +653,7 @@ func (s *Server) handleCreatorProfile(w http.ResponseWriter, r *http.Request) {
 	_, isFollowing := s.follows[viewer][id]
 	_, followsBack := s.follows[id][viewer]
 	s.socialMu.RUnlock()
-	writeJSON(w, http.StatusOK, map[string]any{"creator_id": id, "display_name": profile.DisplayName, "avatar_url": profile.AvatarURL, "posts": games, "post_count": len(games), "follower_count": followers, "following_count": following, "is_following": isFollowing, "is_friend": isFollowing && followsBack})
+	writeJSON(w, http.StatusOK, map[string]any{"creator_id": id, "display_name": profile.DisplayName, "avatar_url": profile.AvatarURL, "posts": publicGames(games, viewer), "post_count": len(games), "follower_count": followers, "following_count": following, "is_following": isFollowing, "is_friend": isFollowing && followsBack})
 }
 func (s *Server) handlePublishPost(w http.ResponseWriter, r *http.Request) {
 	var req publishPostRequest
@@ -705,6 +715,15 @@ func (s *Server) handlePublishPost(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	var chosen *model.Comic
+	if req.Comic != nil {
+		c, problem := s.chosenComic(r.Context(), g, req.Comic)
+		if problem != nil {
+			writeErrorCode(w, problem.status, problem.code, problem.message)
+			return
+		}
+		chosen = c
+	}
 	original := *g
 	if g.Manifest != nil {
 		manifest := *g.Manifest
@@ -721,6 +740,11 @@ func (s *Server) handlePublishPost(w http.ResponseWriter, r *http.Request) {
 	g.PublishedAt = &now
 	g.PublishedVersion = 1
 	g.ModerationStatus = "pending"
+	if chosen != nil {
+		// The post and its comic are reviewed together.
+		chosen.Revision, chosen.UpdatedAt = 1, now
+		g.Comic = chosen
+	}
 	g.Visibility = model.VisibilityPublic
 	if g.Manifest != nil {
 		g.Manifest.Visibility = model.VisibilityPublic
@@ -778,7 +802,7 @@ func (s *Server) handleGetPost(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusServiceUnavailable, "could not read engagement summary")
 		return
 	}
-	writeJSON(w, 200, map[string]any{"post": g, "engagement": engagement})
+	writeJSON(w, 200, map[string]any{"post": publicGame(g, userID(r)), "engagement": engagement})
 }
 func (s *Server) handleSetReaction(w http.ResponseWriter, r *http.Request) {
 	var req reactionRequest
@@ -1243,7 +1267,7 @@ func (s *Server) handleSavedGames(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusServiceUnavailable, "could not read block relations")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"games": games})
+	writeJSON(w, http.StatusOK, map[string]any{"games": publicGames(games, viewer)})
 }
 
 // writeSavedGamesPage filters one store page of saved ids and returns
@@ -1255,7 +1279,7 @@ func (s *Server) writeSavedGamesPage(w http.ResponseWriter, r *http.Request, vie
 		writeErr(w, http.StatusServiceUnavailable, "could not read block relations")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"games": games, "next_cursor": nextCursor})
+	writeJSON(w, http.StatusOK, map[string]any{"games": publicGames(games, viewer), "next_cursor": nextCursor})
 }
 
 // savedGamesFiltered applies block and availability filtering to a
@@ -1605,6 +1629,7 @@ func (s *Server) handleModerateGame(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	g.ModerationStatus = req.Status
+	moderateComicWithPost(g, req.Status)
 	g.QuarantineReason = moderationReason
 	g.UpdatedAt = time.Now().UTC()
 	if req.Status == "quarantined" {

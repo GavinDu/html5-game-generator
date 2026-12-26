@@ -55,8 +55,13 @@ Social state uses a local JSON snapshot plus an append-only JSONL event file. Fo
 - `cards[].stats.comments` is the number of comments on the game, absent when there are none.
 - `cards[].remix_of` is `{"game_id","title","creator"}` for a post published with a `remix_parent_id`. It is absent once the original is no longer public, or when the viewer and its creator have blocked each other.
 
+## Comics
+
+- `cards[].comic` tells the game's story in panels: the creator's own comic when they chose one, otherwise one made of what the game already shows. `POST /v1/games/{id}/publish` takes their choice as `comic`. See [COMIC.md](COMIC.md).
+
 ## Moderation
 
+- `GET /v1/moderation/comics` and `POST /v1/games/{id}/comic/moderation` review comics changed after their post was reviewed.
 - `GET /v1/moderation/reports` lists reports; `POST /v1/moderation/reports/{reportID}/resolve` resolves one.
 - `POST /v1/games/{id}/moderation` with `{"status":"approved|rejected|quarantined","reason":"..."}`.
 - Both moderation endpoints require `DQ_MODERATION_TOKEN` to be configured and the matching `X-Moderation-Token` header. If the secret is not configured, they return 503 rather than allowing an unprotected moderation action.
