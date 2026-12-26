@@ -136,7 +136,7 @@ func TestComicShowsOnlyWhatItsCreatorChoseAndAPersonApproved(t *testing.T) {
 
 	c := feedComicOf(t, srv, id)
 	if c.Source != "author" || len(c.Panels) != 2 || c.Why == "" || c.Panels[0].ImageURL != pic ||
-		c.Panels[0].Kind != "photo" || c.Panels[0].From != "creator" || !c.Panels[1].Speech || c.Panels[1].Kind != "art" {
+		c.Panels[0].Kind != "photo" || c.Panels[0].Aspect != 1 || c.Panels[0].From != "creator" || !c.Panels[1].Speech || c.Panels[1].Kind != "art" {
 		t.Fatalf("public comic: %+v", c)
 	}
 	rec = as(t, srv, "GET", pic, nil, "", false)
@@ -244,7 +244,7 @@ func TestChangingAndRemovingAComic(t *testing.T) {
 	}
 
 	want(t, as(t, srv, "DELETE", path+"/comic", nil, "viewer", false), http.StatusNotFound)
-	want(t, as(t, srv, "DELETE", path+"/comic", nil, "kid-1", false), http.StatusNoContent)
+	want(t, as(t, srv, "DELETE", path+"/comic", nil, "kid-1", false), http.StatusOK)
 	want(t, as(t, srv, "GET", path+"/comic/2/asset_2", nil, "viewer", false), http.StatusNotFound)
 	want(t, review(2, "approved"), http.StatusNotFound)
 	want(t, as(t, srv, "PUT", path+"/comic", map[string]any{"panels": panels}, "kid-1", false), http.StatusAccepted)

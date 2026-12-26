@@ -14,8 +14,11 @@ package api
 // their owner, for a reviewer, or while an approved comic names them.
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"image"
+	"math"
 	"net/http"
 	"net/url"
 	"os"
@@ -47,6 +50,8 @@ type comicPanelView struct {
 	Kind     string `json:"kind"`
 	ImageURL string `json:"image_url,omitempty"`
 	Text     string `json:"text,omitempty"`
+	// Aspect is width / height, so a client can leave room before it loads.
+	Aspect float64 `json:"aspect,omitempty"`
 	// From is creator, ai, or absent when it is not known.
 	From   string `json:"from,omitempty"`
 	Speech bool   `json:"speech,omitempty"`
@@ -157,7 +162,7 @@ func comicPictureURL(gameID, revision, picture string) string {
 
 // comicPanelViews resolves picture names to addresses. revision says under
 // which review state the originals are asked for.
-func comicPanelViews(g *model.Game, panels []model.ComicPanel, revision, posterURL string, draft bool) []comicPanelView {
+func (s *Server) comicPanelViews(g *model.Game, panels []model.ComicPanel, revision, posterURL string, draft bool) []comicPanelView {
 	out := make([]comicPanelView, 0, len(panels))
 	for _, p := range panels {
 		v := comicPanelView{Kind: "words", Text: p.Text, From: p.From, Speech: p.Speech}
@@ -167,6 +172,11 @@ func comicPanelViews(g *model.Game, panels []model.ComicPanel, revision, posterU
 			v.Kind, v.ImageURL = comic.KindPoster, posterURL
 		} else if p.Picture != "" {
 			v.Kind, v.ImageURL = comic.KindPhoto, comicPictureURL(g.ID, revision, p.Picture)
+			if data, _, ok := s.comicOriginal(g, p.Picture); ok {
+				if size, _, err := image.DecodeConfig(bytes.NewReader(data)); err == nil && size.Height > 0 {
+					v.Aspect = math.Round(100*float64(size.Width)/float64(size.Height)) / 100
+				}
+			}
 		}
 		if draft {
 			v.Picture = p.Picture
@@ -181,7 +191,7 @@ func comicPanelViews(g *model.Game, panels []model.ComicPanel, revision, posterU
 func (s *Server) publicComic(g *model.Game, preview feedPreview) *comicView {
 	if c := g.Comic; c != nil && c.Status == comic.Approved && len(c.Panels) > 0 {
 		return &comicView{Source: "author", Why: c.Why,
-			Panels: comicPanelViews(g, c.Panels, strconv.Itoa(c.Revision), "", false)}
+			Panels: s.comicPanelViews(g, c.Panels, strconv.Itoa(c.Revision), "", false)}
 	}
 	src := s.comicSource(g, false)
 	published := g.Idea
@@ -192,7 +202,7 @@ func (s *Server) publicComic(g *model.Game, preview feedPreview) *comicView {
 	if len(panels) == 0 {
 		return nil
 	}
-	return &comicView{Source: "game", Panels: comicPanelViews(g, panels, "", preview.PosterURL, false)}
+	return &comicView{Source: "game", Panels: s.comicPanelViews(g, panels, "", preview.PosterURL, false)}
 }
 
 func (s *Server) handleGetComic(w http.ResponseWriter, r *http.Request) {
@@ -237,12 +247,12 @@ func (s *Server) handleComicDraft(w http.ResponseWriter, r *http.Request) {
 	}
 	pictures := make([]comicPictureView, 0, len(src.photos)+len(src.art))
 	for _, p := range append(slices.Clone(src.photos), src.art...) {
-		one := comicPanelViews(g, []model.ComicPanel{{Picture: p.ID}}, draftRevision, "", true)[0]
+		one := s.comicPanelViews(g, []model.ComicPanel{{Picture: p.ID}}, draftRevision, "", true)[0]
 		pictures = append(pictures, comicPictureView{Picture: p.ID, Kind: p.Kind, Label: p.Label, ImageURL: one.ImageURL})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"game_id": g.ID, "title": g.Title, "status": status, "why": why,
-		"panels": comicPanelViews(g, panels, draftRevision, "", true), "pictures": pictures,
+		"panels": s.comicPanelViews(g, panels, draftRevision, "", true), "pictures": pictures,
 		"limits": map[string]int{"panels": comic.MaxPanels, "text": comic.MaxText, "why": comic.MaxWhy},
 	})
 }
@@ -353,7 +363,7 @@ func (s *Server) handleDeleteComic(w http.ResponseWriter, r *http.Request) {
 		&model.Comic{Revision: g.Comic.Revision, Status: comic.Removed, UpdatedAt: time.Now().UTC()}, "comic_removed") {
 		return
 	}
-	w.WriteHeader(http.StatusNoContent)
+	writeJSON(w, http.StatusOK, map[string]any{"game_id": g.ID, "status": ""})
 }
 
 // saveComic records the change, then makes it. The comic that was showing
@@ -405,6 +415,9 @@ func (s *Server) handleComicPicture(w http.ResponseWriter, r *http.Request) {
 	etag := strongETag(data)
 	w.Header().Set("ETag", etag)
 	w.Header().Set("Cache-Control", "private, no-cache")
+	if revision == draftRevision {
+		w.Header().Set("Cache-Control", "private, no-store")
+	}
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	if r.Header.Get("If-None-Match") == etag {
 		w.WriteHeader(http.StatusNotModified)
@@ -437,7 +450,7 @@ func (s *Server) handlePendingComics(w http.ResponseWriter, r *http.Request) {
 	for _, g := range s.store.ListGames() {
 		if c := g.Comic; c != nil && c.Status == comic.Pending {
 			rows = append(rows, row{g.ID, g.Title, g.OwnerID, g.ModerationStatus, c.Revision, c.UpdatedAt,
-				comicPanelViews(g, c.Panels, strconv.Itoa(c.Revision), "", false), c.Why})
+				s.comicPanelViews(g, c.Panels, strconv.Itoa(c.Revision), "", false), c.Why})
 		}
 	}
 	slices.SortStableFunc(rows, func(a, b row) int { return a.UpdatedAt.Compare(b.UpdatedAt) })

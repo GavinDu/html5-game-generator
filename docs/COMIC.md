@@ -23,6 +23,7 @@ Every feed card has a `comic` (absent only when there is nothing to show):
 ```
 
 The first panel is the cover. `kind` is `photo`, `art`, `poster` or `words`.
+A photo also has its `aspect` (width / height).
 `from` says who wrote the line: `creator`, `ai`, or absent when it is not
 known. The server decides it: a line the generator wrote stays `ai` until its
 creator rewords it, whatever a request says. `speech` asks for a speech
