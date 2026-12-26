@@ -64,7 +64,7 @@ type Picture struct {
 // Suggest lays out a comic from everything the creator gave: the hero's
 // picture is the cover, the other pictures follow in their order, and the
 // story lines are spread over them in order. A picture with no line keeps the
-// creator's caption, and lines left over are told over the game's own art.
+// creator's caption when it is more than a name, and lines left over are told over the game's own art.
 // The creator then takes out or rewords what they like.
 func Suggest(photos, art []Picture, lines []model.StoryLine) []model.ComicPanel {
 	pictures := heroFirst(photos)
@@ -93,7 +93,8 @@ func Suggest(photos, art []Picture, lines []model.StoryLine) []model.ComicPanel 
 		panels[at].Text, panels[at].From, panels[at].Speech = line.Text, line.From, IsSpeech(line.Text)
 	}
 	for i := range panels {
-		if panels[i].Text == "" && i < len(pictures) && pictures[i].Words {
+		// One word is a name ("dog"), not a line of a story.
+		if panels[i].Text == "" && i < len(pictures) && pictures[i].Words && strings.Contains(fold(pictures[i].Label), " ") {
 			panels[i].Text, panels[i].From = clip(pictures[i].Label), FromCreator
 		}
 	}

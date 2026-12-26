@@ -34,7 +34,7 @@ bubble. There is never a `why` in a `game` comic, and a game's private
 
 - `GET /v1/games/{id}/comic/draft`, for the owner of a finished game, lays out
   everything they gave: the hero's picture as the cover, the other pictures in
-  order, the story lines spread over them, their captions where there is no
+  order, the story lines spread over them, their longer captions where there is no
   line, and the game's art for lines left over. Once there is a comic, it
   lays out that one. It also lists every `picture` that can be used, also the
   ones left out, and the `limits` (12 panels, 140 characters a line, 280 for
