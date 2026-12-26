@@ -68,10 +68,11 @@ type comicView struct {
 }
 
 type comicPictureView struct {
-	Picture  string `json:"picture"`
-	Kind     string `json:"kind"`
-	Label    string `json:"label,omitempty"`
-	ImageURL string `json:"image_url"`
+	Picture  string  `json:"picture"`
+	Kind     string  `json:"kind"`
+	Label    string  `json:"label,omitempty"`
+	ImageURL string  `json:"image_url"`
+	Aspect   float64 `json:"aspect,omitempty"`
 }
 
 // comicSource is everything a game's comic can be made of.
@@ -248,7 +249,7 @@ func (s *Server) handleComicDraft(w http.ResponseWriter, r *http.Request) {
 	pictures := make([]comicPictureView, 0, len(src.photos)+len(src.art))
 	for _, p := range append(slices.Clone(src.photos), src.art...) {
 		one := s.comicPanelViews(g, []model.ComicPanel{{Picture: p.ID}}, draftRevision, "", true)[0]
-		pictures = append(pictures, comicPictureView{Picture: p.ID, Kind: p.Kind, Label: p.Label, ImageURL: one.ImageURL})
+		pictures = append(pictures, comicPictureView{Picture: p.ID, Kind: p.Kind, Label: p.Label, ImageURL: one.ImageURL, Aspect: one.Aspect})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"game_id": g.ID, "title": g.Title, "status": status, "why": why,

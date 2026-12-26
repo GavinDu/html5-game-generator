@@ -110,6 +110,9 @@ func TestComicShowsOnlyWhatItsCreatorChoseAndAPersonApproved(t *testing.T) {
 		draft.Panels[0].From != "ai" || draft.Panels[1].From != "creator" || draft.Panels[2].Kind != "art" {
 		t.Fatalf("draft panels: %+v", draft.Panels)
 	}
+	if len(draft.Pictures) < 2 || draft.Pictures[1].Picture != "asset_2" || draft.Pictures[1].Aspect != 1 {
+		t.Fatalf("draft pictures: %+v", draft.Pictures)
+	}
 	want(t, as(t, srv, "GET", draft.Panels[0].ImageURL, nil, "kid-1", false), http.StatusOK)
 	want(t, as(t, srv, "GET", draft.Panels[0].ImageURL, nil, "viewer", false), http.StatusNotFound)
 	want(t, as(t, srv, "GET", draft.Panels[0].ImageURL, nil, "", false), http.StatusNotFound)
