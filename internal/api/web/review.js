@@ -269,7 +269,7 @@ function rejectSheet(item, past) {
   openSheet(el('h2', { id: 'sheet-title', text: item.kind === 'comic' ? 'Reject this comic?' : 'Reject this game?' }),
     el('p', { class: 'muted', text: item.kind === 'comic' ? 'It stays hidden, and the game keeps the comic drawn from it. The reason goes in your review record.'
       : 'It stays hidden from everyone but its creator. The creator may be able to read the reason.' }),
-    el('fieldset', { class: 'reasons', 'aria-label': 'Reason' }, ...REASONS.map((reason, i) =>
+    el('fieldset', { class: 'reasons', 'aria-label': 'Reason', onchange: () => sheetError('') }, ...REASONS.map((reason, i) =>
       el('label', {}, el('input', { type: 'radio', name: 'reason', value: reason, id: `reason-${i}` }), reason))),
     note,
     el('button', { type: 'button', class: 'reject', id: 'confirm-reject', text: 'Reject', onclick: () => {
@@ -283,7 +283,7 @@ function rejectSheet(item, past) {
 function sheetError(message) {
   const error = document.getElementById('sheet-error');
   error.textContent = message;
-  error.hidden = false;
+  error.hidden = !message;
 }
 
 async function decide(item, past, choice) {
