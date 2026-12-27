@@ -55,9 +55,11 @@ try {
   page.on('console', msg => { if (/Content Security Policy/i.test(msg.text())) pageErrors.push(msg.text()); });
   const shot = name => page.screenshot({ path: `${shots}/${name}-${engineName}.png` });
   const fits = async () => {
-    const { scroll, width, small } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: innerWidth,
+    const { scroll, width, small, wide } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: innerWidth,
+      wide: [...document.querySelectorAll('main *')].filter(n => !n.closest('.decide') && n.getClientRects().length && n.getBoundingClientRect().right > innerWidth - 15).map(n => n.textContent || n.tagName),
       small: [...document.querySelectorAll('button, a, dialog label')].filter(n => n.getClientRects().length && n.getBoundingClientRect().height < 44).map(n => n.textContent) }));
     assert.ok(scroll <= width, `wider than the phone: ${scroll}`);
+    assert.deepEqual(wide, [], 'everything stays inside the right margin');
     assert.deepEqual(small, [], 'every control is at least 44 points tall');
   };
 
@@ -155,6 +157,7 @@ try {
   await page.locator('#confirm-reject').click();
   await page.locator('#sheet-error').filter({ hasText: 'Pick a reason' }).waitFor();
   await page.getByLabel("The game doesn't work").check();
+  await page.locator('#sheet-error').waitFor({ state: 'hidden' });
   await fits();
   await shot('6-reject');
   await page.locator('#confirm-reject').click();

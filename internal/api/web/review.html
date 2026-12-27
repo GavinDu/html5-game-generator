@@ -36,7 +36,7 @@
   form.card { display: grid; gap: 12px; }
   .note { background: rgba(255,143,143,.13); border: 1px solid rgba(255,143,143,.5); border-radius: 12px; padding: 10px 12px; margin: 12px 0 0; font-size: 15px; }
 
-  .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .rows { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .rows button { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px; font-weight: 400;
     background: var(--surface); border-radius: 16px; }
   .thumb { width: 72px; height: 72px; flex: none; border-radius: 12px; object-fit: cover;
