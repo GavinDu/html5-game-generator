@@ -1,0 +1,45 @@
+name: Review screen pictures (temporary)
+on:
+  push:
+    branches: [tmp/review-shots]
+permissions:
+  contents: read
+jobs:
+  shots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+        working-directory: tools/playtest
+      - run: npx --prefix tools/playtest playwright install --with-deps ${{ matrix.browser }}
+      - run: |
+          go build -o /tmp/dq-server ./cmd/server
+          mkdir -p /tmp/s
+          PORT=18103 INVENTORY_DIR=inventory DQ_STORE_FILE=/tmp/s/store.json DQ_SOCIAL_STATE_FILE=/tmp/s/social.json \
+            DQ_MODERATION_AUDIT_FILE=/tmp/s/audit.jsonl DQ_AUTH_HMAC_SECRET=ci-only-web-app-secret DQ_WEB_ACCESS_CODE=ci-web-code \
+            DQ_MODERATION_TOKEN=ci-only-review-password /tmp/dq-server > /tmp/server.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:18103/healthz && break || sleep 1; done
+          timeout 240 node tools/playtest/review-screen-test.mjs --browser ${{ matrix.browser }} --shots /tmp/shots
+      - if: always()
+        run: |
+          python3 - <<'PY'
+          import base64, glob, os, subprocess
+          for f in sorted(glob.glob('/tmp/shots/*.png')):
+              out = f[:-4] + '.jpg'
+              subprocess.run(['convert', f, '-quality', '82', out], check=True)
+              data = base64.b64encode(open(out, 'rb').read()).decode()
+              for i in range(0, len(data), 8000):
+                  print('SHOT', os.path.basename(out), i // 8000, data[i:i + 8000])
+          PY
