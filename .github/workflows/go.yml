@@ -209,6 +209,29 @@ jobs:
           path: |
             /tmp/web-app-${{ matrix.browser }}/
             /tmp/dq-web-app-server.log
+      - name: Verify the review screen end to end (sign in, look, play, approve, reject)
+        run: |
+          mkdir -p /tmp/review-screen-state
+          PORT=18103 INVENTORY_DIR=inventory \
+            DQ_STORE_FILE=/tmp/review-screen-state/store.json \
+            DQ_SOCIAL_STATE_FILE=/tmp/review-screen-state/social.json \
+            DQ_MODERATION_AUDIT_FILE=/tmp/review-screen-state/audit.jsonl \
+            DQ_AUTH_HMAC_SECRET=ci-only-web-app-secret \
+            DQ_WEB_ACCESS_CODE=ci-web-code \
+            DQ_MODERATION_TOKEN=ci-only-review-password \
+            /tmp/dq-server > /tmp/dq-review-screen-server.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:18103/healthz && break || sleep 1
+          done
+          node tools/playtest/review-screen-test.mjs --base http://localhost:18103 --browser ${{ matrix.browser }} --code ci-web-code --password ci-only-review-password --shots /tmp/review-screen-${{ matrix.browser }}
+      - name: Upload review screen screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: review-screen-${{ matrix.browser }}
+          path: |
+            /tmp/review-screen-${{ matrix.browser }}/
+            /tmp/dq-review-screen-server.log
       - name: Verify authored orientation and pause/resume policy
         run: node tools/playtest/orientation-policy-test.mjs --base http://localhost:18099 --browser ${{ matrix.browser }} --shots /tmp/orientation-policy-${{ matrix.browser }}
       - name: Upload orientation policy screenshots

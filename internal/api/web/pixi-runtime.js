@@ -636,14 +636,15 @@ if (playPresentation) {
   document.body.classList.add('dq-play');
   document.body.dataset.presentation = 'play';
   const entry = params.get('entry');
-  if (entry === 'feed' || entry === 'app') {
-    // entry=app comes from the phone web app (/app); entry=feed from /player.
-    const home = entry === 'app' ? '/app' : '/player';
+  if (entry === 'feed' || entry === 'app' || entry === 'review') {
+    // entry=app comes from the phone web app (/app); entry=feed from /player;
+    // entry=review from the review screen (/review).
+    const home = entry === 'review' ? '/review' : entry === 'app' ? '/app' : '/player';
     const back = document.createElement('a');
     back.id = 'feed-return';
     back.href = home;
-    back.textContent = '‹ Feed';
-    back.setAttribute('aria-label', 'Return to feed');
+    back.textContent = entry === 'review' ? '‹ Review' : '‹ Feed';
+    back.setAttribute('aria-label', entry === 'review' ? 'Return to review' : 'Return to feed');
     back.addEventListener('click', event => {
       const previous = document.referrer ? new URL(document.referrer) : null;
       if (previous?.origin === location.origin && previous.pathname === home && !previous.searchParams.has('game')) {

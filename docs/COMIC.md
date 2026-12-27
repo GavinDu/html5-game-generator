@@ -61,7 +61,8 @@ carry no camera or location data.
 ## Review
 
 Approving or rejecting a post (`POST /v1/games/{id}/moderation`) decides on
-the comic it was sent with. A comic changed later waits on its own:
+the comic it was sent with. A comic changed later waits on its own. The operator does both on the review
+screen ([MODERATION.md](MODERATION.md)); underneath it:
 
 - `GET /v1/moderation/comics` lists the ones waiting, with their pictures.
 - `POST /v1/games/{id}/comic/moderation` with `{"status": "approved",
