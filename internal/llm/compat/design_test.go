@@ -11,6 +11,7 @@ import (
 
 	"doodlequest/internal/creative"
 	"doodlequest/internal/llm/compat/standin"
+	"doodlequest/internal/recipe"
 )
 
 func designRequest() creative.DesignRequest {
@@ -97,6 +98,29 @@ func TestImproving(t *testing.T) {
 	}
 	if !strings.Contains(user, "first try") || !strings.Contains(user, "It repeats itself.") || !strings.Contains(system, "fix what the notes say") {
 		t.Error("the played design or its notes were not sent")
+	}
+}
+
+// Where trouble does not already see to it, the model is told that a game
+// must not be won by standing still.
+func TestStandingStillIsRuledOut(t *testing.T) {
+	const get, last = "must not win. So in act 1", "must not last. So in every act"
+	for _, c := range []struct {
+		name, genre     string
+		goodies, hazard []string
+		get, last       bool
+	}{
+		{"catch", recipe.DefaultGenre, []string{"shell"}, nil, true, false},
+		{"survive", recipe.DefaultGenre, nil, []string{"rain cloud"}, false, true},
+		{"dodge", recipe.DefaultGenre, []string{"shell"}, []string{"crab"}, false, false},
+		{"tap", "tap", []string{"cookie"}, nil, false, false},
+	} {
+		req := designRequest()
+		req.Genre, req.Goodies, req.Hazards = c.genre, c.goodies, c.hazard
+		s := designSystem(req)
+		if strings.Contains(s, get) != c.get || strings.Contains(s, last) != c.last {
+			t.Errorf("%s: the wrong rule about standing still", c.name)
+		}
 	}
 }
 

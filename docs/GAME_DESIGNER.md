@@ -106,6 +106,13 @@ the drawing. The runtime is unchanged: an act compiles to entities and rules
 that Game IR 1.2 already has. Eat-and-grow, sorting and adventures have no
 acts; an adventure's designer chooses its trail instead.
 
+A sliding hero starts in the middle, so the model is told that standing still
+must not win: with nothing to fear, act 1 has nothing to get in the middle and
+no big one beside it; with nothing to get, trouble lands in the middle in at
+least 4 rows of every act. Games with both are left alone: trouble already
+does it, and three of the practice levels scored 87.5 with the first rule
+against 90.3 without.
+
 ## Is it any good? The play lab
 
 `tools/playtest/play-lab.mjs` plays a game fifteen times in the shipped

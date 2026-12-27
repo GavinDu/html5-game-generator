@@ -55,6 +55,18 @@ o = something to get%s. O = a big one that counts three times. x = trouble%s. . 
 Example of one act: {"speed":"steady","rows":[%s]}
 `
 
+// A hero that slides starts in the middle, and somebody who never moves must
+// not win. Where nothing hurts, that takes a first act that cannot be filled
+// from there; a big one is wide enough to be caught from the place beside it.
+// Where there is only trouble, it has to land there. With both, trouble does
+// it already, and test players liked those levels less with the rule.
+const (
+	stillGetPrompt = `- The hero starts in the middle place, and somebody who never moves must not win. So in act 1 nothing to get comes down in the middle place, and no O right beside it.
+`
+	stillLastPrompt = `- The hero starts in the middle place, and somebody who never moves must not last. So in every act, act 1 too, at least 4 rows have an x in the middle place, with a safe place one or two steps away.
+`
+)
+
 const answerPrompt = `
 Answer with one JSON object and nothing else: {"designs":[ ... ]} with exactly %d designs. Each design:
 {%s}
@@ -186,6 +198,11 @@ func designSystem(req creative.DesignRequest) string {
 		fmt.Fprintf(&b, drawingPrompt, req.Columns, d.column, req.Rows, get, trouble, d.note, d.example)
 		if len(req.Goodies) == 0 {
 			b.WriteString("In this game an act needs nothing to get, and only the first row of act 1 is empty.\n")
+		}
+		if req.Genre == recipe.DefaultGenre && len(req.Hazards) == 0 {
+			b.WriteString(stillGetPrompt)
+		} else if req.Genre == recipe.DefaultGenre && len(req.Goodies) == 0 {
+			b.WriteString(stillLastPrompt)
 		}
 		fields = append(fields, `"acts":[{"speed":"gentle","rows":["...","..."]}, ...]`)
 	}
