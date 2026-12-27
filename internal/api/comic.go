@@ -21,7 +21,6 @@ import (
 	"math"
 	"net/http"
 	"net/url"
-	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -369,9 +368,15 @@ func (s *Server) handleDeleteComic(w http.ResponseWriter, r *http.Request) {
 
 // saveComic records the change, then makes it. The comic that was showing
 // stops showing at once.
-func (s *Server) saveComic(w http.ResponseWriter, r *http.Request, g *model.Game, c *model.Comic, action string) bool {
+func (s *Server) saveComic(w http.ResponseWriter, r *http.Request, g *model.Game, c *model.Comic, action string, reasons ...string) bool {
+	reason := fmt.Sprintf("revision %d", c.Revision)
+	for _, why := range reasons {
+		if why != "" {
+			reason += ": " + why
+		}
+	}
 	if err := s.persistAudit(r.Context(), moderationAuditEvent{ID: pipeline.NewID(), Action: action, GameID: g.ID,
-		ActorID: userID(r), Status: c.Status, Reason: fmt.Sprintf("revision %d", c.Revision), CreatedAt: time.Now().UTC()}); err != nil {
+		ActorID: moderationActor(r), Status: c.Status, Reason: reason, CreatedAt: time.Now().UTC()}); err != nil {
 		writeErr(w, http.StatusServiceUnavailable, "could not persist moderation audit")
 		return false
 	}
@@ -380,13 +385,8 @@ func (s *Server) saveComic(w http.ResponseWriter, r *http.Request, g *model.Game
 	return true
 }
 
-func isReviewer(r *http.Request) bool {
-	want := strings.TrimSpace(os.Getenv("DQ_MODERATION_TOKEN"))
-	return want != "" && r.Header.Get("X-Moderation-Token") == want
-}
-
 func (s *Server) handleComicPicture(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Vary", "Authorization, X-User-ID, X-Moderation-Token")
+	w.Header().Set("Vary", "Authorization, X-User-ID, X-Moderation-Token, Cookie")
 	refuse := func() {
 		w.Header().Set("Cache-Control", "private, no-store")
 		writeErr(w, http.StatusNotFound, "picture not found")
@@ -416,7 +416,7 @@ func (s *Server) handleComicPicture(w http.ResponseWriter, r *http.Request) {
 	etag := strongETag(data)
 	w.Header().Set("ETag", etag)
 	w.Header().Set("Cache-Control", "private, no-cache")
-	if revision == draftRevision {
+	if revision == draftRevision || !owner && isReviewer(r) {
 		w.Header().Set("Cache-Control", "private, no-store")
 	}
 	w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -432,6 +432,7 @@ func (s *Server) handleComicPicture(w http.ResponseWriter, r *http.Request) {
 }
 
 // handlePendingComics lists the comics waiting for a person, oldest first.
+// The review screen reads /v1/moderation/queue, which has the posts too.
 func (s *Server) handlePendingComics(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "private, no-store")
 	if !requireModerationToken(w, r) {
@@ -459,13 +460,14 @@ func (s *Server) handlePendingComics(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleModerateComic(w http.ResponseWriter, r *http.Request) {
-	if !requireModerationToken(w, r) {
+	if !requireReviewer(w, r) {
 		return
 	}
 	var req struct {
 		Status   string `json:"status"`
 		Revision int    `json:"revision"`
 		Reason   string `json:"reason"`
+		From     string `json:"from"`
 	}
 	if !decodeJSON(w, r, &req) {
 		return
@@ -483,9 +485,13 @@ func (s *Server) handleModerateComic(w http.ResponseWriter, r *http.Request) {
 		writeErrorCode(w, http.StatusConflict, "comic_changed", "the creator changed this comic; review the new one")
 		return
 	}
+	if req.From != "" && req.From != g.Comic.Status {
+		writeErrorCode(w, http.StatusConflict, "already_decided", "this comic was decided already")
+		return
+	}
 	c := *g.Comic
 	c.Status = req.Status
-	if !s.saveComic(w, r, g, &c, "comic_moderation_changed") {
+	if !s.saveComic(w, r, g, &c, "comic_moderation_changed", reviewReason(req.Reason)) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"game_id": g.ID, "status": c.Status, "revision": c.Revision})
@@ -495,11 +501,7 @@ func (s *Server) handleModerateComic(w http.ResponseWriter, r *http.Request) {
 // was sent with. A comic changed since then waits for its own review, since
 // the reviewer may have seen the earlier one.
 func moderateComicWithPost(g *model.Game, status string) {
-	if g.Comic == nil || g.Comic.Status != comic.Pending || g.Comic.Revision != 1 ||
-		g.PublishedAt == nil || !g.Comic.UpdatedAt.Equal(*g.PublishedAt) {
-		return
-	}
-	if status == comic.Approved || status == comic.Rejected {
+	if comicCameWithPost(g) && (status == comic.Approved || status == comic.Rejected) {
 		g.Comic.Status = status
 	}
 }

@@ -199,6 +199,8 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /app", s.handleApp)
 	mux.HandleFunc("GET /app/manifest.webmanifest", s.handleAppManifest)
 	mux.HandleFunc("GET /web/app.js", s.handleAppJS)
+	mux.HandleFunc("GET /review", s.handleReviewPage)
+	mux.HandleFunc("GET /web/review.js", s.handleReviewJS)
 	mux.HandleFunc("GET /web/pixi-runtime.js", s.handlePixiRuntime)
 	mux.HandleFunc("GET /web/runtime-seeded-rng.mjs", s.handleRuntimeSeededRNG)
 	mux.HandleFunc("GET /web/runtime-fixed-step-clock.mjs", s.handleRuntimeFixedStepClock)
@@ -306,7 +308,7 @@ func requireModerationToken(w http.ResponseWriter, r *http.Request) bool {
 		writeErr(w, http.StatusServiceUnavailable, "operator actions are not configured; set DQ_MODERATION_TOKEN")
 		return false
 	}
-	if r.Header.Get("X-Moderation-Token") != want {
+	if !moderationHeaderOK(r) {
 		writeErr(w, http.StatusForbidden, "invalid moderation token")
 		return false
 	}

@@ -90,6 +90,9 @@ type reportRequest struct {
 type moderationRequest struct {
 	Status string `json:"status"`
 	Reason string `json:"reason"`
+	// From, when given, is the status the decision was made on; another
+	// one by now is 409, so two open screens can't undo each other.
+	From string `json:"from"`
 }
 type socialFeedbackRequest struct {
 	Kind string `json:"kind"`
@@ -317,6 +320,10 @@ func (s *Server) registerSocialRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /v1/games/{id}/comic/{revision}/{picture}", s.handleComicPicture)
 	mux.HandleFunc("POST /v1/games/{id}/comic/moderation", s.handleModerateComic)
 	mux.HandleFunc("GET /v1/moderation/comics", s.handlePendingComics)
+	mux.HandleFunc("GET /v1/moderation/session", s.handleReviewSession)
+	mux.HandleFunc("POST /v1/moderation/session", s.handleReviewSignIn)
+	mux.HandleFunc("DELETE /v1/moderation/session", s.handleReviewSignOut)
+	mux.HandleFunc("GET /v1/moderation/queue", s.handleReviewQueue)
 	mux.HandleFunc("POST /v1/games/{id}/reactions", s.handleSetReaction)
 	mux.HandleFunc("DELETE /v1/games/{id}/reactions", s.handleDeleteReaction)
 	mux.HandleFunc("GET /v1/games/{id}/comments", s.handleListComments)
@@ -1599,13 +1606,7 @@ func (s *Server) handleResetPreferences(w http.ResponseWriter, r *http.Request) 
 	writeJSON(w, http.StatusOK, map[string]any{"reset": true})
 }
 func (s *Server) handleModerateGame(w http.ResponseWriter, r *http.Request) {
-	token := strings.TrimSpace(os.Getenv("DQ_MODERATION_TOKEN"))
-	if token == "" {
-		writeErr(w, http.StatusServiceUnavailable, "moderation is not configured; set DQ_MODERATION_TOKEN")
-		return
-	}
-	if r.Header.Get("X-Moderation-Token") != token {
-		writeErr(w, http.StatusForbidden, "invalid moderation token")
+	if !requireReviewer(w, r) {
 		return
 	}
 	var req moderationRequest
@@ -1623,8 +1624,12 @@ func (s *Server) handleModerateGame(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 404, "game not found")
 		return
 	}
+	if req.From != "" && req.From != g.ModerationStatus {
+		writeErrorCode(w, http.StatusConflict, "already_decided", "this post was decided already")
+		return
+	}
 	moderationReason := strings.TrimSpace(req.Reason)
-	if err := s.persistAudit(r.Context(), moderationAuditEvent{ID: pipeline.NewID(), Action: "game_moderation_changed", GameID: g.ID, ActorID: userID(r), Status: req.Status, Reason: moderationReason, CreatedAt: time.Now().UTC()}); err != nil {
+	if err := s.persistAudit(r.Context(), moderationAuditEvent{ID: pipeline.NewID(), Action: "game_moderation_changed", GameID: g.ID, ActorID: moderationActor(r), Status: req.Status, Reason: moderationReason, CreatedAt: time.Now().UTC()}); err != nil {
 		writeErr(w, http.StatusServiceUnavailable, "could not persist moderation audit")
 		return
 	}

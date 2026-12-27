@@ -132,7 +132,7 @@ func (s *Server) canDeliver(g *model.Game, viewer string) bool {
 // games stay indistinguishable from missing ones.
 func (s *Server) deliverableGame(w http.ResponseWriter, r *http.Request) (*model.Game, bool) {
 	game, ok := s.store.GetGame(r.PathValue("id"))
-	if !ok || !s.canDeliver(game, userID(r)) {
+	if !ok || !s.canDeliver(game, userID(r)) && !reviewerMayRead(game, r) {
 		w.Header().Set("Cache-Control", "private, no-store")
 		writeErr(w, http.StatusNotFound, "game not found")
 		return nil, false
