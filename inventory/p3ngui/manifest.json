@@ -150,5 +150,10 @@
       "mime": "audio/wav",
       "file": "assets/chime.wav.b64"
     }
+  ],
+  "story": [
+    {"art": "penguin_rainbow", "text": "The winter sky has lost its six colors."},
+    {"art": "heart", "text": "A little penguin finds floating hearts that carry warm light."},
+    {"art": "penguin_classic", "text": "Every two hearts wake up another color of the sky."}
   ]
 }

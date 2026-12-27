@@ -136,5 +136,10 @@
    "mime": "audio/wav",
    "file": "assets/thud.wav.b64"
   }
- ]
+ ],
+  "story": [
+    {"art": "demon", "text": "The wind demons tore six dark holes in the sky."},
+    {"art": "hole", "text": "Fly into a hole, and the ribbons stitch it shut."},
+    {"art": "hole_closed", "text": "Mend all six, and the sky is whole again."}
+  ]
 }

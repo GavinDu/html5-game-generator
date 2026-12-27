@@ -11,6 +11,12 @@ lays it out by rule; no model is asked. `internal/api/comic.go` serves it.
 | `author` | the creator's original pictures and words, as they chose | they sent it and a person approved it |
 | `game` | the poster, the line they published, and the story and art the game already shows its players | the game is |
 
+A `game` comic has at least three panels whenever the game has the art for it.
+A game designed before games told a story gets the lines the rules would open
+it with (`creative.StoryOf`), marked `ai`; one with no story at all shows its
+cast without words. A game shipped in `inventory/` lays its own out in the
+`story` of its `manifest.json`, one sprite and one line a panel.
+
 Every feed card has a `comic` (absent only when there is nothing to show):
 
 ```json

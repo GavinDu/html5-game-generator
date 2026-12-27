@@ -137,17 +137,40 @@ func TestBuildRefuses(t *testing.T) {
 func TestFromGameUsesOnlyWhatIsShown(t *testing.T) {
 	art := []Picture{{ID: "art:hero"}, {ID: "art:fish"}}
 	unknown := []model.StoryLine{{Text: "I am hungry!"}, {Text: "Almost there."}}
-	got := FromGame(true, "a cat", art, unknown)
+	got := FromGame(true, "a cat", art, unknown, nil)
 	if shape(got) != "[poster|a cat|creator][art:hero|I am hungry!|][art:fish|Almost there.|]" || !got[1].Speech {
 		t.Fatal(shape(got))
 	}
-	if got := FromGame(true, "", nil, nil); shape(got) != "[poster||]" {
+	if got := FromGame(true, "", nil, nil, nil); shape(got) != "[poster||]" {
 		t.Fatal(shape(got))
 	}
-	if got := FromGame(false, "", nil, nil); len(got) != 0 {
+	if got := FromGame(false, "", nil, nil, nil); len(got) != 0 {
 		t.Fatal(shape(got))
 	}
-	if got := FromGame(true, "", art, lines("a", "b", "c", "d", "e", "f")); len(got) != maxGamePanels {
+	if got := FromGame(true, "", art, lines("a", "b", "c", "d", "e", "f"), nil); len(got) != maxGamePanels {
+		t.Fatal(shape(got))
+	}
+}
+
+// A game with no story still has something to turn to: its cast, each once.
+func TestFromGameShowsTheCastWhenThereIsLittleStory(t *testing.T) {
+	art := []Picture{{ID: "art:hero"}, {ID: "art:fish"}, {ID: "art:rock"}}
+	if got := FromGame(true, "a cat", art, nil, nil); shape(got) != "[poster|a cat|creator][art:hero||][art:fish||]" {
+		t.Fatal(shape(got))
+	}
+	if got := FromGame(true, "", art, lines("Hi."), nil); shape(got) != "[poster||][art:hero|Hi.|creator][art:fish||]" {
+		t.Fatal(shape(got))
+	}
+	if got := FromGame(false, "", art[:1], nil, nil); shape(got) != "[art:hero||]" {
+		t.Fatal(shape(got))
+	}
+}
+
+// A shipped game's own story comes as it was laid out.
+func TestFromGameKeepsAShippedStory(t *testing.T) {
+	art := []Picture{{ID: "art:hero"}}
+	told := []model.ComicPanel{{Picture: "art:kitten", Text: "Oh no.", From: FromAI}, {Picture: "art:hero", Text: "Hooray.", From: FromAI}}
+	if got := FromGame(true, "", art, lines("Other."), told); shape(got) != "[poster||][art:kitten|Oh no.|ai][art:hero|Hooray.|ai]" {
 		t.Fatal(shape(got))
 	}
 }

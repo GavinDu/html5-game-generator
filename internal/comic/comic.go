@@ -24,6 +24,9 @@ const (
 	MaxText = 140
 	// MaxWhy bounds the creator's "why I made this".
 	MaxWhy = 280
+	// minGamePanels is what a story takes: a game with fewer lines shows
+	// more of its cast.
+	minGamePanels = 3
 	// maxGamePanels keeps a comic made from the game itself short.
 	maxGamePanels = 5
 )
@@ -35,6 +38,9 @@ const (
 	KindArt    = "art"
 	KindPoster = "poster"
 )
+
+// ArtPrefix marks a picture that is one of the game's own sprites.
+const ArtPrefix = "art:"
 
 // Who wrote a panel's words.
 const (
@@ -181,8 +187,10 @@ func author(text string, lines []model.StoryLine) string {
 
 // FromGame is the comic of a game whose creator chose none: the poster, the
 // line they published, and the story the game already tells, over its own art.
-// from is empty for a line whose writer is not known, never a guess.
-func FromGame(poster bool, published string, art []Picture, lines []model.StoryLine) []model.ComicPanel {
+// told is that story laid out by hand, for a game we ship. A game with little
+// or no story shows its cast instead, so every game with art has something to
+// turn to. from is empty for a line whose writer is not known, never a guess.
+func FromGame(poster bool, published string, art []Picture, lines []model.StoryLine, told []model.ComicPanel) []model.ComicPanel {
 	cover := model.ComicPanel{Text: clip(published)}
 	if cover.Text != "" {
 		cover.From = FromCreator
@@ -197,6 +205,11 @@ func FromGame(poster bool, published string, art []Picture, lines []model.StoryL
 	if cover.Picture != "" || cover.Text != "" {
 		panels = append(panels, cover)
 	}
+	if len(told) > 0 {
+		panels = append(panels, told...)
+		return panels[:min(len(panels), maxGamePanels)]
+	}
+	shown := map[string]bool{cover.Picture: true}
 	for i, line := range lines {
 		if len(panels) >= maxGamePanels {
 			break
@@ -207,8 +220,17 @@ func FromGame(poster bool, published string, art []Picture, lines []model.StoryL
 		p := model.ComicPanel{Text: fold(line.Text), From: line.From, Speech: IsSpeech(line.Text)}
 		if len(art) > 0 {
 			p.Picture = art[i%len(art)].ID
+			shown[p.Picture] = true
 		}
 		panels = append(panels, p)
+	}
+	for _, a := range art {
+		if len(panels) >= minGamePanels {
+			break
+		}
+		if !shown[a.ID] {
+			panels = append(panels, model.ComicPanel{Picture: a.ID})
+		}
 	}
 	return panels
 }

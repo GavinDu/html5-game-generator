@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"doodlequest/internal/inventory"
 	"doodlequest/internal/model"
 	"doodlequest/internal/pipeline"
 	"doodlequest/internal/store"
@@ -335,4 +336,40 @@ func TestADrawingCanBeInTheComic(t *testing.T) {
 		t.Fatalf("draft: %d %s", rec.Code, rec.Body.String())
 	}
 	want(t, do(t, srv, "GET", "/v1/games/"+created.Game.ID+"/comic/draft/drawing", nil, "kid-1"), http.StatusOK)
+}
+
+// Every shipped game, and one made before games kept a story, has a comic of
+// at least three panels in the feed, and every picture in it can be opened.
+func TestEveryGameInTheFeedHasAComicToTurn(t *testing.T) {
+	srv := comicServer(t)
+	if err := inventory.Load(srv.store, filepath.Join("..", "..", "inventory")); err != nil {
+		t.Fatal(err)
+	}
+	srv.BackfillPublishPosters(context.Background())
+	old := makeKitGame(t, srv)
+	want(t, as(t, srv, "POST", "/v1/games/"+old+"/publish", map[string]any{"caption": "Enjoy!"}, "kid-1", false), http.StatusAccepted)
+	want(t, as(t, srv, "POST", "/v1/games/"+old+"/moderation", map[string]any{"status": "approved"}, "", true), http.StatusOK)
+	for _, noRecipe := range []bool{false, true} {
+		g, _ := srv.store.GetGame(old)
+		g.Recipe.Story = nil
+		if noRecipe {
+			g.Recipe = nil
+		}
+		srv.store.UpdateGame(g)
+		for _, id := range []string{old, "sample-rainbow-bear", "escape-from-injection", "penguin-heartlight-rescue", "sample-ribbon-sky"} {
+			c := feedComicOf(t, srv, id)
+			if c == nil || c.Source != "game" || len(c.Panels) < 3 {
+				t.Fatalf("%s: %+v", id, c)
+			}
+			for _, p := range c.Panels {
+				if p.ImageURL == "" {
+					t.Fatalf("%s: a panel with no picture: %+v", id, p)
+				}
+				want(t, as(t, srv, "GET", p.ImageURL, nil, "", false), http.StatusOK)
+				if id != old && p.Text != "" && p.From != "ai" {
+					t.Fatalf("%s: %+v", id, p)
+				}
+			}
+		}
+	}
 }

@@ -21,7 +21,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
+	"doodlequest/internal/comic"
 	"doodlequest/internal/gameir"
 	"doodlequest/internal/media"
 	"doodlequest/internal/model"
@@ -80,6 +82,14 @@ type manifest struct {
 	Music      musicSpec       `json:"music"`
 	Sprites    []spriteSpec    `json:"sprites"`
 	SFX        []sfxSpec       `json:"sfx,omitempty"`
+	Story      []storySpec     `json:"story,omitempty"`
+}
+
+// storySpec is one panel of the comic that tells a shipped game in the feed:
+// a line of its plot over one of its own sprites (docs/COMIC.md).
+type storySpec struct {
+	Art  string `json:"art"`
+	Text string `json:"text"`
 }
 
 // Load reads every inventory/<6-char-id>/ folder under dir and seeds the
@@ -136,6 +146,25 @@ func readManifest(gdir string) (*manifest, error) {
 		return nil, fmt.Errorf("inventory: %s: manifest lists no sprites", gdir)
 	}
 	return &m, nil
+}
+
+// readStory turns the manifest's story into comic panels. Every one names a
+// sprite the game ships and fits a panel. The lines were written with the
+// generator, so they say so.
+func readStory(m *manifest) ([]model.ComicPanel, error) {
+	sprites := map[string]bool{}
+	for _, s := range m.Sprites {
+		sprites[s.ID] = true
+	}
+	var out []model.ComicPanel
+	for i, s := range m.Story {
+		text := strings.TrimSpace(s.Text)
+		if !sprites[s.Art] || text == "" || utf8.RuneCountInString(text) > comic.MaxText {
+			return nil, fmt.Errorf("manifest story[%d] needs one of the game's sprites and up to %d characters", i, comic.MaxText)
+		}
+		out = append(out, model.ComicPanel{Picture: comic.ArtPrefix + s.Art, Text: text, From: comic.FromAI})
+	}
+	return out, nil
 }
 
 func seedGame(st store.Store, gdir string, m *manifest) error {
@@ -195,6 +224,9 @@ func seedGame(st store.Store, gdir string, m *manifest) error {
 	}
 	game.GameIR = doc
 	if game.Recipe, err = readRecipe(gdir); err != nil {
+		return fmt.Errorf("inventory: %s: %w", gdir, err)
+	}
+	if game.Told, err = readStory(m); err != nil {
 		return fmt.Errorf("inventory: %s: %w", gdir, err)
 	}
 	if err := seedPoster(st, game, prev, gdir, m.Version); err != nil {
