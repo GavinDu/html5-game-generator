@@ -28,7 +28,8 @@ async function call(method, path, body, token) {
   assert.ok(res.ok, `${method} ${path}: ${res.status} ${JSON.stringify(data)}`);
   return data;
 }
-const status = async path => (await fetch(base + path)).status;
+// Reads each answer to its end: one left unread keeps this process running.
+const status = async path => { const res = await fetch(base + path); await res.arrayBuffer(); return res.status; };
 
 async function creator(name) {
   const { access_token: token } = await call('POST', '/v1/auth/web', { access_code: code, device_key: `review-test-${name}`.padEnd(40, 'x').replace(/[^A-Za-z0-9_-]/g, '-') });
