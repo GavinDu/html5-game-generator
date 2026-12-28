@@ -236,6 +236,19 @@ func validBox(b [4]float64) bool {
 	return b[2]-b[0] >= 0.02 && b[3]-b[1] >= 0.02
 }
 
+// StoryOf is the story a game tells: its own lines, or, for one designed
+// before games had any, the lines the rules would open it with.
+func StoryOf(r *recipe.Recipe) (lines []string, written bool) {
+	if r == nil {
+		return nil, false
+	}
+	if len(r.Story) > 0 || r.Genre == recipe.GenreAdventure || strings.TrimSpace(r.Hero.Name) == "" ||
+		len(r.Goodies) == 0 && r.Mechanic() != "survive" {
+		return r.Story, false
+	}
+	return storyFor(r, called(r.Hero.Name), "", "", nil), true
+}
+
 // storyFor is the story of a game: its opening, then the creator's beats,
 // or without any the line near the end. A line left empty gets the rules'
 // own words, except on an adventure, where every place has words of its own.

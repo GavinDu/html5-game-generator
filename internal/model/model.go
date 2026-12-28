@@ -297,7 +297,9 @@ type Game struct {
 	// Comic is the comic the creator chose to tell this game's story with.
 	// It may name their original pictures, so it is only ever set from
 	// their own choice and shown to others once reviewed (internal/comic).
-	Comic            *Comic           `json:"comic,omitempty"`
+	Comic *Comic `json:"comic,omitempty"`
+	// Told is the story of a shipped game, panel by panel, for its comic.
+	Told             []ComicPanel     `json:"told,omitempty"`
 	PublishedAt      *time.Time       `json:"published_at,omitempty"`
 	PublishedVersion int              `json:"published_version,omitempty"`
 	RemixParentID    string           `json:"remix_parent_id,omitempty"`

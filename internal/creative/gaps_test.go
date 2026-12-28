@@ -182,3 +182,25 @@ func TestRulesNameGamesWell(t *testing.T) {
 		t.Errorf("%v %+v", err, doc.Recipe)
 	}
 }
+
+// A game designed before games told a story gets the lines the rules would
+// open it with, and says that nobody chose them.
+func TestStoryOfAnOlderGame(t *testing.T) {
+	r := ideaDesign(t, "a bunny catches carrots and dodges rocks", SpecRequest{}).Recipe
+	own := r.Story
+	if got, byRule := StoryOf(r); byRule || len(got) != len(own) {
+		t.Fatalf("a game's own story must stay: %q %v", got, byRule)
+	}
+	r.Story = nil
+	got, byRule := StoryOf(r)
+	if !byRule || len(got) != 2 || !strings.Contains(got[0], "Bunny") {
+		t.Fatalf("got %q %v", got, byRule)
+	}
+	r.Goodies, r.Hazards = nil, nil
+	if got, _ := StoryOf(r); len(got) != 0 {
+		t.Fatalf("a line with nothing to name must not be made: %q", got)
+	}
+	if got, _ := StoryOf(nil); got != nil {
+		t.Fatal(got)
+	}
+}

@@ -138,5 +138,11 @@
       "mime": "audio/wav",
       "file": "assets/sting.wav.b64"
     }
+  ],
+  "story": [
+    {"art": "blob", "text": "It's time for a shot, and Blob does not want one."},
+    {"art": "chaser", "text": "Run, Blob! The chaser never gives up."},
+    {"art": "syringe", "text": "Jump from lane to lane, away from the syringes."},
+    {"art": "star", "text": "Courage stars help Blob get a little further."}
   ]
 }

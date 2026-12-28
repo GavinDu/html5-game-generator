@@ -150,5 +150,10 @@
    "mime": "audio/wav",
    "file": "assets/jingle.wav.b64"
   }
- ]
+ ],
+  "story": [
+    {"art": "bear", "text": "Bobo the Bear Prince wakes up, and the rainbow has lost its colors."},
+    {"art": "kitten", "text": "Now the kitten can't cross the sky to visit him."},
+    {"art": "heart", "text": "Catch the falling hearts, Bobo! They paint it bright again."}
+  ]
 }

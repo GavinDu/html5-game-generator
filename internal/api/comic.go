@@ -34,7 +34,7 @@ import (
 
 const (
 	drawingPicture = "drawing"
-	artPrefix      = "art:"
+	artPrefix      = comic.ArtPrefix
 	draftRevision  = "draft"
 )
 
@@ -85,10 +85,13 @@ type comicSource struct {
 // plays, with who wrote each when the design still says so.
 func (s *Server) comicSource(g *model.Game, withPhotos bool) comicSource {
 	var src comicSource
-	if g.Recipe != nil {
-		for _, line := range g.Recipe.Story {
-			src.lines = append(src.lines, model.StoryLine{Text: line})
+	told, byRule := creative.StoryOf(g.Recipe)
+	for _, line := range told {
+		l := model.StoryLine{Text: line}
+		if byRule {
+			l.From = comic.FromAI
 		}
+		src.lines = append(src.lines, l)
 	}
 	var gist *model.Gist
 	if job, ok := s.store.GetJobByGame(g.ID); ok && job.DesignDoc != nil {
@@ -141,7 +144,7 @@ func gameArt(g *model.Game) []comic.Picture {
 	}
 	var out []comic.Picture
 	seen := map[string]bool{}
-	for _, kind := range []string{"player", "pickup", "obstacle"} {
+	for _, kind := range []string{"player", "pickup", "obstacle", "enemy"} {
 		for _, scene := range g.GameIR.Scenes {
 			for _, e := range scene.Entities {
 				label, ok := labels[e.AssetID]
@@ -198,7 +201,7 @@ func (s *Server) publicComic(g *model.Game, preview feedPreview) *comicView {
 	if strings.TrimSpace(published) == "" {
 		published = g.Caption
 	}
-	panels := comic.FromGame(preview.PosterURL != "", published, src.art, src.lines)
+	panels := comic.FromGame(preview.PosterURL != "", published, src.art, src.lines, g.Told)
 	if len(panels) == 0 {
 		return nil
 	}
