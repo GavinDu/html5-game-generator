@@ -40,6 +40,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"slices"
 	"strings"
 
 	"doodlequest/internal/gameir"
@@ -1050,12 +1051,19 @@ func goodieNames(goodies []Actor) string {
 // a recipe that needs exact wording sets hint itself.
 func plural(name string) string { return Plural(name) }
 
+// uncounted are things there is only more of.
+var uncounted = []string{"trouble", "fruit", "bread", "cheese", "soup", "salad", "coffee", "juice", "chocolate"}
+
 // Plural is the simple English plural generated labels use.
 func Plural(name string) string {
 	lower := strings.ToLower(name)
 	switch {
 	case name == "" || strings.HasSuffix(lower, "s"):
 		return name
+	case slices.Contains(uncounted, lower):
+		return name
+	case strings.HasSuffix(lower, "leaf"):
+		return name[:len(name)-1] + "ves"
 	case strings.HasSuffix(lower, "fish") || strings.HasSuffix(lower, "sheep") || strings.HasSuffix(lower, "deer"):
 		return name
 	case strings.HasSuffix(lower, "sh") || strings.HasSuffix(lower, "ch") || strings.HasSuffix(lower, "x") || strings.HasSuffix(lower, "z"):

@@ -43,6 +43,8 @@ type SpecRequest struct {
 	// picture, and Scene the place they picked; empty fields are open.
 	Feel  Feel
 	Scene string
+	// Voice is what the place they picked says when they wrote no story.
+	Voice Voice
 	// Journey is where an adventure goes and who is met there.
 	Journey Journey
 	// Gist is set when the game is made from the creator's own content
