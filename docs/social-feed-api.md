@@ -16,7 +16,7 @@ Social state uses a local JSON snapshot plus an append-only JSONL event file. Fo
 - `POST /v1/games/{id}/publish` with `{"caption":"...","idea":"optional one line","topics":["puzzle"],"remix_parent_id":"optional"}`. `idea` is the creator's own idea line (at most 280 characters, folded to one line); it is screened with the caption and shown as `idea` on the game and its feed card. Publishing also renders a free poster from the game's first frame (see Posters below).
 - A game must be ready, not quarantined, and owned by the caller's demo identity.
 - The first published version captures caption/topics/remix attribution and cannot be overwritten through this endpoint. Create a new game/version to revise the post.
-- New posts enter `pending` moderation and are excluded from feeds until approved.
+- A new post is public at once (`moderation_status: "approved"` in the answer). One whose words match the screening list is `pending` and excluded from feeds until a person approves it ([MODERATION.md](MODERATION.md)).
 - Once published, a post's game IR cannot be changed by repair or difficulty-tuning actions. Create a remix or new draft to publish a changed version; existing post links stay attached to the published game ID.
 - `GET /v1/games/{id}/post` returns an eligible published post and basic engagement counts.
 
@@ -61,7 +61,7 @@ Social state uses a local JSON snapshot plus an append-only JSONL event file. Fo
 
 ## Moderation
 
-- `GET /v1/moderation/comics` and `POST /v1/games/{id}/comic/moderation` review comics changed after their post was reviewed.
+- `GET /v1/moderation/comics` and `POST /v1/games/{id}/comic/moderation` decide on comics, including the ones that wait.
 - `GET /v1/moderation/reports` lists reports; `POST /v1/moderation/reports/{reportID}/resolve` resolves one.
 - `POST /v1/games/{id}/moderation` with `{"status":"approved|rejected|quarantined","reason":"..."}`.
 - Both moderation endpoints require `DQ_MODERATION_TOKEN` to be configured and the matching `X-Moderation-Token` header. If the secret is not configured, they return 503 rather than allowing an unprotected moderation action.

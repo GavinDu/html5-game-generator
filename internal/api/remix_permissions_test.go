@@ -126,7 +126,7 @@ func TestRemixEligibilityRequiresSignedBearerAndHidesPrivateSource(t *testing.T)
 	}
 }
 
-func TestPublishedRemixOptInIsPersistentAndNotAnApprovalShortcut(t *testing.T) {
+func TestPublishedRemixOptInIsPersistent(t *testing.T) {
 	t.Setenv("DQ_ALLOW_INSECURE_USER_ID", "true")
 	t.Setenv("DQ_AUTH_HMAC_SECRET", "")
 	t.Setenv("DQ_SOCIAL_STATE_FILE", filepath.Join(t.TempDir(), "social.json"))
@@ -145,10 +145,11 @@ func TestPublishedRemixOptInIsPersistentAndNotAnApprovalShortcut(t *testing.T) {
 		t.Fatalf("owner publish opt-in got %d: %s", rec.Code, rec.Body.String())
 	}
 	got, ok := st.GetGame(game.ID)
-	if !ok || !got.RemixAllowed || got.ModerationStatus != "pending" {
-		t.Fatalf("opt-in must persist without automatically bypassing moderation: %#v", got)
+	if !ok || !got.RemixAllowed || !canRemixGame(got, "creator-b") {
+		t.Fatalf("a published opt-in must let others remix: %#v", got)
 	}
+	got.ModerationStatus = "pending"
 	if canRemixGame(got, "creator-b") {
-		t.Fatal("creator opt-in must not make a pending moderation game eligible")
+		t.Fatal("creator opt-in must not make a waiting game eligible")
 	}
 }

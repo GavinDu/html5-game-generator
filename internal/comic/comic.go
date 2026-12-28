@@ -3,9 +3,9 @@
 // it. Everything is a rule; no model is asked.
 //
 // Two comics exist. The one a creator chose (Suggest, then Build) may hold
-// their original pictures and is public only after they send it and it was
-// reviewed. The one for every other game (FromGame) holds nothing that a
-// player of the game could not already see.
+// their original pictures and is public only after they send it. The one for
+// every other game (FromGame) holds nothing that a player of the game could
+// not already see.
 package comic
 
 import (

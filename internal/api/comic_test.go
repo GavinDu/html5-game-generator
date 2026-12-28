@@ -93,7 +93,7 @@ func want(t *testing.T, rec *httptest.ResponseRecorder, code int) {
 	}
 }
 
-func TestComicShowsOnlyWhatItsCreatorChoseAndAPersonApproved(t *testing.T) {
+func TestComicShowsOnlyWhatItsCreatorChose(t *testing.T) {
 	srv := comicServer(t)
 	id := makeKitGame(t, srv)
 	path := "/v1/games/" + id
@@ -125,19 +125,8 @@ func TestComicShowsOnlyWhatItsCreatorChoseAndAPersonApproved(t *testing.T) {
 	rec = as(t, srv, "POST", path+"/publish", map[string]any{"caption": "Enjoy!", "comic": comic}, "kid-1", false)
 	want(t, rec, http.StatusAccepted)
 
-	// Until it is reviewed nobody else sees it, and a reviewer sees all of it.
+	// It is public with the post, with no review in between.
 	pic := path + "/comic/1/asset_2"
-	want(t, as(t, srv, "GET", pic, nil, "viewer", false), http.StatusNotFound)
-	want(t, as(t, srv, "GET", pic, nil, "kid-1", false), http.StatusOK)
-	want(t, as(t, srv, "GET", "/v1/moderation/comics", nil, "viewer", false), http.StatusForbidden)
-	rec = as(t, srv, "GET", "/v1/moderation/comics", nil, "", true)
-	want(t, rec, http.StatusOK)
-	if !strings.Contains(rec.Body.String(), pic) || !strings.Contains(rec.Body.String(), "scared of vacuums") {
-		t.Fatalf("review list: %s", rec.Body.String())
-	}
-	want(t, as(t, srv, "GET", pic, nil, "", true), http.StatusOK)
-	want(t, as(t, srv, "POST", path+"/moderation", map[string]any{"status": "approved"}, "", true), http.StatusOK)
-
 	c := feedComicOf(t, srv, id)
 	if c.Source != "author" || len(c.Panels) != 2 || c.Why == "" || c.Panels[0].ImageURL != pic ||
 		c.Panels[0].Kind != "photo" || c.Panels[0].Aspect != 1 || c.Panels[0].From != "creator" || !c.Panels[1].Speech || c.Panels[1].Kind != "art" {
@@ -158,18 +147,39 @@ func TestComicShowsOnlyWhatItsCreatorChoseAndAPersonApproved(t *testing.T) {
 	}
 }
 
+// A post whose words match the screening list waits, and its comic with it.
+func TestAComicWhoseWordsMatchWaits(t *testing.T) {
+	srv := comicServer(t)
+	id := makeKitGame(t, srv)
+	path := "/v1/games/" + id
+	comic := map[string]any{"why": heldCaption, "panels": []map[string]any{{"picture": "asset_2"}}}
+	want(t, as(t, srv, "POST", path+"/publish", map[string]any{"caption": "Enjoy!", "comic": comic}, "kid-1", false), http.StatusAccepted)
+	pic := path + "/comic/1/asset_2"
+	want(t, as(t, srv, "GET", pic, nil, "viewer", false), http.StatusNotFound)
+	want(t, as(t, srv, "GET", path+"/package", nil, "viewer", false), http.StatusNotFound)
+	want(t, as(t, srv, "GET", pic, nil, "kid-1", false), http.StatusOK)
+	want(t, as(t, srv, "GET", "/v1/moderation/comics", nil, "viewer", false), http.StatusForbidden)
+	rec := as(t, srv, "GET", "/v1/moderation/comics", nil, "", true)
+	want(t, rec, http.StatusOK)
+	if !strings.Contains(rec.Body.String(), pic) {
+		t.Fatalf("review list: %s", rec.Body.String())
+	}
+	want(t, as(t, srv, "GET", pic, nil, "", true), http.StatusOK)
+	want(t, as(t, srv, "POST", path+"/moderation", map[string]any{"status": "approved"}, "", true), http.StatusOK)
+	want(t, as(t, srv, "GET", pic, nil, "viewer", false), http.StatusOK)
+}
+
 // Nothing a viewer can read repeats what the creator kept to themselves.
 func TestPrivateWordsNeverReachAViewer(t *testing.T) {
 	srv := comicServer(t)
 	id := makeKitGame(t, srv)
 	path := "/v1/games/" + id
 	want(t, as(t, srv, "POST", path+"/publish", map[string]any{"caption": "Enjoy!", "comic": map[string]any{
-		"why": "UNREVIEWED-WHY", "panels": []map[string]any{{"picture": "asset_1", "text": "UNREVIEWED-TEXT"}}}}, "kid-1", false), http.StatusAccepted)
+		"why": "Hello", "panels": []map[string]any{{"picture": "asset_1", "text": "Hi"}}}}, "kid-1", false), http.StatusAccepted)
 	g, _ := srv.store.GetGame(id)
 	jobID := g.JobID
-	// Public again without a review of the changed comic.
-	want(t, as(t, srv, "POST", path+"/moderation", map[string]any{"status": "approved"}, "", true), http.StatusOK)
-	want(t, as(t, srv, "PUT", path+"/comic", map[string]any{"why": "UNREVIEWED-WHY",
+	// The changed comic waits, because its words match.
+	want(t, as(t, srv, "PUT", path+"/comic", map[string]any{"why": "UNREVIEWED-WHY " + heldCaption,
 		"panels": []map[string]any{{"picture": "asset_1", "text": "UNREVIEWED-TEXT"}}}, "kid-1", false), http.StatusAccepted)
 	want(t, as(t, srv, "POST", path+"/save", nil, "viewer", false), http.StatusOK)
 
@@ -199,7 +209,6 @@ func TestAPostWithoutAComicIsToldFromTheGame(t *testing.T) {
 	id := makeKitGame(t, srv)
 	path := "/v1/games/" + id
 	want(t, as(t, srv, "POST", path+"/publish", map[string]any{"idea": "a cat and her breakfast"}, "kid-1", false), http.StatusAccepted)
-	want(t, as(t, srv, "POST", path+"/moderation", map[string]any{"status": "approved"}, "", true), http.StatusOK)
 	c := feedComicOf(t, srv, id)
 	if c.Source != "game" || c.Why != "" || len(c.Panels) != 5 || c.Panels[0].Kind != "poster" ||
 		c.Panels[0].Text != "a cat and her breakfast" || c.Panels[1].From != "ai" || c.Panels[2].From != "creator" {
@@ -218,15 +227,15 @@ func TestChangingAndRemovingAComic(t *testing.T) {
 	id := makeKitGame(t, srv)
 	path := "/v1/games/" + id
 	panels := []map[string]any{{"picture": "asset_1", "text": "Here is Mochi."}}
+	held := []map[string]any{{"picture": "asset_2", "text": heldCaption}}
 	want(t, as(t, srv, "PUT", path+"/comic", map[string]any{"panels": panels}, "kid-1", false), http.StatusConflict)
 	want(t, as(t, srv, "POST", path+"/publish", map[string]any{"comic": map[string]any{"panels": panels}}, "kid-1", false), http.StatusAccepted)
-	want(t, as(t, srv, "POST", path+"/moderation", map[string]any{"status": "approved"}, "", true), http.StatusOK)
 	want(t, as(t, srv, "GET", path+"/comic/1/asset_1", nil, "viewer", false), http.StatusOK)
 
-	// A change is hidden, old pictures included, until its own review.
+	// A change whose words match is hidden, old pictures included, until its
+	// own review.
 	want(t, as(t, srv, "PUT", path+"/comic", map[string]any{"panels": panels}, "viewer", false), http.StatusNotFound)
-	panels[0]["picture"] = "asset_2"
-	want(t, as(t, srv, "PUT", path+"/comic", map[string]any{"panels": panels}, "kid-1", false), http.StatusAccepted)
+	want(t, as(t, srv, "PUT", path+"/comic", map[string]any{"panels": held}, "kid-1", false), http.StatusAccepted)
 	want(t, as(t, srv, "GET", path+"/comic/1/asset_1", nil, "viewer", false), http.StatusNotFound)
 	if c := feedComicOf(t, srv, id); c.Source != "game" {
 		t.Fatalf("an unreviewed change shows: %+v", c)
@@ -246,14 +255,19 @@ func TestChangingAndRemovingAComic(t *testing.T) {
 	if c := feedComicOf(t, srv, id); c.Source != "author" || !strings.HasSuffix(c.Panels[0].ImageURL, "/comic/2/asset_2") {
 		t.Fatalf("approved change: %+v", c)
 	}
+	// Any other change is public at once.
+	want(t, as(t, srv, "PUT", path+"/comic", map[string]any{"panels": panels}, "kid-1", false), http.StatusAccepted)
+	if c := feedComicOf(t, srv, id); c.Source != "author" || !strings.HasSuffix(c.Panels[0].ImageURL, "/comic/3/asset_1") {
+		t.Fatalf("change: %+v", c)
+	}
 
 	want(t, as(t, srv, "DELETE", path+"/comic", nil, "viewer", false), http.StatusNotFound)
 	want(t, as(t, srv, "DELETE", path+"/comic", nil, "kid-1", false), http.StatusOK)
-	want(t, as(t, srv, "GET", path+"/comic/2/asset_2", nil, "viewer", false), http.StatusNotFound)
-	want(t, review(2, "approved"), http.StatusNotFound)
+	want(t, as(t, srv, "GET", path+"/comic/3/asset_1", nil, "viewer", false), http.StatusNotFound)
+	want(t, review(3, "approved"), http.StatusNotFound)
 	want(t, as(t, srv, "PUT", path+"/comic", map[string]any{"panels": panels}, "kid-1", false), http.StatusAccepted)
-	want(t, review(2, "approved"), http.StatusConflict)
-	want(t, review(3, "rejected"), http.StatusOK)
+	want(t, review(3, "approved"), http.StatusConflict)
+	want(t, review(4, "rejected"), http.StatusOK)
 	if c := feedComicOf(t, srv, id); c.Source != "game" {
 		t.Fatalf("a rejected comic shows: %+v", c)
 	}

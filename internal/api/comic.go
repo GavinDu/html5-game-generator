@@ -11,7 +11,7 @@ package api
 //	POST   /v1/games/{id}/comic/moderation           reviewer: decide on one revision
 //
 // A creator's originals can be family photos. They leave the server only for
-// their owner, for a reviewer, or while an approved comic names them.
+// their owner, for a reviewer, or while a public comic names them.
 
 import (
 	"bytes"
@@ -190,7 +190,7 @@ func (s *Server) comicPanelViews(g *model.Game, panels []model.ComicPanel, revis
 }
 
 // publicComic is what anyone who can open the game sees: the creator's comic
-// once approved, otherwise one made only of what the game already shows.
+// while it is public, otherwise one made only of what the game already shows.
 func (s *Server) publicComic(g *model.Game, preview feedPreview) *comicView {
 	if c := g.Comic; c != nil && c.Status == comic.Approved && len(c.Panels) > 0 {
 		return &comicView{Source: "author", Why: c.Why,
@@ -265,17 +265,23 @@ type comicProblem struct {
 	code, message string
 }
 
-// chosenComic checks what a creator sent and returns the comic to keep,
-// waiting for review. Nothing is stored here.
+// chosenComic checks what a creator sent and returns the comic to keep. It is
+// public at once, unless its words match the screening list or a reviewer took
+// this game's comic down before: then it waits for a person. Nothing is stored
+// here.
 func (s *Server) chosenComic(ctx context.Context, g *model.Game, req *comicRequest) (*model.Comic, *comicProblem) {
 	src := s.comicSource(g, true)
 	c, problem := comic.Build(req.Panels, req.Why, append(slices.Clone(src.photos), src.art...), src.lines, blockedWords)
 	if problem != "" {
 		return nil, &comicProblem{http.StatusBadRequest, "invalid_comic", problem}
 	}
-	c.Revision, c.Status, c.UpdatedAt = 1, comic.Pending, time.Now().UTC()
+	c.Revision, c.Status, c.UpdatedAt = 1, comic.Approved, time.Now().UTC()
 	if g.Comic != nil {
 		c.Revision = g.Comic.Revision + 1
+		c.TakenDown = g.Comic.TakenDown || g.Comic.Status == comic.Rejected
+	}
+	if c.TakenDown || len(screenComic(c)) > 0 {
+		c.Status = comic.Pending
 	}
 	if p := s.scanComicPictures(ctx, g, c); p != nil {
 		return nil, p
@@ -283,9 +289,11 @@ func (s *Server) chosenComic(ctx context.Context, g *model.Game, req *comicReque
 	return c, nil
 }
 
+// screenComic is the word categories a comic matches.
+func screenComic(c *model.Comic) []string { return screenPublication(&model.Game{Comic: c}) }
+
 // scanComicPictures puts each original through the same safety scan as an
-// uploaded preview, when one is configured. Every comic is also reviewed by
-// a person before anyone else sees it.
+// uploaded preview, when one is configured.
 func (s *Server) scanComicPictures(ctx context.Context, g *model.Game, c *model.Comic) *comicProblem {
 	unavailable := &comicProblem{http.StatusServiceUnavailable, "comic_pictures_unavailable", "your pictures can't be checked right now; try again later"}
 	seen := map[string]bool{}
@@ -363,7 +371,8 @@ func (s *Server) handleDeleteComic(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if g.Comic != nil && !s.saveComic(w, r, g,
-		&model.Comic{Revision: g.Comic.Revision, Status: comic.Removed, UpdatedAt: time.Now().UTC()}, "comic_removed") {
+		&model.Comic{Revision: g.Comic.Revision, Status: comic.Removed, UpdatedAt: time.Now().UTC(),
+			TakenDown: g.Comic.TakenDown || g.Comic.Status == comic.Rejected}, "comic_removed") {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"game_id": g.ID, "status": ""})
@@ -493,19 +502,19 @@ func (s *Server) handleModerateComic(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c := *g.Comic
-	c.Status = req.Status
+	c.Status, c.TakenDown = req.Status, req.Status == comic.Rejected
 	if !s.saveComic(w, r, g, &c, "comic_moderation_changed", reviewReason(req.Reason)) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"game_id": g.ID, "status": c.Status, "revision": c.Revision})
 }
 
-// moderateComicWithPost lets the decision on a new post cover the comic it
+// moderateComicWithPost lets the decision on a waiting post cover the comic it
 // was sent with. A comic changed since then waits for its own review, since
 // the reviewer may have seen the earlier one.
 func moderateComicWithPost(g *model.Game, status string) {
 	if comicCameWithPost(g) && (status == comic.Approved || status == comic.Rejected) {
-		g.Comic.Status = status
+		g.Comic.Status, g.Comic.TakenDown = status, status == comic.Rejected
 	}
 }
 
