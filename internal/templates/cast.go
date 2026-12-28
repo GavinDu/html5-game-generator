@@ -67,7 +67,7 @@ var extras = []CastItem{
 	piece("goodie", "balloon", "balloon"),
 	piece("goodie", "bone", "bone"),
 	piece("goodie", "pearl", "pearl"),
-	piece("goodie", "ball", "ball", "football", "basketball", "baseball"),
+	piece("goodie", "ball", "bouncy ball", "football", "basketball", "baseball"),
 	piece("goodie", "yarn", "yarn ball", "yarn", "wool"),
 	piece("goodie", "leaf", "leaf", "leaves"),
 	piece("goodie", "note", "music note", "note", "song"),
