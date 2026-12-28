@@ -99,7 +99,7 @@ try {
   await page.locator('#publish-msg').filter({ hasText: 'Posted' }).waitFor();
   check('post-to-feed');
 
-  // 7. Play the new game (still private until reviewed) with the session.
+  // 7. Play the new game with the session.
   await page.locator('#done-play').click();
   await page.waitForURL(/presentation=play&entry=app/);
   await page.locator('#stage canvas').waitFor({ state: 'visible', timeout: 30000 });
@@ -112,11 +112,11 @@ try {
   await page.goBack();
   check('play-own-game');
 
-  // 8. Mine lists it as posted and waiting for review.
+  // 8. Mine lists it as posted: public without a review.
   await page.goto(base + '/app#mine');
   const item = page.locator('.mine-item').first();
   await item.waitFor({ timeout: 15000 });
-  assert.match(await item.locator('.state').textContent(), /waiting for review/);
+  assert.match(await item.locator('.state').textContent(), /In the feed/);
   await page.screenshot({ path: `${shots}/5-mine-${engineName}.png` });
   check('mine-lists-posted-game');
 

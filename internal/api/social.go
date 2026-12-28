@@ -16,6 +16,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"doodlequest/internal/comic"
 	"doodlequest/internal/creative"
 	"doodlequest/internal/model"
 	"doodlequest/internal/pipeline"
@@ -746,9 +747,7 @@ func (s *Server) handlePublishPost(w http.ResponseWriter, r *http.Request) {
 	g.RemixAllowed = req.AllowRemixes
 	g.PublishedAt = &now
 	g.PublishedVersion = 1
-	g.ModerationStatus = "pending"
 	if chosen != nil {
-		// The post and its comic are reviewed together.
 		chosen.Revision, chosen.UpdatedAt = 1, now
 		g.Comic = chosen
 	}
@@ -757,9 +756,13 @@ func (s *Server) handlePublishPost(w http.ResponseWriter, r *http.Request) {
 		g.Manifest.Visibility = model.VisibilityPublic
 	}
 	g.UpdatedAt = now
+	// A post and its comic go public at once. Only one whose words match the
+	// screening list waits for a person, comic and all.
+	g.ModerationStatus = comic.Approved
 	flags := screenPublication(g)
 	var report *socialReport
 	if len(flags) > 0 {
+		g.ModerationStatus = comic.Pending
 		now := time.Now().UTC()
 		report = &socialReport{
 			ID: pipeline.NewID(), GameID: g.ID, Reporter: "automated-screening",
@@ -774,6 +777,9 @@ func (s *Server) handlePublishPost(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusServiceUnavailable, "could not persist moderation audit")
 			return
 		}
+	}
+	if chosen != nil {
+		chosen.Status = g.ModerationStatus
 	}
 	// Screening audit must be durable before the immutable publish mutation.
 	// Otherwise an audit-write failure leaves the game pending and immutable
@@ -792,7 +798,8 @@ func (s *Server) handlePublishPost(w http.ResponseWriter, r *http.Request) {
 		s.socialMu.Unlock()
 	}
 	s.attachPublishPoster(r.Context(), g)
-	writeJSON(w, 202, map[string]any{"post": g, "moderation_status": "pending"})
+	s.invalidateDeliveryCache(r.Context(), g.ID)
+	writeJSON(w, 202, map[string]any{"post": g, "moderation_status": g.ModerationStatus})
 }
 func (s *Server) handleGetPost(w http.ResponseWriter, r *http.Request) {
 	if s.socialGraphErr != nil {
@@ -1828,13 +1835,7 @@ func countGameEvents(events []socialEvent, gameID string) int {
 }
 
 func (s *Server) handleResolveReport(w http.ResponseWriter, r *http.Request) {
-	token := strings.TrimSpace(os.Getenv("DQ_MODERATION_TOKEN"))
-	if token == "" {
-		writeErr(w, http.StatusServiceUnavailable, "moderation is not configured; set DQ_MODERATION_TOKEN")
-		return
-	}
-	if r.Header.Get("X-Moderation-Token") != token {
-		writeErr(w, http.StatusForbidden, "invalid moderation token")
+	if !requireReviewer(w, r) {
 		return
 	}
 	if s.socialGraphErr != nil {
@@ -1864,7 +1865,7 @@ func (s *Server) handleResolveReport(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusNotFound, "report not found")
 			return
 		}
-		actor := userID(r)
+		actor := moderationActor(r)
 		if actor == "" {
 			actor = "moderation-token"
 		}
@@ -1908,13 +1909,13 @@ func (s *Server) handleResolveReport(w http.ResponseWriter, r *http.Request) {
 			wasResolved := s.reports[i].Status == "resolved"
 			if s.reports[i].Status != "resolved" {
 				now := time.Now().UTC()
-				if err := s.persistAudit(r.Context(), moderationAuditEvent{ID: pipeline.NewID(), Action: "report_resolved", GameID: s.reports[i].GameID, ReportID: id, ActorID: userID(r), Status: "resolved", Reason: reason, CreatedAt: now}); err != nil {
+				if err := s.persistAudit(r.Context(), moderationAuditEvent{ID: pipeline.NewID(), Action: "report_resolved", GameID: s.reports[i].GameID, ReportID: id, ActorID: moderationActor(r), Status: "resolved", Reason: reason, CreatedAt: now}); err != nil {
 					writeErr(w, http.StatusServiceUnavailable, "could not persist moderation audit")
 					return
 				}
 				s.reports[i].Status = "resolved"
 				s.reports[i].ResolvedAt = &now
-				s.reports[i].ResolvedBy = userID(r)
+				s.reports[i].ResolvedBy = moderationActor(r)
 				s.reports[i].ResolutionReason = reason
 				if err := s.persistSocialStateLocked(); err != nil {
 					writeErr(w, http.StatusServiceUnavailable, "could not persist moderation report")
@@ -1923,7 +1924,7 @@ func (s *Server) handleResolveReport(w http.ResponseWriter, r *http.Request) {
 			}
 			if wasResolved {
 				// Repeat attempts are audited even though the first decision stands.
-				if err := s.persistAudit(r.Context(), moderationAuditEvent{ID: pipeline.NewID(), Action: "report_resolve_attempted", GameID: s.reports[i].GameID, ReportID: id, ActorID: userID(r), Status: "resolved", Reason: reason, CreatedAt: time.Now().UTC()}); err != nil {
+				if err := s.persistAudit(r.Context(), moderationAuditEvent{ID: pipeline.NewID(), Action: "report_resolve_attempted", GameID: s.reports[i].GameID, ReportID: id, ActorID: moderationActor(r), Status: "resolved", Reason: reason, CreatedAt: time.Now().UTC()}); err != nil {
 					writeErr(w, http.StatusServiceUnavailable, "could not persist moderation audit")
 					return
 				}

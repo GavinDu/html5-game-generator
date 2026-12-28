@@ -41,8 +41,9 @@ This workflow is for authorized operators reviewing user-generated games and rep
 
 ## Known gaps — launch blockers for broad public UGC
 
+- Posts are public without a person looking first ([MODERATION.md](MODERATION.md)), so someone has to answer reports quickly.
 - Automated semantic review of captions and media is not provided by this workflow.
-- The review screen (`/review`, see [MODERATION.md](MODERATION.md)) covers waiting posts and comics for one operator, not reports; queue triage, reviewer assignment, and appeals need an operational owner or product implementation.
+- The review screen (`/review`, see [MODERATION.md](MODERATION.md)) lets one operator see public games, reports and the few posts that wait; queue triage, reviewer assignment, and appeals need an operational owner or product implementation.
 - Identity and role-based authorization for operators remain prerequisites before public exposure.
 - Define retention, privacy, escalation, and appeal policy before collecting more review data.
 

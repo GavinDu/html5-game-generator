@@ -6,7 +6,10 @@ const main = document.getElementById('main');
 const sheet = document.getElementById('sheet');
 const toast = document.getElementById('toast');
 
-let items = [];
+let items = []; // what waits for a first decision, oldest first
+let shown = []; // what everyone can see now
+let hidden = []; // taken down, or paused by the server
+let counts = {};
 let decided = []; // decisions made since the page was opened, newest first
 let listScroll = 0;
 
@@ -74,7 +77,12 @@ const by = item => item.creator.display_name || 'A creator with no name';
 const key = item => `${item.kind}/${item.game_id}/${item.comic?.revision || 0}`;
 // A comic its creator made, which needs a review; the server draws others itself.
 const ownComic = item => item.comic?.source === 'author' ? item.comic : null;
-const kindName = item => item.kind === 'comic' ? 'Comic' : ownComic(item) ? 'New game and comic' : 'New game';
+const waits = item => item.kind === 'comic' || item.post_status === 'pending';
+const isDown = (item, status) => status === 'rejected' || status === 'quarantined' || Boolean(item.quarantined) && status !== 'pending';
+const reports = item => item.reports || [];
+const kindName = item => item.kind === 'comic' ? 'Comic waiting' : waits(item) ? (ownComic(item) ? 'New game and comic' : 'New game')
+  : reports(item).some(r => r.appeal) ? 'Its creator asks to have it back' : reports(item).length ? 'Reported'
+  : item.post_status === 'rejected' || item.post_status === 'quarantined' ? 'Taken down' : item.quarantined ? 'Paused after errors' : 'Public';
 
 function show(...nodes) {
   main.replaceChildren(...nodes.filter(Boolean));
@@ -94,7 +102,7 @@ async function start() {
 }
 
 function signIn(session, message = '') {
-  items = []; decided = [];
+  items = []; shown = []; hidden = []; decided = [];
   if (sheet.open) sheet.close();
   if (session && !session.long_enough) {
     show(el('div', { class: 'bar' }, el('h1', { text: 'Review' })), el('div', { class: 'card', id: 'not-set-up' },
@@ -137,10 +145,14 @@ async function signOut() {
 // The list
 
 async function load() {
-  try { items = (await api('GET', '/v1/moderation/queue')).items; } catch (err) {
+  try {
+    const all = await api('GET', '/v1/moderation/queue');
+    items = all.items; shown = all.public; hidden = all.hidden;
+    counts = { shown: all.public_count, hidden: all.hidden_count };
+  } catch (err) {
     if (signedOut(err)) { signIn(null, 'Please sign in again.'); return; }
     if (main.querySelector('#list')) { say("Couldn't refresh. " + (err.status === 0 ? explain(err) : 'Try again.')); return; }
-    show(el('h1', { text: 'Review' }), el('p', { class: 'error', role: 'alert', text: "Couldn't load what's waiting. Try again." }),
+    show(el('h1', { text: 'Review' }), el('p', { class: 'error', role: 'alert', text: "Couldn't load the games. Try again." }),
       el('button', { type: 'button', text: 'Try again', onclick: load }));
     return;
   }
@@ -162,21 +174,33 @@ function row(item, status) {
       el('span', { class: 'muted', text: `${by(item)} · ${when(item.sent_at)}` }))));
 }
 
+function section(title, id, list, total = list.length) {
+  // What was just decided is listed once, above.
+  const rest = list.filter(i => !decided.some(d => d.item.kind === i.kind && d.item.game_id === i.game_id));
+  if (!rest.length) return [];
+  return [el('h2', { class: 'section', text: `${title} (${total - (list.length - rest.length)})` }),
+    el('ul', { class: 'rows', id }, ...rest.map(i => row(i))),
+    total > list.length && el('p', { class: 'muted', text: `Only ${list.length} of these are listed.` })];
+}
+
 function render() {
   const wanted = decodeURIComponent(location.hash.slice(1));
+  const item = [...items, ...shown, ...hidden].find(i => key(i) === wanted);
   const past = decided.find(d => key(d.item) === wanted);
-  const item = items.find(i => key(i) === wanted) || past?.item;
-  if (item) { detail(item, past); return; }
+  if (item) { detail(item, { status: item.post_status || 'approved', comic: ownComic(item)?.status }, waits(item) ? '' : past?.label); return; }
+  if (past) { detail(past.item, past, past.label); return; }
   if (wanted) history.replaceState(null, '', '/review');
+  const reported = [...shown, ...hidden].filter(i => reports(i).length).length;
   show(el('div', { class: 'bar' },
-    el('h1', { id: 'list', text: items.length ? `${items.length} waiting` : 'Review' }),
+    el('h1', { id: 'list', text: items.length ? `${items.length} waiting` : reported ? `${reported} to look at` : 'Review' }),
     el('button', { type: 'button', class: 'quiet', text: 'Refresh', onclick: load }),
     el('button', { type: 'button', class: 'quiet', id: 'sign-out', text: 'Sign out', onclick: signOut })),
-  items.length ? el('ul', { class: 'rows', id: 'waiting' }, ...items.map(i => row(i)))
-    : el('div', { class: 'empty', id: 'empty' }, el('h2', { text: 'Nothing is waiting' }),
-      el('p', { class: 'muted', text: 'New games and comics show up here when someone posts them.' })),
-  decided.length && el('h2', { class: 'section', text: 'You just decided' }),
-  decided.length && el('ul', { class: 'rows', id: 'decided' }, ...decided.map(d => row(d.item, d.label))));
+  items.length > 0 && el('ul', { class: 'rows', id: 'waiting' }, ...items.map(i => row(i))),
+  !items.length && !reported && el('div', { class: 'card', id: 'empty' }, el('h2', { text: 'Nothing needs you' }),
+    el('p', { class: 'muted', text: 'Games and comics go public as soon as their creators publish them. You can take any of them down here.' })),
+  decided.length > 0 && el('h2', { class: 'section', text: 'You just decided' }),
+  decided.length > 0 && el('ul', { class: 'rows', id: 'decided' }, ...decided.map(d => row(d.item, d.label))),
+  ...section('Public now', 'public', shown, counts.shown), ...section('Hidden', 'hidden', hidden, counts.hidden));
   scrollTo(0, listScroll);
 }
 
@@ -200,29 +224,34 @@ function fact(name, value) {
   return value ? [el('dt', { text: name }), el('dd', { text: value })] : [];
 }
 
-function detail(item, past) {
+// was is where the game and its comic stand: pending, approved or rejected.
+function detail(item, was, label) {
   const comic = item.comic;
   const flags = [...new Set(item.flags || [])].map(f => FLAGS[f] || 'something risky');
   const facts = [...fact('Their idea', item.idea), ...fact('Caption', item.caption),
     ...fact('Topics', (item.topics || []).map(t => '#' + t).join(' ')), ...fact('Why they made it', comic?.why)];
   const pictures = (comic?.panels || []).filter(p => p.image_url).length;
+  const status = item.kind === 'comic' ? was.comic : was.status;
+  const waiting = status === 'pending', down = isDown(item, status);
   let n = 0;
-  show(el('div', { class: 'bar' }, el('button', { type: 'button', class: 'quiet', id: 'back', text: '‹ All waiting', onclick: toList })),
-    el('span', { class: 'kind', text: past ? past.label : kindName(item) }),
+  show(el('div', { class: 'bar' }, el('button', { type: 'button', class: 'quiet', id: 'back', text: '‹ All games', onclick: toList })),
+    el('span', { class: 'kind', text: label || kindName(item) }),
     el('h1', { id: 'title', tabindex: '-1', text: item.title }),
-    el('p', { class: 'muted', text: `${by(item)} · sent ${when(item.sent_at)}` }),
+    el('p', { class: 'muted', text: `${by(item)} · ${when(item.sent_at)}` }),
+    ...reports(item).map(r => el('p', { class: 'note report', text: `${r.appeal ? 'Its creator wrote' : 'A player reported it'}: “${r.reason}”` })),
     flags.length > 0 && el('p', { class: 'note', text: `The word check matched: ${flags.join(', ')}. Read the words with care.` }),
-    item.quarantined && el('p', { class: 'note', text: 'This game was paused, for example after errors. Play it before you approve it.' }),
+    item.quarantined && el('p', { class: 'note', text: 'This game was paused, for example after errors. Play it before you put it back.' }),
     item.kind === 'comic' && item.post_status === 'pending' && el('p', { class: 'note', text: 'The game itself is still waiting too. This comic shows once both are approved.' }),
-    item.kind === 'comic' && item.post_status === 'rejected' && el('p', { class: 'note', text: 'The game itself was rejected, so this comic stays hidden either way.' }),
+    item.kind === 'comic' && item.post_status === 'rejected' && el('p', { class: 'note', text: 'The game itself was taken down, so this comic stays hidden either way.' }),
     facts.length > 0 && el('dl', { class: 'facts' }, ...facts),
     el('a', { class: 'play', id: 'play', href: item.play_url, text: '▶ Play the game' }),
     comic && el('h2', { text: ownComic(item) ? 'Their comic' : 'How the feed shows it' }),
-    comic && !ownComic(item) && el('p', { class: 'muted', text: 'Drawn from the game, because they made no comic of their own.' }),
+    comic && !ownComic(item) && el('p', { class: 'muted', text: 'Drawn from the game itself.' }),
     comic && el('div', { class: 'comic', id: 'comic' }, ...comic.panels.map(p => panelView(p, p.image_url ? ++n : 0, pictures))),
     el('div', { class: 'decide' }, el('div', {},
-      past?.status !== 'rejected' && el('button', { type: 'button', class: 'reject', id: 'reject', text: past ? 'Reject instead' : 'Reject', onclick: () => rejectSheet(item, past) }),
-      past?.status !== 'approved' && el('button', { type: 'button', class: 'primary', id: 'approve', text: past ? 'Approve instead' : 'Approve', onclick: () => approveSheet(item, past) }))));
+      reports(item).length > 0 && el('button', { type: 'button', id: 'keep', text: down ? 'Keep it down' : 'Keep it up', onclick: () => keep(item, down) }),
+      !down && el('button', { type: 'button', class: 'reject', id: 'reject', text: waiting ? 'Reject' : 'Take down', onclick: () => rejectSheet(item, was) }),
+      (waiting || down) && el('button', { type: 'button', class: 'primary', id: 'approve', text: waiting ? 'Approve' : 'Put it back', onclick: () => approveSheet(item, was) }))));
   main.classList.add('deciding');
   document.getElementById('title').focus({ preventScroll: true });
   scrollTo(0, 0);
@@ -248,36 +277,46 @@ function unseen() {
   return '';
 }
 
-function approveSheet(item, past) {
+function approveSheet(item, was) {
   const problem = unseen();
   if (problem) { say(problem); return; }
   const own = ownComic(item);
+  const back = (item.kind === 'comic' ? was.comic : was.status) !== 'pending';
+  const label = back ? 'Put back' : 'Approved';
   const photos = own ? own.panels.filter(p => p.kind === 'photo').length : 0;
   const pictures = photos === 1 ? 'the photo in it' : photos ? `the ${photos} photos in it` : 'its words';
   openSheet(el('h2', { id: 'sheet-title', text: 'Make this public?' }),
     el('p', { text: item.kind === 'comic' ? `Everyone will be able to see this comic, with ${pictures}.`
       : own ? `Everyone will be able to play the game and see its comic, with ${pictures}.` : 'Everyone will be able to play this game.' }),
     el('button', { type: 'button', class: 'primary', id: 'confirm-approve',
-      text: item.kind === 'comic' ? 'Approve the comic' : own ? 'Approve the game and comic' : 'Approve the game',
-      onclick: () => decide(item, past, { status: 'approved', label: 'Approved' }) }),
-    item.kind === 'post' && own && el('button', { type: 'button', id: 'approve-game-only', text: 'Approve only the game',
-      onclick: () => decide(item, past, { status: 'approved', label: 'Approved without the comic', comic: 'rejected' }) }));
+      text: `${back ? 'Put back' : 'Approve'} the ${item.kind === 'comic' ? 'comic' : own ? 'game and comic' : 'game'}`,
+      onclick: () => decide(item, was, { status: 'approved', label }) }),
+    item.kind === 'post' && own && el('button', { type: 'button', id: 'approve-game-only', text: `${back ? 'Put back' : 'Approve'} only the game`,
+      onclick: () => decide(item, was, { status: 'approved', label: `${label} without the comic`, comic: 'rejected' }) }));
 }
 
-function rejectSheet(item, past) {
+function rejectSheet(item, was) {
+  const up = (item.kind === 'comic' ? was.comic : was.status) !== 'pending';
+  const own = ownComic(item);
+  const label = up ? 'Taken down' : 'Rejected';
   const note = el('textarea', { id: 'reason-note', rows: 2, maxlength: 200, 'aria-label': 'Add a few words (optional)', placeholder: 'Add a few words (optional)' });
-  openSheet(el('h2', { id: 'sheet-title', text: item.kind === 'comic' ? 'Reject this comic?' : 'Reject this game?' }),
+  const choose = choice => {
+    const reason = sheet.querySelector('input[name=reason]:checked')?.value;
+    if (!reason) { sheetError('Pick a reason first.'); return; }
+    const words = note.value.trim();
+    decide(item, was, { reason: words ? `${reason}: ${words}` : reason, ...choice });
+  };
+  const what = item.kind === 'comic' ? 'comic' : 'game';
+  openSheet(el('h2', { id: 'sheet-title', text: up ? `Take this ${what} down?` : `Reject this ${what}?` }),
     el('p', { class: 'muted', text: item.kind === 'comic' ? 'It stays hidden, and the game keeps the comic drawn from it. The reason goes in your review record.'
-      : 'It stays hidden from everyone but its creator. The creator may be able to read the reason.' }),
+      : `${up ? 'It disappears for everyone but its creator, at once.' : 'It stays hidden from everyone but its creator.'} The creator may be able to read the reason.` }),
     el('fieldset', { class: 'reasons', 'aria-label': 'Reason', onchange: () => sheetError('') }, ...REASONS.map((reason, i) =>
       el('label', {}, el('input', { type: 'radio', name: 'reason', value: reason, id: `reason-${i}` }), reason))),
     note,
-    el('button', { type: 'button', class: 'reject', id: 'confirm-reject', text: 'Reject', onclick: () => {
-      const reason = sheet.querySelector('input[name=reason]:checked')?.value;
-      if (!reason) { sheetError('Pick a reason first.'); return; }
-      const words = note.value.trim();
-      decide(item, past, { status: 'rejected', label: 'Rejected', reason: words ? `${reason}: ${words}` : reason });
-    } }));
+    el('button', { type: 'button', class: 'reject', id: 'confirm-reject', text: up ? `Take down the ${what}` : 'Reject',
+      onclick: () => choose({ status: 'rejected', label }) }),
+    up && item.kind === 'post' && own?.status === 'approved' && el('button', { type: 'button', class: 'reject', id: 'reject-comic-only', text: 'Take down only the comic',
+      onclick: () => choose({ status: was.status, comic: 'rejected', label: 'Comic taken down' }) }));
 }
 
 function sheetError(message) {
@@ -286,26 +325,42 @@ function sheetError(message) {
   error.hidden = !message;
 }
 
-async function decide(item, past, choice) {
+async function closeReports(item, reason) {
+  for (const r of reports(item)) await api('POST', `/v1/moderation/reports/${encodeURIComponent(r.id)}/resolve?reason=${encodeURIComponent(reason)}`);
+}
+
+// A look that changes nothing closes the reports, so they stop asking.
+async function keep(item, down) {
+  try { await closeReports(item, down ? 'Kept down' : 'Kept up'); } catch (err) {
+    if (signedOut(err)) signIn(null, 'Please sign in again, then check this one.'); else say(explain(err));
+    return;
+  }
+  history.replaceState(null, '', '/review');
+  await load();
+  say(down ? 'It stays hidden.' : 'It stays public.');
+}
+
+async function decide(item, was, choice) {
   const path = `/v1/games/${encodeURIComponent(item.game_id)}`;
   const own = ownComic(item);
   const comicStatus = choice.comic || choice.status;
-  const was = past || { status: 'pending', comic: 'pending' };
-  const onPost = () => api('POST', `${path}/moderation`, { status: choice.status, from: was.status, reason: choice.reason || '' });
+  // A sample game that ships with the server never had a status.
+  const onPost = () => api('POST', `${path}/moderation`, { status: choice.status, from: item.post_status ? was.status : '', reason: choice.reason || '' });
   const onComic = () => api('POST', `${path}/comic/moderation`,
     { status: comicStatus, revision: own.revision, from: was.comic, reason: choice.reason || '' });
-  let saved = false; // whether the first of two decisions went through
+  let steps = [onComic];
+  if (item.kind === 'post') {
+    // Deciding on a waiting post decides on the comic it came with.
+    const together = was.status === 'pending' && was.comic === 'pending' && comicStatus === choice.status;
+    steps = [(choice.status !== was.status || item.quarantined) && onPost, own && comicStatus !== was.comic && !together && onComic].filter(Boolean);
+    // Hide first, show last: nothing is public for a moment by mistake.
+    if (choice.status !== 'rejected') steps.reverse();
+  }
+  if (reports(item).length) steps.push(() => closeReports(item, choice.label));
+  let saved = false; // whether the first of several steps went through
   for (const button of sheet.querySelectorAll('button')) button.disabled = true;
   try {
-    if (item.kind === 'comic') await onComic();
-    // Hide first, show last: nothing is public for a moment by mistake.
-    // Deciding on a waiting post decides on the comic it came with.
-    else if (own && was.comic !== comicStatus && (past || comicStatus !== choice.status)) {
-      const [first, second] = choice.status === 'rejected' ? [onPost, onComic] : [onComic, onPost];
-      await first();
-      saved = true;
-      await second();
-    } else await onPost();
+    for (const step of steps) { await step(); saved = true; }
   } catch (err) {
     if (signedOut(err)) { signIn(null, 'Please sign in again, then check this one.'); return; }
     if (saved || err.status === 409 || err.status === 404) {
@@ -320,11 +375,13 @@ async function decide(item, past, choice) {
     return;
   }
   sheet.close();
-  decided = [{ item, status: choice.status, comic: comicStatus, label: choice.label }, ...decided.filter(d => key(d.item) !== key(item))];
+  const done = { ...item, quarantined: false, post_status: item.kind === 'post' ? choice.status : item.post_status, reports: [] };
+  decided = [{ item: done, status: choice.status, comic: comicStatus, label: choice.label }, ...decided.filter(d => key(d.item) !== key(item))];
   history.replaceState(null, '', '/review');
   await load();
-  say(choice.status === 'rejected' ? 'Rejected. It stays hidden.'
-    : item.kind === 'comic' && item.post_status !== 'approved' ? 'Approved. It shows once the game is approved too.' : "Approved. It's public now.");
+  say(choice.status === 'rejected' ? `${choice.label}. It ${item.kind === 'comic' || was.status === 'pending' ? 'stays' : 'is'} hidden.`
+    : choice.comic === 'rejected' && was.status !== 'pending' ? 'The comic is hidden. The game stays public.'
+    : item.kind === 'comic' && item.post_status !== 'approved' ? 'Approved. It shows once the game is approved too.' : `${choice.label}. It's public now.`);
 }
 
 addEventListener('hashchange', () => { if (main.querySelector('#list, #title')) render(); });

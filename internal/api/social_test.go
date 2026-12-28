@@ -107,18 +107,14 @@ func TestSocialInteractionsPublishingAndModeration(t *testing.T) {
 	resp := do(t, srv, http.MethodPost, "/v1/games/post-1/publish", map[string]any{
 		"caption": "A tiny adventure", "topics": []string{"puzzle", "#Family", "puzzle"},
 	}, "creator")
-	if resp.Code != http.StatusAccepted || !strings.Contains(resp.Body.String(), `"moderation_status":"pending"`) {
-		t.Fatalf("publish should enter pending moderation: %d %s", resp.Code, resp.Body.String())
+	if resp.Code != http.StatusAccepted || !strings.Contains(resp.Body.String(), `"moderation_status":"approved"`) {
+		t.Fatalf("publish should be public at once: %d %s", resp.Code, resp.Body.String())
 	}
 	resp = do(t, srv, http.MethodGet, "/v1/feed?scope=for_you", nil, "viewer")
-	if strings.Contains(resp.Body.String(), "post-1") {
-		t.Fatalf("pending post leaked into discovery: %s", resp.Body.String())
+	if !strings.Contains(resp.Body.String(), "post-1") {
+		t.Fatalf("the post is not in the feed: %s", resp.Body.String())
 	}
 	t.Setenv("DQ_MODERATION_TOKEN", "test-moderation-token")
-	resp = do(t, srv, http.MethodPost, "/v1/games/post-1/moderation", map[string]any{"status": "approved"}, "moderator")
-	if resp.Code != http.StatusOK {
-		t.Fatalf("approve post: %d %s", resp.Code, resp.Body.String())
-	}
 	resp = do(t, srv, http.MethodPost, "/v1/games/post-1/publish", map[string]any{"caption": "changed"}, "creator")
 	if resp.Code != http.StatusConflict {
 		t.Fatalf("published post should be immutable: %d %s", resp.Code, resp.Body.String())
