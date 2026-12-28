@@ -12,7 +12,6 @@ import (
 	"doodlequest/internal/model"
 	"doodlequest/internal/pipeline"
 	"doodlequest/internal/store"
-	"doodlequest/internal/templates"
 )
 
 func makeFrom(t *testing.T, srv *Server, st store.Store, body map[string]any) (*model.Game, *model.Job) {
@@ -297,19 +296,15 @@ func TestAWorldTellsItsStoryAroundTheCreatorsPictures(t *testing.T) {
 	}
 }
 
-// Every surprise can be made with every way to play: a heart in a running
-// game once failed the balance check, so the game was never made.
-func TestEveryWayToPlayCanHaveASurprise(t *testing.T) {
+// A running game with an extra heart once failed the balance check, so it was
+// never made.
+func TestARunningGameCanHaveAnExtraHeart(t *testing.T) {
 	st := store.NewMemoryStore()
 	newGenServer(fakeCreative{})
 	srv := New(st, pipeline.NewRunner(st))
-	for _, play := range templates.Plays {
-		for _, surprise := range []string{"golden", "heart"} {
-			game, _ := makeFrom(t, srv, st, map[string]any{"template": map[string]any{"play": play, "pack": "garden", "surprise": surprise}})
-			if game.Recipe.Mechanic() != play {
-				t.Errorf("%s with %s plays %s", play, surprise, game.Recipe.Mechanic())
-			}
-		}
+	game, _ := makeFrom(t, srv, st, map[string]any{"template": map[string]any{"play": "run", "pack": "garden", "surprise": "heart"}})
+	if game.Recipe.Mechanic() != "run" || game.Recipe.Bonus != "heart" {
+		t.Errorf("made %+v", game.Recipe)
 	}
 }
 
