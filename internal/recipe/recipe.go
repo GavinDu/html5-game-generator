@@ -1056,6 +1056,8 @@ func Plural(name string) string {
 	switch {
 	case name == "" || strings.HasSuffix(lower, "s"):
 		return name
+	case strings.HasSuffix(lower, "leaf"):
+		return name[:len(name)-1] + "ves"
 	case strings.HasSuffix(lower, "fish") || strings.HasSuffix(lower, "sheep") || strings.HasSuffix(lower, "deer"):
 		return name
 	case strings.HasSuffix(lower, "sh") || strings.HasSuffix(lower, "ch") || strings.HasSuffix(lower, "x") || strings.HasSuffix(lower, "z"):

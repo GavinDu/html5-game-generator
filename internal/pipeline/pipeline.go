@@ -317,7 +317,7 @@ func applyRemixDesignDoc(doc *model.DesignDoc, parent *model.Game) {
 func specRequest(elements []model.Element, intent string, keywords []string, opts StartOptions) creative.SpecRequest {
 	req := creative.SpecRequest{Elements: elements, Intent: intent, Keywords: keywords, Genre: opts.Genre, Style: opts.Style,
 		Play: opts.Template.Play, Title: opts.Template.Title, Feel: templates.Feel(opts.Template), Scene: opts.Template.Pack,
-		Journey: templates.Journey(opts.Template)}
+		Journey: templates.Journey(opts.Template), Voice: templates.Voice(opts.Template)}
 	if req.Play != "" {
 		req.Spare = templates.Spare(opts.Template)
 	}

@@ -43,6 +43,10 @@ type choiceView struct {
 	Words []string `json:"words,omitempty"`
 	// Plays are the ways to play the answer suits; absent, all.
 	Plays []string `json:"plays,omitempty"`
+	// Many is what several of a character or thing are called.
+	Many string `json:"many,omitempty"`
+	// Own is the summary around the creator's own hero, {hero}.
+	Own string `json:"own,omitempty"`
 }
 
 type playView struct {
@@ -52,6 +56,10 @@ type playView struct {
 	Genre   string `json:"genre"`
 	// Styles suit this way to play, best first.
 	Styles []string `json:"styles"`
+	// Pitch and Titles put a game played this way in words around the
+	// creator's own cast (templates.Line).
+	Pitch  string   `json:"pitch"`
+	Titles []string `json:"titles"`
 }
 
 type packItemView struct {
@@ -72,6 +80,30 @@ type packView struct {
 	// Backdrop is the painted scene its game plays in, with {style} where
 	// the look goes.
 	Backdrop string `json:"backdrop"`
+	// Place finishes "It happens …". Told is what the world says in a game
+	// whose creator wrote no story: its opening with something to collect
+	// and with only something to dodge, and the line near the end, with
+	// {hero}, {goodies} and {hazards} in them.
+	Place string   `json:"place"`
+	Told  toldView `json:"told"`
+}
+
+type toldView struct {
+	Open  string `json:"open"`
+	Dodge string `json:"dodge"`
+	Near  string `json:"near"`
+}
+
+// subjectView is one thing a picture can show, and the answers that go
+// with it, by question (templates.Subject).
+type subjectView struct {
+	ID    string              `json:"id"`
+	Words []string            `json:"words"`
+	Alive bool                `json:"alive,omitempty"`
+	Handy bool                `json:"handy,omitempty"`
+	Broad bool                `json:"broad,omitempty"`
+	Place string              `json:"place,omitempty"`
+	Goes  map[string][]string `json:"goes"`
 }
 
 type templatesView struct {
@@ -80,6 +112,9 @@ type templatesView struct {
 	Packs     []packView     `json:"packs"`
 	Styles    []packStyle    `json:"styles"`
 	Limits    contentLimits  `json:"limits"`
+	// Subjects say what goes with what a creator's pictures show. The
+	// client matches them on the device and sends nothing back.
+	Subjects []subjectView `json:"subjects"`
 	// Leanings nudge what a client recommends (see LeaningSource); absent
 	// when there are none.
 	Leanings []Leaning `json:"leanings,omitempty"`
@@ -121,14 +156,16 @@ func (s *Server) handleTemplates(w http.ResponseWriter, r *http.Request) {
 	}
 	for _, id := range templates.Plays {
 		g, m, _ := recipe.LookupMechanic(id)
-		v.Plays = append(v.Plays, playView{ID: m.ID, Name: m.Name, Summary: m.Blurb, Genre: g.ID, Styles: g.Styles})
+		line := templates.LineFor(m.ID)
+		v.Plays = append(v.Plays, playView{ID: m.ID, Name: m.Name, Summary: m.Blurb, Genre: g.ID, Styles: g.Styles, Pitch: line.Pitch, Titles: line.Titles})
 	}
 	for _, p := range templates.Packs() {
 		item := func(it templates.Item) packItemView {
 			return packItemView{Name: it.Name, Art: artPath(p.ID, it.ID)}
 		}
 		pv := packView{ID: p.ID, Name: p.Name, Hero: item(p.Hero), Hazards: []packItemView{item(p.Hazard)},
-			Scenery: []packItemView{item(p.Scenery)}, Sky: p.Sky, Titles: p.Titles, Backdrop: artPath(p.ID, backdropItem)}
+			Scenery: []packItemView{item(p.Scenery)}, Sky: p.Sky, Titles: p.Titles, Backdrop: artPath(p.ID, backdropItem),
+			Place: templates.PlaceOf(p.ID), Told: toldView{Open: p.Words.Open, Dodge: p.Words.Dodge, Near: p.Words.Near}}
 		for _, g := range p.Goodies {
 			pv.Goodies = append(pv.Goodies, item(g))
 		}
@@ -137,10 +174,16 @@ func (s *Server) handleTemplates(w http.ResponseWriter, r *http.Request) {
 	for _, st := range recipe.Styles() {
 		v.Styles = append(v.Styles, packStyle{styleView{ID: st.ID, Name: st.Name, Summary: st.Summary}, st.Sky})
 	}
+	for _, sub := range templates.Subjects() {
+		v.Subjects = append(v.Subjects, subjectView{ID: sub.ID, Words: sub.Words, Alive: sub.Alive, Handy: sub.Handy, Broad: sub.Broad, Place: sub.Place, Goes: sub.Goes})
+	}
 	for _, q := range templates.Questions() {
 		qv := questionView{ID: q.ID, Prompt: q.Prompt, Default: q.Default, Step: q.Step, Plays: q.Plays, Max: q.Max}
 		for _, a := range q.Choices {
-			c := choiceView{ID: a.ID, Name: a.Name, Summary: a.Blurb, Plays: a.Plays, Words: a.Words}
+			c := choiceView{ID: a.ID, Name: a.Name, Summary: a.Blurb, Plays: a.Plays, Words: a.Words, Own: templates.Own(q.ID, a.ID)}
+			if q.Step == "cast" {
+				c.Many = templates.Many(a.ID)
+			}
 			if a.Art != "" {
 				dir, item, _ := strings.Cut(a.Art, "/")
 				c.Art = artPath(dir, item)

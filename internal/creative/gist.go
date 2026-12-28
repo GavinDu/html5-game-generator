@@ -891,6 +891,10 @@ func specifyContent(req SpecRequest) *model.DesignDoc {
 	}
 	if len(r.Goodies) == 0 && (len(r.Hazards) == 0 || needsGoodie(r)) {
 		r.Goodies = []recipe.Actor{{Name: "star", Points: 1}}
+		if spare := req.Spare.Goodie; spare.ID != "" {
+			// What they picked to collect, or what their world has.
+			r.Goodies = []recipe.Actor{{Name: spare.Label, Sprite: spare.ID, Points: 1}}
+		}
 	}
 	if len(r.Hazards) > 0 {
 		r.Lives = 3
@@ -909,6 +913,9 @@ func specifyContent(req SpecRequest) *model.DesignDoc {
 	r.Pitch = clipText(heuristicPitch(r, called(heroName)), 200)
 	r.Story = storyFor(r, called(heroName), "", "", g.Story)
 	r.WinText = winLine(called(heroName))
+	if len(g.Story) == 0 {
+		req.Voice.tell(r, called(heroName))
+	}
 	mood := g.Mood
 	if mood == "" {
 		mood = musicMood(r, strings.Join(text, " "), req.Keywords)
@@ -916,6 +923,49 @@ func specifyContent(req SpecRequest) *model.DesignDoc {
 	doc.MusicMood = mood
 	r.Scene = SceneFor(mood, append(text, req.Keywords...)...)
 	return doc
+}
+
+// Voice is the small story a place tells while a game plays: how it opens
+// with something to collect (Open) or only something to dodge (Dodge), the
+// line near the end, and what winning and losing say. {hero}, {goodies} and
+// {hazards} stand for whoever is in the game.
+type Voice struct{ Open, Dodge, Near, Win, Lose string }
+
+// tell puts the place's words on a recipe. On an adventure every place has
+// words of its own.
+func (v Voice) tell(r *recipe.Recipe, hero string) {
+	if v.Open == "" || r.Genre == recipe.GenreAdventure {
+		return
+	}
+	first := func(actors []recipe.Actor) string {
+		if len(actors) == 0 {
+			return "trouble"
+		}
+		if shapeName(actors[0].Name) {
+			return "treasures"
+		}
+		return recipe.Plural(actors[0].Name)
+	}
+	open := v.Open
+	if len(r.Goodies) == 0 {
+		open = v.Dodge
+	}
+	fill := strings.NewReplacer("{hero}", hero, "{goodies}", first(r.Goodies), "{hazards}", first(r.Hazards))
+	say := func(line string, most int) string { return clipText(sentences(fill.Replace(line)), most) }
+	r.Story = []string{say(open, recipe.MaxStoryLine), say(v.Near, recipe.MaxStoryLine)}
+	r.WinText, r.LoseText = say(v.Win, 80), say(v.Lose, 80)
+}
+
+// sentences starts every sentence of a line with a capital.
+func sentences(line string) string {
+	for _, end := range []string{"! ", ". "} {
+		parts := strings.Split(line, end)
+		for i, part := range parts {
+			parts[i] = upperFirst(part)
+		}
+		line = strings.Join(parts, end)
+	}
+	return line
 }
 
 // openingLine sets up a content game's goal in the hero's name.

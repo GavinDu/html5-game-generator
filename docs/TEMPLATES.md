@@ -67,9 +67,9 @@ ready-made art in place of a picture.
 
 ## The art
 
-All seventy-three drawings are original, made for this project, and show no
-known character or brand: five for each world, and forty-three more in
-`more/`: twenty-five characters and things that go with any world, and
+All eighty-three drawings are original, made for this project, and show no
+known character or brand: five for each world, and fifty-three more in
+`more/`: thirty-five characters and things that go with any world, and
 eighteen drawn for adventures, twelve of them furniture (a ship's wheel, a
 treasure chest, the ways on) that no question offers. Each is an SVG in `internal/templates/art/<pack>/`;
 `tools/template-art/render.py` renders the PNG games use and its neon

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"image/color"
 	"net/http"
 	"strings"
 	"testing"
@@ -245,5 +246,52 @@ func TestTemplatePicksAreChecked(t *testing.T) {
 		if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), c.code) {
 			t.Errorf("%s: %d %s", c.body, rec.Code, rec.Body.String())
 		}
+	}
+}
+
+// What goes with a creator's pictures is served with the questions, in
+// answers that exist, and a world tells its story around their cast.
+func TestAWorldTellsItsStoryAroundTheCreatorsPictures(t *testing.T) {
+	st := store.NewMemoryStore()
+	newGenServer(fakeCreative{}) // sets the development identity
+	srv := New(st, pipeline.NewRunner(st))
+	var v templatesView
+	decode(t, do(t, srv, "GET", "/v1/templates", nil, ""), &v)
+	if len(v.Subjects) < 40 || v.Subjects[0].ID != "cat" || v.Subjects[0].Goes["catch"][0] != "more/fish" || !v.Subjects[0].Alive {
+		t.Fatalf("%d subjects, first %+v", len(v.Subjects), v.Subjects[0])
+	}
+	for _, p := range v.Plays {
+		if p.Pitch == "" || len(p.Titles) == 0 {
+			t.Errorf("%s has no words", p.ID)
+		}
+	}
+	for _, p := range v.Packs {
+		if p.Place == "" || p.Told.Open == "" || p.Told.Dodge == "" || p.Told.Near == "" {
+			t.Errorf("%s has no words: %+v", p.ID, p)
+		}
+	}
+
+	picture := map[string]any{"image": map[string]any{"data_url": blobDataURL(color.RGBA{200, 90, 40, 255})}, "caption": "my cat Mochi", "role": "hero"}
+	kit := func(story ...string) map[string]any {
+		content := map[string]any{"title": "Mochi and the Falling Fish", "assets": []any{picture}}
+		if len(story) > 0 {
+			content["story"] = story
+		}
+		return map[string]any{"content": content, "template": map[string]any{"play": "dodge", "pack": "garden", "catch": []string{"more/fish"}, "dodge": "more/vacuum"}}
+	}
+	game, job := makeFrom(t, srv, st, kit())
+	if r := game.Recipe; game.Title != "Mochi and the Falling Fish" || strings.Join(r.Story, "|") != "Good morning! Mochi is filling a basket with fish.|The basket is almost full!" ||
+		r.WinText != "What a harvest, Mochi!" || r.Goodies[0].Name != "fish" || r.Hazards[0].Name != "vacuum cleaner" {
+		t.Errorf("%q tells %q, %q", game.Title, r.Story, r.WinText)
+	}
+	for _, line := range job.DesignDoc.Story {
+		if line.From != "ai" {
+			t.Errorf("%q is passed off as the creator's", line.Text)
+		}
+	}
+	// Their own story is the only one told.
+	game, _ = makeFrom(t, srv, st, kit("Mochi wakes up hungry."))
+	if told := strings.Join(game.Recipe.Story, "|"); !strings.Contains(told, "Mochi wakes up hungry.") || strings.Contains(told, "basket") {
+		t.Errorf("tells %q", told)
 	}
 }
