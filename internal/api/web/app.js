@@ -525,12 +525,14 @@ async function publishGame(gameId, { idea = '', allowRemixes = true, remixParent
   try {
     const body = { caption: '', idea, topics: [], allow_remixes: allowRemixes };
     if (remixParentId) body.remix_parent_id = remixParentId;
-    await api(`/v1/games/${encodeURIComponent(gameId)}/publish`, { method: 'POST', body });
+    const { moderation_status: status } = await api(`/v1/games/${encodeURIComponent(gameId)}/publish`, { method: 'POST', body });
+    // Only a post whose words need a look waits.
+    const posted = status === 'pending' ? 'Posted. It shows in the feed once it has been reviewed.' : 'Posted. It is in the feed now.';
     if (message) {
       message.className = 'ok';
-      message.textContent = 'Posted. It shows in the feed once it has been reviewed.';
+      message.textContent = posted;
     } else {
-      toast('Posted. It shows in the feed once it has been reviewed.');
+      toast(posted);
     }
     mine.stale = true;
     if (currentTab === 'mine') loadMine();

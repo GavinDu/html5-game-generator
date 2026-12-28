@@ -18,7 +18,8 @@ type moderationAppealRequest struct {
 
 // screenPublication flags a narrow set of high-confidence text patterns for
 // human triage. It is not a semantic classifier and does not inspect binary
-// media. Matches never auto-reject content; publication remains pending.
+// media. Matches never auto-reject content: a post that matches waits for a
+// person, and every other one is public at once.
 func screenPublication(game *model.Game) []string {
 	if game == nil {
 		return nil

@@ -8,7 +8,7 @@ lays it out by rule; no model is asked. `internal/api/comic.go` serves it.
 
 | `source` | Made of | Public when |
 | --- | --- | --- |
-| `author` | the creator's original pictures and words, as they chose | they sent it and a person approved it |
+| `author` | the creator's original pictures and words, as they chose | they sent it (a few wait first, see Review) |
 | `game` | the poster, the line they published, and the story and art the game already shows its players | the game is |
 
 A `game` comic has at least three panels whenever the game has the art for it.
@@ -58,7 +58,7 @@ A `picture` is `asset_<n>` (a kit picture), `drawing` (a single drawing), or
 ## Who can see an original
 
 `GET /v1/games/{id}/comic/{revision}/{picture}` answers the owner, a reviewer
-(`X-Moderation-Token`), and, while an approved comic names that picture in
+(`X-Moderation-Token`), and, while a public comic names that picture in
 that revision, whoever may open the game. Everyone else gets 404. It is
 `no-cache`, so a picture its creator takes back is gone on the next look. The
 pictures are the downscaled, re-encoded copies the game was made from; they
@@ -66,13 +66,17 @@ carry no camera or location data.
 
 ## Review
 
-Approving or rejecting a post (`POST /v1/games/{id}/moderation`) decides on
-the comic it was sent with. A comic changed later waits on its own. The operator does both on the review
-screen ([MODERATION.md](MODERATION.md)); underneath it:
+A comic is public as soon as its creator sends it. It waits for a person only
+when its words match the screening list, or when the operator took this game's
+comic down before (`taken_down`). Deciding on a waiting post
+(`POST /v1/games/{id}/moderation`) decides on the comic it was sent with; a
+comic that waits on its own gets its own decision. The operator does all of
+this, and takes comics down, on the review screen
+([MODERATION.md](MODERATION.md)); underneath it:
 
 - `GET /v1/moderation/comics` lists the ones waiting, with their pictures.
 - `POST /v1/games/{id}/comic/moderation` with `{"status": "approved",
-  "revision": 2}` decides. A revision that is no longer current is 409, so a
+  "revision": 2}` decides, also on a comic that is public. A revision that is no longer current is 409, so a
   review never covers something the reviewer didn't see.
 
 A configured preview scanner also checks every original first, and

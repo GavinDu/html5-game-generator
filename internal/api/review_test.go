@@ -44,22 +44,37 @@ func reviewSignIn(t *testing.T, srv *Server) *http.Cookie {
 	return cookies[0]
 }
 
-func reviewQueue(t *testing.T, srv *Server, cookie *http.Cookie) ([]reviewItem, string) {
+type reviewLists struct {
+	Items       []reviewItem `json:"items"`
+	Public      []reviewItem `json:"public"`
+	Hidden      []reviewItem `json:"hidden"`
+	PublicCount int          `json:"public_count"`
+	HiddenCount int          `json:"hidden_count"`
+}
+
+func reviewAll(t *testing.T, srv *Server, cookie *http.Cookie) (reviewLists, string) {
 	t.Helper()
 	rec := fromPage(srv, "GET", "/v1/moderation/queue", "", cookie, true)
 	want(t, rec, http.StatusOK)
 	body := rec.Body.String()
-	var out struct {
-		Items []reviewItem `json:"items"`
-	}
+	var out reviewLists
 	decode(t, rec, &out)
-	return out.Items, body
+	return out, body
 }
 
-func postWithComic(t *testing.T, srv *Server) string {
+func reviewQueue(t *testing.T, srv *Server, cookie *http.Cookie) ([]reviewItem, string) {
+	t.Helper()
+	lists, body := reviewAll(t, srv, cookie)
+	return lists.Items, body
+}
+
+// heldCaption matches the screening list, so a post with it waits for a person.
+const heldCaption = "Don't tell your parents!"
+
+func postWithComic(t *testing.T, srv *Server, caption string) string {
 	t.Helper()
 	id := makeKitGame(t, srv)
-	want(t, as(t, srv, "POST", "/v1/games/"+id+"/publish", map[string]any{"caption": "Enjoy!", "comic": map[string]any{
+	want(t, as(t, srv, "POST", "/v1/games/"+id+"/publish", map[string]any{"caption": caption, "comic": map[string]any{
 		"why": "For my brother.", "panels": []map[string]any{{"picture": "asset_1", "text": "Here is Mochi."}}}}, "kid-1", false), http.StatusAccepted)
 	return id
 }
@@ -103,7 +118,7 @@ func TestReviewSignInPausesAfterManyWrongPasswords(t *testing.T) {
 func TestReviewQueueShowsWhatAnApprovalMakesPublic(t *testing.T) {
 	srv := reviewServer(t)
 	draft := makeKitGame(t, srv)
-	id := postWithComic(t, srv)
+	id := postWithComic(t, srv, heldCaption)
 	path := "/v1/games/" + id
 	c := reviewSignIn(t, srv)
 	items, body := reviewQueue(t, srv, c)
@@ -150,7 +165,7 @@ func TestReviewQueueShowsWhatAnApprovalMakesPublic(t *testing.T) {
 
 func TestReviewDecisionsComeOnlyFromThePage(t *testing.T) {
 	srv := reviewServer(t)
-	id := postWithComic(t, srv)
+	id := postWithComic(t, srv, heldCaption)
 	path := "/v1/games/" + id
 	c := reviewSignIn(t, srv)
 	approve := `{"status":"approved","from":"pending"}`
@@ -181,10 +196,11 @@ func TestReviewDecisionsComeOnlyFromThePage(t *testing.T) {
 	want(t, fromPage(srv, "POST", path+"/moderation", `{"status":"rejected","from":"pending"}`, c, true), http.StatusConflict)
 	want(t, fromPage(srv, "POST", path+"/comic/moderation", `{"status":"rejected","revision":1,"from":"pending"}`, c, true), http.StatusConflict)
 
-	// A comic changed later waits alone, and its reason is on record.
-	want(t, as(t, srv, "PUT", path+"/comic", map[string]any{"panels": []map[string]any{{"picture": "asset_2"}}}, "kid-1", false), http.StatusAccepted)
+	// A changed comic whose words match waits alone, and its reason is on record.
+	want(t, as(t, srv, "PUT", path+"/comic", map[string]any{"panels": []map[string]any{{"picture": "asset_2", "text": heldCaption}}}, "kid-1", false), http.StatusAccepted)
 	items, _ := reviewQueue(t, srv, c)
-	if len(items) != 1 || items[0].Kind != "comic" || items[0].Comic.Revision != 2 || items[0].PostStatus != "approved" {
+	if len(items) != 1 || items[0].Kind != "comic" || items[0].Comic.Revision != 2 || items[0].PostStatus != "approved" ||
+		len(items[0].Flags) != 1 || items[0].Flags[0] != "grooming_risk" {
 		t.Fatalf("queue after a change: %+v", items)
 	}
 	want(t, fromPage(srv, "POST", path+"/comic/moderation", `{"status":"rejected","revision":2,"from":"pending","reason":"Private\ninformation"}`, c, true), http.StatusOK)
@@ -200,10 +216,85 @@ func TestReviewDecisionsComeOnlyFromThePage(t *testing.T) {
 	}
 }
 
+// A public game can be taken down and put back, and a reported one comes first.
+func TestReviewTakesAPublicGameDown(t *testing.T) {
+	srv := reviewServer(t)
+	id := postWithComic(t, srv, "Enjoy!")
+	newer := postWithComic(t, srv, "Enjoy it too!")
+	path, pic := "/v1/games/"+id, "/v1/games/"+id+"/comic/1/asset_1"
+	c := reviewSignIn(t, srv)
+	want(t, as(t, srv, "POST", path+"/report", map[string]any{"reason": "This is a photo of me"}, "viewer", false), http.StatusCreated)
+
+	lists, body := reviewAll(t, srv, c)
+	if len(lists.Items) != 0 || len(lists.Hidden) != 0 || lists.PublicCount != 2 || len(lists.Public) != 2 ||
+		lists.Public[0].GameID != id || lists.Public[1].GameID != newer || len(lists.Public[0].Reports) != 1 ||
+		lists.Public[0].Reports[0].Reason != "This is a photo of me" || lists.Public[0].Comic.Source != "author" {
+		t.Fatalf("lists: %+v", lists)
+	}
+	for _, secret := range []string{"PRIVATE-IDEA", "scared of the vacuum", "job_id", "viewer"} {
+		if strings.Contains(body, secret) {
+			t.Errorf("the list shows %q", secret)
+		}
+	}
+
+	down := `{"status":"rejected","from":"approved","reason":"Private information"}`
+	want(t, fromPage(srv, "POST", path+"/moderation", down, c, false), http.StatusForbidden)
+	want(t, as(t, srv, "GET", pic, nil, "viewer", false), http.StatusOK)
+	want(t, fromPage(srv, "POST", path+"/moderation", down, c, true), http.StatusOK)
+	for _, p := range []string{path, path + "/package", pic} {
+		want(t, as(t, srv, "GET", p, nil, "viewer", false), http.StatusNotFound)
+	}
+	lists, _ = reviewAll(t, srv, c)
+	if lists.PublicCount != 1 || lists.HiddenCount != 1 || lists.Hidden[0].GameID != id || lists.Hidden[0].PostStatus != "rejected" {
+		t.Fatalf("after taking it down: %+v", lists)
+	}
+
+	// Closing the report takes the page too, and the audit names it.
+	resolve := "/v1/moderation/reports/" + lists.Hidden[0].Reports[0].ID + "/resolve?reason=Taken%20down"
+	want(t, fromPage(srv, "POST", resolve, "", c, false), http.StatusForbidden)
+	want(t, fromPage(srv, "POST", resolve, "", c, true), http.StatusOK)
+	want(t, fromPage(srv, "POST", path+"/moderation", `{"status":"approved","from":"rejected"}`, c, true), http.StatusOK)
+	want(t, as(t, srv, "GET", path+"/package", nil, "viewer", false), http.StatusOK)
+	if lists, _ = reviewAll(t, srv, c); lists.PublicCount != 2 || lists.HiddenCount != 0 || lists.Public[0].GameID != newer {
+		t.Fatalf("after putting it back: %+v", lists)
+	}
+	if srv.reports[0].ResolvedBy != reviewActor {
+		t.Fatalf("report closed by %q", srv.reports[0].ResolvedBy)
+	}
+}
+
+// Taking a comic down leaves the game up, and its creator can't put the same
+// comic straight back: the next one waits, also after they removed it.
+func TestAComicTakenDownStaysDown(t *testing.T) {
+	srv := reviewServer(t)
+	id := postWithComic(t, srv, "Enjoy!")
+	path := "/v1/games/" + id
+	c := reviewSignIn(t, srv)
+	again := func() {
+		want(t, as(t, srv, "PUT", path+"/comic", map[string]any{"panels": []map[string]any{{"picture": "asset_1"}}}, "kid-1", false), http.StatusAccepted)
+	}
+	want(t, fromPage(srv, "POST", path+"/comic/moderation", `{"status":"rejected","revision":1,"from":"approved","reason":"Private information"}`, c, true), http.StatusOK)
+	if got := feedComicOf(t, srv, id); got.Source != "game" {
+		t.Fatalf("a comic taken down shows: %+v", got)
+	}
+	again()
+	want(t, as(t, srv, "GET", path+"/comic/2/asset_1", nil, "viewer", false), http.StatusNotFound)
+	want(t, as(t, srv, "DELETE", path+"/comic", nil, "kid-1", false), http.StatusOK)
+	again()
+	want(t, as(t, srv, "GET", path+"/comic/3/asset_1", nil, "viewer", false), http.StatusNotFound)
+	if items, _ := reviewQueue(t, srv, c); len(items) != 1 || items[0].Kind != "comic" || items[0].Comic.Revision != 3 {
+		t.Fatalf("it doesn't wait: %+v", items)
+	}
+	// Once one is approved, the next change is public at once again.
+	want(t, fromPage(srv, "POST", path+"/comic/moderation", `{"status":"approved","revision":3,"from":"pending"}`, c, true), http.StatusOK)
+	again()
+	want(t, as(t, srv, "GET", path+"/comic/4/asset_1", nil, "viewer", false), http.StatusOK)
+}
+
 // The game can go public while its comic doesn't.
 func TestReviewCanApproveAGameWithoutItsComic(t *testing.T) {
 	srv := reviewServer(t)
-	id := postWithComic(t, srv)
+	id := postWithComic(t, srv, heldCaption)
 	path := "/v1/games/" + id
 	c := reviewSignIn(t, srv)
 	want(t, fromPage(srv, "POST", path+"/comic/moderation", `{"status":"rejected","revision":1,"from":"pending"}`, c, true), http.StatusOK)

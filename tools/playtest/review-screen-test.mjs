@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Browser test of the review screen (/review) on a practice server, at an
-// iPhone-sized viewport: sign in with a made-up password, look at a waiting
-// game and its comic, play it, approve it, reject another, decide on a comic
-// changed later, sign out. The server must run with DQ_AUTH_HMAC_SECRET,
+// iPhone-sized viewport: sign in with a made-up password, look at a game that
+// went public by itself, play it, take it down and put it back, take down only
+// its comic, answer a report, decide on a post that waits, sign out. The server must run with DQ_AUTH_HMAC_SECRET,
 // DQ_WEB_ACCESS_CODE and DQ_MODERATION_TOKEN set, on its own fresh state.
 // Every game, name and picture here is drawn or made up by this script.
 import assert from 'node:assert/strict';
@@ -92,114 +92,142 @@ try {
   await page.locator('#password').fill(password);
   await page.locator('#sign-in').click();
   await page.locator('#empty').waitFor();
-  await shot('2-nothing-waiting');
+  await shot('2-nothing-to-do');
   const kept = await page.evaluate(() => document.cookie + JSON.stringify([{ ...localStorage }, { ...sessionStorage }]) + document.documentElement.outerHTML);
   assert.ok(!kept.includes(password) && !kept.includes('dq_review'), 'no script can read the password or the session');
   const cookie = (await context.cookies(base + '/v1/')).find(c => c.name === 'dq_review');
   assert.ok(cookie?.httpOnly && cookie.sameSite === 'Strict' && !cookie.value.includes(password));
   check('sign-in');
 
-  // 2. Three creators post: a game with a comic, a game alone, and a comic changed later.
+  const seen = () => page.waitForFunction(() => { const all = [...document.querySelectorAll('#comic img')]; return all.length && all.every(i => i.complete && i.naturalWidth); });
+  const refresh = () => page.getByRole('button', { name: 'Refresh' }).click();
+
+  // 2. A game and its comic are public the moment their creator posts them.
+  // One whose words match the screening list waits.
   const ada = await creator('Ada Moon');
   const pip = await make(ada, { intent: 'PRIVATE-IDEA', content: { title: "Pip's Little Light", story: ['Pip wants to see the stars.', 'The hill is dark.', 'A little light helps.'],
     assets: [{ image: { data_url: pictures[0] }, caption: 'Pip', role: 'hero' }, { image: { data_url: pictures[1] }, caption: 'a lantern' }, { text: 'PRIVATE-NOTE' }] } });
-  await call('POST', `/v1/games/${pip}/publish`, { idea: 'A small rabbit who carries a light up the hill', caption: 'Made with my drawings', topics: ['rabbits', 'night'],
+  assert.equal(await status(`/v1/games/${pip}/package`), 404, 'a game nobody posted is private');
+  const posted = await call('POST', `/v1/games/${pip}/publish`, { idea: 'A small rabbit who carries a light up the hill', caption: 'Made with my drawings', topics: ['rabbits', 'night'],
     comic: { why: 'For my little brother, who is scared of the dark.', panels: [{ picture: 'asset_1', text: 'Pip wants to see the stars.' },
       { picture: 'asset_2', text: 'I am not scared with my light!', speech: true }] } }, ada);
+  assert.equal(posted.moderation_status, 'approved');
+  assert.equal(await status(`/v1/games/${pip}/package`), 200);
+  assert.ok((await call('GET', '/v1/feed')).games.some(g => g.game_id === pip), 'it is in the feed');
   const rae = await creator('Rae Pixel');
-  const sneaky = '<img src=x onerror="document.title=1">';
+  const sneaky = "<img src=x onerror=\"document.title=1\"> Don't tell your parents";
   const fish = await make(rae, { intent: 'A cat catching falling fish while dodging rain clouds' });
   await call('POST', `/v1/games/${fish}/publish`, { idea: 'A cat catching falling fish', caption: sneaky }, rae);
-  await page.getByRole('button', { name: 'Refresh' }).click();
-  await page.locator('#list').filter({ hasText: '2 waiting' }).waitFor();
-  assert.equal(await page.locator('#waiting strong').first().textContent(), "Pip's Little Light", 'the oldest comes first');
+  assert.equal(await status(`/v1/games/${fish}/package`), 404, 'nobody else can play a waiting game');
+  await refresh();
+  await page.locator('#list').filter({ hasText: '1 waiting' }).waitFor();
+  assert.equal(await page.locator('#public strong').first().textContent(), "Pip's Little Light", 'the newest comes first');
   await fits();
-  await page.waitForFunction(() => [...document.querySelectorAll('img.thumb')].every(i => i.complete));
-  await shot('3-waiting');
-  check('queue');
+  await page.waitForFunction(() => [...document.querySelectorAll('#waiting img.thumb, #public li:first-child img.thumb')].every(i => i.complete));
+  await shot('3-waiting-and-public');
+  check('public-at-once');
 
   // 3. Look at the game with its comic, as a reader would, and play it.
-  await page.locator('#waiting button').first().click();
-  await page.locator('#comic').waitFor();
-  await page.waitForFunction(() => [...document.querySelectorAll('#comic img')].every(i => i.complete && i.naturalWidth));
+  const openPip = () => page.locator('ul button').filter({ hasText: "Pip's Little Light" }).first().click();
+  await openPip();
+  await seen();
   assert.equal(await page.locator('#comic .panel').count(), 2);
   assert.ok(!/PRIVATE/.test(await page.content()), 'the private idea and notes stay private');
+  assert.equal(await page.locator('#approve').count(), 0, 'nothing to approve on a public game');
   await fits();
-  await shot('4-game-and-comic');
-  await page.screenshot({ path: `${shots}/4-game-and-comic-full-${engineName}.png`, fullPage: true });
+  await shot('4-public-game');
+  await page.screenshot({ path: `${shots}/4-public-game-full-${engineName}.png`, fullPage: true });
   const picture = await page.locator('#comic img').first().getAttribute('src');
-  assert.equal(await status(picture), 404, 'nobody else can open a waiting picture');
-  assert.equal(await status(`/v1/games/${pip}/package`), 404, 'nobody else can play a waiting game');
+  assert.equal(await status(picture), 200);
   await page.locator('#play').click();
   await page.locator('#stage canvas').waitFor({ state: 'visible', timeout: 30000 });
   await page.locator('#feed-return').filter({ hasText: 'Review' }).click();
-  await page.locator('#comic').waitFor();
+  await seen();
   check('look-and-play');
 
-  // 4. Approve: asked once more, then public for everyone.
-  await page.waitForFunction(() => [...document.querySelectorAll('#comic img')].every(i => i.complete && i.naturalWidth));
-  await page.locator('#approve').click();
-  await page.locator('#sheet-title').filter({ hasText: 'Make this public?' }).waitFor();
+  // 4. Taking it down needs a reason and hides everything at once; it can be put back.
+  await page.locator('#reject').filter({ hasText: 'Take down' }).click();
+  await page.locator('#confirm-reject').click();
+  await page.locator('#sheet-error').filter({ hasText: 'Pick a reason' }).waitFor();
+  assert.equal(await status(picture), 200, 'opening the sheet decides nothing');
+  await page.getByLabel('Private information').check();
+  await page.locator('#sheet-error').waitFor({ state: 'hidden' });
   await fits();
-  await shot('5-approve');
-  assert.equal(await status(picture), 404, 'opening the sheet approves nothing');
+  await shot('5-take-down');
+  await page.locator('#confirm-reject').click();
+  await page.locator('#decided').filter({ hasText: 'Taken down' }).waitFor();
+  assert.equal(await status(picture), 404);
+  assert.equal(await status(`/v1/games/${pip}/package`), 404);
+  await page.reload();
+  await page.locator('#hidden').filter({ hasText: "Pip's Little Light" }).waitFor();
+  await openPip();
+  await seen();
+  await page.locator('#approve').filter({ hasText: 'Put it back' }).click();
+  await page.locator('#sheet-title').filter({ hasText: 'Make this public?' }).waitFor();
   await page.locator('#confirm-approve').click();
-  await page.locator('#list').filter({ hasText: '1 waiting' }).waitFor();
+  await page.locator('#decided').filter({ hasText: 'Put back' }).waitFor();
   assert.equal(await status(picture), 200);
   assert.equal(await status(`/v1/games/${pip}/package`), 200);
-  check('approve');
+  check('take-down-and-put-back');
 
-  // 5. Reject needs a reason; the creator's text is shown as text.
+  // 5. Only the comic: the game stays. The creator's next comic waits, and if
+  // it changes again while it is being read, the decision does not count.
+  await openPip();
+  await seen();
+  await page.locator('#reject').click();
+  await page.getByLabel('Private information').check();
+  await page.locator('#reject-comic-only').click();
+  await page.locator('#decided').filter({ hasText: 'Comic taken down' }).waitFor();
+  assert.equal(await status(picture), 404);
+  assert.equal(await status(`/v1/games/${pip}/package`), 200);
+  const change = text => call('PUT', `/v1/games/${pip}/comic`, { panels: [{ picture: 'asset_2', text }] }, ada);
+  await change('The light is warm.');
+  assert.equal(await status(`/v1/games/${pip}/comic/2/asset_2`), 404);
+  await refresh();
+  await page.locator('#waiting button').filter({ hasText: 'Comic waiting' }).click();
+  await seen();
+  await change('The light is very warm.');
+  await page.locator('#approve').click();
+  await page.locator('#confirm-approve').click();
+  await page.locator('#toast').filter({ hasText: 'changed this comic' }).waitFor();
+  assert.equal(await status(`/v1/games/${pip}/comic/3/asset_2`), 404);
+  await page.locator('#waiting button').filter({ hasText: 'Comic waiting' }).click();
+  await seen();
+  await page.locator('#approve').click();
+  await page.locator('#confirm-approve').click();
+  await page.locator('#list').filter({ hasText: '1 waiting' }).waitFor();
+  assert.equal(await status(`/v1/games/${pip}/comic/3/asset_2`), 200);
+  await change('The light is the warmest.');
+  assert.equal(await status(`/v1/games/${pip}/comic/4/asset_2`), 200, 'after an approval a change is public at once again');
+  check('only-the-comic');
+
+  // 6. The post that waits; the creator's text is shown as text.
   await page.locator('#waiting button').first().click();
   await page.locator('.facts').filter({ hasText: sneaky }).waitFor();
   assert.notEqual(await page.title(), '1');
-  await page.locator('#reject').click();
-  await page.locator('#confirm-reject').click();
-  await page.locator('#sheet-error').filter({ hasText: 'Pick a reason' }).waitFor();
-  await page.getByLabel("The game doesn't work").check();
-  await page.locator('#sheet-error').waitFor({ state: 'hidden' });
+  await page.locator('.note').filter({ hasText: 'The word check matched' }).waitFor();
   await fits();
-  await shot('6-reject');
+  await shot('6-waiting-game');
+  await page.locator('#reject').filter({ hasText: 'Reject' }).click();
+  await page.getByLabel('Unkind or unsafe for children').check();
   await page.locator('#confirm-reject').click();
   await page.locator('#empty').waitFor();
   assert.equal(await status(`/v1/games/${fish}/package`), 404);
   await shot('7-decided');
   check('reject');
 
-  // 6. A tap by mistake can be put right.
-  await page.locator('#decided button').filter({ hasText: "Pip's Little Light" }).click();
-  await page.locator('#reject').filter({ hasText: 'Reject instead' }).click();
-  await page.getByLabel('Private information').check();
-  await page.locator('#confirm-reject').click();
-  await page.locator('#list').waitFor();
-  assert.equal(await status(picture), 404, 'taken back at once');
-  await page.locator('#decided button').filter({ hasText: "Pip's Little Light" }).click();
-  await page.waitForFunction(() => [...document.querySelectorAll('#comic img')].every(i => i.complete && i.naturalWidth));
-  await page.locator('#approve').click();
-  await page.locator('#confirm-approve').click();
-  await page.locator('#list').waitFor();
-  assert.equal(await status(picture), 200);
-  check('change-a-decision');
-
-  // 7. A comic changed after its game was approved waits alone. If it changes
-  // again while it is being read, the decision does not count.
-  const change = text => call('PUT', `/v1/games/${pip}/comic`, { panels: [{ picture: 'asset_2', text }] }, ada);
-  await change('The light is warm.');
-  await page.getByRole('button', { name: 'Refresh' }).click();
-  await page.locator('#waiting button').filter({ hasText: 'Comic' }).click();
-  await page.waitForFunction(() => { const i = document.querySelector('#comic img'); return i?.complete && i.naturalWidth; });
-  await change('The light is very warm.');
-  await page.locator('#approve').click();
-  await page.locator('#confirm-approve').click();
-  await page.locator('#toast').filter({ hasText: 'changed this comic' }).waitFor();
-  assert.equal(await status(`/v1/games/${pip}/comic/3/asset_2`), 404);
-  await page.locator('#waiting button').click();
-  await page.waitForFunction(() => { const i = document.querySelector('#comic img'); return i?.complete && i.naturalWidth; });
-  await page.locator('#approve').click();
-  await page.locator('#confirm-approve').click();
+  // 7. A player's report puts the game on top until it is answered.
+  await call('POST', `/v1/games/${pip}/report`, { reason: 'I think this is a photo of <b>me</b>' }, rae);
+  await page.reload();
+  await page.locator('#list').filter({ hasText: '1 to look at' }).waitFor();
+  await page.locator('#public button').first().filter({ hasText: 'Reported' }).click();
+  await page.locator('.report').filter({ hasText: 'I think this is a photo of <b>me</b>' }).waitFor();
+  await fits();
+  await shot('8-reported');
+  await page.locator('#keep').filter({ hasText: 'Keep it up' }).click();
   await page.locator('#empty').waitFor();
-  assert.equal(await status(`/v1/games/${pip}/comic/3/asset_2`), 200);
-  check('changed-comic');
+  assert.equal(await status(`/v1/games/${pip}/package`), 200);
+  check('report');
 
   // 8. Signing out shuts it, also for the Back button.
   await page.locator('#sign-out').click();

@@ -335,6 +335,9 @@ type Comic struct {
 	// Why is the creator's answer to "Why did you make this?".
 	Why       string    `json:"why,omitempty"`
 	UpdatedAt time.Time `json:"updated_at"`
+	// TakenDown is true after a reviewer rejected this game's comic: the next
+	// one its creator sends waits for a review instead of going public.
+	TakenDown bool `json:"taken_down,omitempty"`
 }
 
 // ComicPanel is one panel: a picture, words, or both. The first panel is the
