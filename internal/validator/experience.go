@@ -265,6 +265,7 @@ func expBalanceCheck(doc *gameir.Document) Check {
 		if len(sc.WorldSize) == 2 && sc.WorldSize[1] > 0 {
 			h = sc.WorldSize[1]
 		}
+		pickups = fallingPickups(sc, pickups)
 		vSum := 0.0
 		for _, p := range pickups {
 			// Do not invent a fall speed for stationary pickups. Without
@@ -311,6 +312,27 @@ func expBalanceCheck(doc *gameir.Document) Check {
 	}
 	return mk(id, StatusFail, "expected win within 0.7-1.3x of session target", fmt.Sprintf("ratio %.2f", ratio), ev, "game-ir.json",
 		"tune the objective target, the fall speeds / spawn intervals, or declare the session target the economics actually produce")
+}
+
+// fallingPickups leaves out a pickup that waits above the screen for a timer
+// to send it down, like a surprise heart: it is no part of the stream the
+// goal is filled from, and standing still it would make the stream look slow.
+func fallingPickups(sc *gameir.Scene, pickups []gameir.Entity) []gameir.Entity {
+	if len(sc.Gravity) == 2 && sc.Gravity[1] != 0 {
+		return pickups
+	}
+	var falling []gameir.Entity
+	for _, p := range pickups {
+		still := p.Physics == nil || len(p.Physics.InitialVelocity) != 2 || p.Physics.InitialVelocity[1] == 0
+		if above := len(p.Position) == 2 && len(p.Size) == 2 && p.Position[1]+p.Size[1] < 0; still && above {
+			continue
+		}
+		falling = append(falling, p)
+	}
+	if len(falling) == 0 {
+		return pickups
+	}
+	return falling
 }
 
 // beltAct is what one act of a game in acts (recipe.Act) offers: how much
