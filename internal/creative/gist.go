@@ -889,7 +889,10 @@ func specifyContent(req SpecRequest) *model.DesignDoc {
 			r.Goodies = append(r.Goodies, recipe.Actor{Name: s.Name, Sprite: s.ElementID, Points: 1})
 		}
 	}
-	if len(r.Goodies) == 0 && (len(r.Hazards) == 0 || needsGoodie(r)) {
+	// In a game of only dodging, what they picked to dodge comes with the way
+	// to play below.
+	_, plays, picked := recipe.LookupMechanic(req.Play)
+	if len(r.Goodies) == 0 && (len(r.Hazards) == 0 || needsGoodie(r)) && !(picked && !plays.Goodies) {
 		r.Goodies = []recipe.Actor{{Name: "star", Points: 1}}
 		if spare := req.Spare.Goodie; spare.ID != "" {
 			// What they picked to collect, or what their world has.

@@ -312,3 +312,28 @@ func TestEveryWayToPlayCanHaveASurprise(t *testing.T) {
 		}
 	}
 }
+
+// The picks say who is in a game from pictures. Its name adds nobody, and
+// a game of only dodging dodges what was picked to dodge, not what grows in
+// the world.
+func TestAPhotoGameHasThePickedThingsInIt(t *testing.T) {
+	st := store.NewMemoryStore()
+	newGenServer(fakeCreative{})
+	srv := New(st, pipeline.NewRunner(st))
+	picture := func(caption, role string) map[string]any {
+		return map[string]any{"image": map[string]any{"data_url": drawingDataURL()}, "caption": caption, "role": role}
+	}
+	for _, c := range []struct {
+		play, title, want string
+		assets            []map[string]any
+	}{
+		{"survive", "Look Out for the Puddles!", "puddle", []map[string]any{picture("Biscuit", "hero")}},
+		{"whack", "Apple Says Treasures Only", "puddle", []map[string]any{picture("apple", "hero"), picture("treasure", "goodie")}},
+	} {
+		game, _ := makeFrom(t, srv, st, map[string]any{"content": map[string]any{"title": c.title, "assets": c.assets},
+			"template": map[string]any{"play": c.play, "pack": "garden", "dodge": "more/puddle"}})
+		if h := game.Recipe.Hazards; len(h) != 1 || h[0].Name != c.want {
+			t.Errorf("%s avoids %+v, not the %s", c.title, h, c.want)
+		}
+	}
+}

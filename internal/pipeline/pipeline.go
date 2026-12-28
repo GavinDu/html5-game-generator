@@ -361,7 +361,13 @@ func (r *Runner) runSpec(jobID string, elements []model.Element, intent string, 
 		req := specRequest(elements, intent, keywords, opts)
 		specifier := r.specifierFor(opts)
 		if opts.Content != nil {
-			els, gist, err := r.analyzeContent(job.GameID, opts.Content, intent, record)
+			words := intent
+			if opts.Template.Play != "" && strings.TrimSpace(opts.Content.Title) == words {
+				// Only a name for a game whose parts they picked. "Apple Says
+				// Treasures Only" puts nobody else in it.
+				words = ""
+			}
+			els, gist, err := r.analyzeContent(job.GameID, opts.Content, words, record)
 			if err != nil {
 				return err
 			}
