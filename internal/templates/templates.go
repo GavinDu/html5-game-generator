@@ -505,7 +505,7 @@ func (s Specifier) Specify(_ context.Context, req creative.SpecRequest) (*model.
 		open = p.Words.Dodge
 	}
 	if g.ID != recipe.GenreAdventure { // whose places speak for themselves
-		r.Story = []string{c.say(open), c.say(p.Words.Near)}
+		r.Story = []string{c.say(open), c.say(p.Words.Mid), c.say(p.Words.Near)}
 	}
 	r.WinText, r.LoseText = c.say(p.Words.Win), c.say(p.Words.Lose)
 	return doc, &model.LLMUsage{Provider: "template"}, nil
@@ -513,21 +513,9 @@ func (s Specifier) Specify(_ context.Context, req creative.SpecRequest) (*model.
 
 // say puts the cast into a world's words.
 func (c casting) say(line string) string {
-	line = strings.NewReplacer("{hero}", titleCase(c.hero.Name), "{goodies}", recipe.Plural(c.goodies[0].Name),
-		"{hazards}", recipe.Plural(c.hazard.Name)).Replace(line)
-	r, n := utf8.DecodeRuneInString(line)
-	out := string(unicode.ToUpper(r)) + line[n:]
-	// A sentence that starts with the cast starts with a capital.
-	for _, end := range []string{"! ", ". "} {
-		parts := strings.Split(out, end)
-		for i, part := range parts {
-			if r, n := utf8.DecodeRuneInString(part); n > 0 {
-				parts[i] = string(unicode.ToUpper(r)) + part[n:]
-			}
-		}
-		out = strings.Join(parts, end)
-	}
-	return out
+	hero := recipe.Spoken(c.hero.Name)
+	return recipe.Voiced(strings.NewReplacer("{hero}", hero, "{goodies}", recipe.Plural(c.goodies[0].Name),
+		"{hazards}", recipe.Plural(c.hazard.Name)).Replace(line), hero)
 }
 
 // mixedTitle names a game whose cast the creator put together.

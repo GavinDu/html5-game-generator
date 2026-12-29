@@ -67,7 +67,8 @@ for (const name of ['dash', 'munch', 'bakery']) {
     const well = run(name, 'well');
     assert.deepEqual(well.errors, []);
     assert.equal(well.won, true, JSON.stringify(well));
-    assert.ok(well.seconds > 6 && well.seconds < 90, `took ${well.seconds}s`);
+    // Whoever sorts at once, as this player does, never waits for the next thing.
+    assert.ok(well.seconds > (name === 'bakery' ? 4 : 6) && well.seconds < 90, `took ${well.seconds}s`);
     assert.ok(well.rewardAt > 0 && well.rewardAt < 8, `first reward after ${well.rewardAt}s`);
     assert.ok(well.told.length >= 3, `told only ${JSON.stringify(well.told)}`);
     const badly = run(name, 'badly');

@@ -342,7 +342,7 @@ func shownIn(opts StartOptions) (hero, place string) {
 	}
 	hero, place = opts.Template.HeroKind, opts.Template.PlaceKind
 	for _, a := range opts.Content.Assets {
-		s, ok := templates.SubjectNamed(a.Caption)
+		s, ok := templates.SubjectIn(a.Caption)
 		switch {
 		case !ok:
 		case a.Role == "hero" && hero == "" && s.Place == "":

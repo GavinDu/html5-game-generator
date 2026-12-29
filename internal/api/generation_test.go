@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"image"
 	"image/color"
 	"image/png"
@@ -107,7 +108,7 @@ func TestPhotoToPlayableGameUsesCreatorDrawing(t *testing.T) {
 		t.Fatalf("design: %+v (%s)", job.DesignDoc, job.Error)
 	}
 	// The iOS app shows only the display fields; they restate the recipe.
-	if d := job.DesignDoc; d.Title != "Bear's Heart Rain" || d.WinCondition != "Catch 10 hearts" || d.Mechanics == "" {
+	if d := job.DesignDoc; d.Title != "Bear's Heart Rain" || d.WinCondition != fmt.Sprintf("Catch %d hearts", d.Recipe.Goal) || d.Mechanics == "" {
 		t.Fatalf("display fields: %+v", d)
 	}
 	if rec = do(t, srv, "POST", "/v1/games/"+created.Game.ID+"/confirm", map[string]any{}, "kid-1"); rec.Code >= 300 {

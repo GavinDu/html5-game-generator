@@ -158,6 +158,19 @@ func SubjectNamed(name string) (Subject, bool) {
 	return Subject{}, false
 }
 
+// SubjectIn finds the subject a caption speaks of: "my cat Mochi" is a cat.
+func SubjectIn(caption string) (Subject, bool) {
+	if s, ok := SubjectNamed(caption); ok {
+		return s, true
+	}
+	for _, word := range strings.Fields(caption) {
+		if s, ok := SubjectNamed(strings.Trim(word, ".,!?")); ok {
+			return s, true
+		}
+	}
+	return Subject{}, false
+}
+
 // LookupSubject returns the subject with this ID.
 func LookupSubject(id string) (Subject, bool) {
 	for _, s := range subjects {
