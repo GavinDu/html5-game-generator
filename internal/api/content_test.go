@@ -94,7 +94,7 @@ func TestContentKitMakesAPublishedGame(t *testing.T) {
 	_ = json.Unmarshal(rec.Body.Bytes(), &pkg)
 	drawn := 0
 	for _, a := range pkg.IR.Assets {
-		if a.Source == "user_drawing" {
+		if a.Source == "user_drawing" && !strings.HasSuffix(a.ID, "-prize") { // a prize is one of them, on a halo
 			drawn++
 		}
 	}

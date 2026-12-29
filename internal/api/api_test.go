@@ -189,7 +189,8 @@ func TestFullPipeline(t *testing.T) {
 	decode(t, rec, &manifest)
 	creatorSprites := 0
 	for _, s := range manifest.Assets.Sprites {
-		if !strings.HasPrefix(s.ID, "progress-") && s.ID != "backdrop" {
+		// The golden castle is a picture of a castle, not another thing.
+		if !strings.HasPrefix(s.ID, "progress-") && !strings.HasSuffix(s.ID, "-prize") && s.ID != "backdrop" {
 			creatorSprites++
 		}
 	}

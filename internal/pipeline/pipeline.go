@@ -697,7 +697,7 @@ func (r *Runner) runRemaining(jobID string) {
 			for _, ref := range planArt(doc, job.GameID) {
 				source := "generated"
 				switch {
-				case library[ref.AssetID] || ref.Procedure == "stock":
+				case library[ref.AssetID] || library[ref.Of] || ref.Procedure == "stock":
 					source = "library"
 				case cut[ref.AssetID]:
 					source = "user_drawing"

@@ -131,7 +131,7 @@ func TestAPictureOfAPlaceIsTheScene(t *testing.T) {
 	}
 	data, ct, ok := srv.store.GetArtifact(game.ID, "sprites/"+r.Photos[0]+".jpg")
 	cfg, err := jpeg.DecodeConfig(bytes.NewReader(data))
-	if !ok || ct != "image/jpeg" || err != nil || cfg.Width*844 != cfg.Height*390 && cfg.Width != 585 {
+	if !ok || ct != "image/jpeg" || err != nil || cfg.Width != 1092 || cfg.Height != 2363 { // a screenful, sharp on every iPhone and iPad
 		t.Fatalf("scene %s %dx%d %v", ct, cfg.Width, cfg.Height, err)
 	}
 	turned := false

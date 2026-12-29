@@ -584,8 +584,11 @@ func (c *compiler) prize(of, name string) string {
 	}
 	c.assets[id], c.prizes[of] = true, id
 	source := "generated"
-	if c.opts.Drawn[of] {
+	switch {
+	case c.opts.Drawn[of]:
 		source = "user_drawing"
+	case c.opts.Platform[of]:
+		source = "platform"
 	}
 	c.assetIDs = append(c.assetIDs, gameir.Asset{
 		ID: id, Kind: "image", URI: "sprites/" + id + ".png", MIMEType: "image/png", Source: source, AltText: "golden " + name,
