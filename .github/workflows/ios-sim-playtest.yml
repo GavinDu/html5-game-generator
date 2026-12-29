@@ -31,8 +31,12 @@ concurrency:
 jobs:
   iphone-simulator:
     name: Play regenerated games on iPhone Simulator
-    runs-on: macos-26-intel
-    timeout-minutes: 90
+    runs-on: ${{ matrix.on }}
+    strategy:
+      fail-fast: false
+      matrix:
+        on: [macos-latest, macos-15, macos-26-intel]
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -97,7 +101,7 @@ jobs:
       - name: Play every regenerated game on the iPhone Simulator
         run: |
           mkdir -p /tmp/ios-sim
-          node tools/playtest/ios-sim-probe.mjs --base http://localhost:18098 \
+          perl -e 'alarm 1500; exec @ARGV' node tools/playtest/ios-sim-probe.mjs --base http://localhost:18098 \
             --udid "${{ steps.sim.outputs.udid }}" --device "${{ steps.sim.outputs.name }}" \
             --inventory /tmp/regen --out /tmp/ios-sim --play-seconds 75 \
             > /tmp/ios-sim/summary.stdout.json 2> /tmp/ios-sim-probe.log || echo "probe exit $?"
