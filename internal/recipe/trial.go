@@ -178,17 +178,30 @@ func (n normalized) tryOnce(who, seed int) trialRun {
 	case "heart":
 		bonusEvery = heartEverySec
 	}
-	bonusAt := len(things)
-	things = append(things, trialThing{what: '*', w: bonusSize, y: bonusParkY, x: n.bonusX(0)})
-	// Every act counts as begun or not; what waits stands still.
-	moving := func(t *trialThing) float64 {
-		if t.what == '*' || t.act < act {
-			return t.v
+	// What waits for its act stands still, nearly all of it above the screen
+	// where nobody sees or meets it. So only what has begun or shows is
+	// looked at, with the bonus last.
+	level, added := things, make([]bool, len(things))
+	things = append(make([]trialThing, 0, len(level)+1), trialThing{what: '*', w: bonusSize, y: bonusParkY, x: n.bonusX(0)})
+	begin := func() {
+		bonus := things[len(things)-1]
+		things = things[:len(things)-1]
+		for i, t := range level {
+			if added[i] || t.act > act && t.y <= 0 {
+				continue
+			}
+			if added[i] = true; t.act > act {
+				t.v = 0
+			}
+			things = append(things, t)
 		}
-		if t.act == act {
-			return t.v
-		}
-		return 0
+		things = append(things, bonus)
+	}
+	begin()
+	// Each act is worked out once: when it begins, and how fast it goes.
+	starts, speeds := make([]int, len(n.Acts)), make([]float64, len(n.Acts))
+	for k, a := range n.Acts {
+		starts[k], speeds[k] = n.actStart(k), math.Round(n.speeds[0]*actSpeed[a.Speed])
 	}
 	drops := 0
 	get := func(i int, now float64) {
@@ -242,17 +255,17 @@ func (n normalized) tryOnce(who, seed int) trialRun {
 				back := float64(p.see) * trialStep // what they see is this old
 				switch {
 				case tap:
-					if i := trialPick(things, moving, back, p, &rng); i >= 0 {
+					if i := trialPick(things, back, p, &rng); i >= 0 {
 						t := things[i]
-						dx, dy := off(), off()+0.15*back*moving(&t)
+						dx, dy := off(), off()+0.15*back*t.v
 						if math.Abs(dx) <= t.w/2 && math.Abs(dy) <= t.w/2 {
 							get(i, now)
 						}
 					}
 				case lanes:
-					hero += trialLane(things, moving, back, hero, p) * (runLanes[1] - runLanes[0])
+					hero += trialLane(things, back, hero, p) * (runLanes[1] - runLanes[0])
 				default:
-					goal = trialSteer(things, moving, back, hero, heroAt, p) + off()
+					goal = trialSteer(things, back, hero, heroAt, p) + off()
 				}
 			}
 		}
@@ -263,15 +276,18 @@ func (n normalized) tryOnce(who, seed int) trialRun {
 		}
 		// Move, and meet.
 		if bonusEvery > 0 && step > 0 && step%int(bonusEvery/trialStep) == 0 {
-			b := &things[bonusAt]
+			b := &things[len(things)-1]
 			b.y, b.v, b.x = respawnY, math.Round(n.speeds[0]*bonusSpeedMul), n.bonusX(drops)
 			drops++
 		}
 		busy := false
 		for i := range things {
 			t := &things[i]
-			t.y += moving(t) * trialStep
-			if !tap && math.Hypot(t.x-hero, t.y-heroAt) < (heroSize+t.w)/2 {
+			if t.y == actParkY {
+				continue // gone for good
+			}
+			t.y += t.v * trialStep
+			if near := (heroSize + t.w) / 2; !tap && math.Abs(t.y-heroAt) < near && math.Hypot(t.x-hero, t.y-heroAt) < near {
 				get(i, now)
 			} else if t.y > actFloorY {
 				switch {
@@ -294,14 +310,14 @@ func (n normalized) tryOnce(who, seed int) trialRun {
 			run.quiet += trialStep
 		}
 		// The next act?
-		if act+1 < len(n.Acts) && (survive && now >= math.Round(float64(n.Goal*(act+1))/float64(len(n.Acts))) || !survive && count >= n.actStart(act+1)) {
+		if act+1 < len(n.Acts) && (survive && now >= math.Round(float64(n.Goal*(act+1))/float64(len(n.Acts))) || !survive && count >= starts[act+1]) {
 			act++
-			v := math.Round(n.speeds[0] * actSpeed[n.Acts[act].Speed])
 			for i := range things {
-				if things[i].act == act-1 && things[i].what != '*' {
-					things[i].v = v
+				if t := things[i]; t.what != '*' && (t.act == act-1 || t.act == act) {
+					things[i].v = speeds[act]
 				}
 			}
+			begin()
 		}
 		run.seconds = now
 		run.won = survive && now >= float64(n.Goal) || !survive && count >= n.Goal
@@ -316,7 +332,7 @@ func (n normalized) tryOnce(who, seed int) trialRun {
 
 // trialSteer is where a sliding hero should be: under what is worth getting
 // soonest, clear of what is about to land there.
-func trialSteer(things []trialThing, moving func(*trialThing) float64, back, me, heroAt float64, p trialPlayer) float64 {
+func trialSteer(things []trialThing, back, me, heroAt float64, p trialPlayer) float64 {
 	type coming struct {
 		t, x, w, reach float64
 		bad            bool
@@ -325,7 +341,7 @@ func trialSteer(things []trialThing, moving func(*trialThing) float64, back, me,
 	k := 0
 	for i := range things {
 		t := &things[i]
-		v := moving(t)
+		v := t.v
 		y := t.y - v*back
 		if v <= 5 || y < -10 || k == len(list) {
 			continue
@@ -358,7 +374,7 @@ func trialSteer(things []trialThing, moving func(*trialThing) float64, back, me,
 }
 
 // trialLane is which way a runner changes lane: -1, 0 or 1.
-func trialLane(things []trialThing, moving func(*trialThing) float64, back, me float64, p trialPlayer) float64 {
+func trialLane(things []trialThing, back, me float64, p trialPlayer) float64 {
 	lane := func(x float64) int {
 		return clampInt(int(math.Round((x-runLanes[0])/(runLanes[1]-runLanes[0]))), 0, 2)
 	}
@@ -366,13 +382,13 @@ func trialLane(things []trialThing, moving func(*trialThing) float64, back, me f
 	at, to, low := lane(me), -1, 0.0
 	for i := range things {
 		t := &things[i]
-		if y := t.y - moving(t)*back; t.what == 'x' && p.fear > 0 && y > runHeroY-250 && y < runHeroY+70 {
+		if y := t.y - t.v*back; t.what == 'x' && p.fear > 0 && y > runHeroY-250 && y < runHeroY+70 {
 			danger[lane(t.x)] = true
 		}
 	}
 	for i := range things {
 		t := &things[i]
-		if y := t.y - moving(t)*back; t.what != 'x' && p.want >= 0.5 && y > 0 && y < runHeroY+20 && !danger[lane(t.x)] && (to < 0 || y > low) {
+		if y := t.y - t.v*back; t.what != 'x' && p.want >= 0.5 && y > 0 && y < runHeroY+20 && !danger[lane(t.x)] && (to < 0 || y > low) {
 			to, low = lane(t.x), y
 		}
 	}
@@ -396,9 +412,9 @@ func trialLane(things []trialThing, moving func(*trialThing) float64, back, me f
 }
 
 // trialPick is what a tapping player goes for next, -1 for nothing.
-func trialPick(things []trialThing, moving func(*trialThing) float64, back float64, p trialPlayer, rng *trialRandom) int {
+func trialPick(things []trialThing, back float64, p trialPlayer, rng *trialRandom) int {
 	lowest, first, safest := -1, -1, -1
-	at := func(i int) float64 { return things[i].y - moving(&things[i])*back }
+	at := func(i int) float64 { return things[i].y - things[i].v*back }
 	for i := range things {
 		y := at(i)
 		if y <= 24 || y >= worldH-24 {
@@ -415,7 +431,7 @@ func trialPick(things []trialThing, moving func(*trialThing) float64, back float
 		}
 		safe := true
 		for j := range things {
-			if things[j].what == 'x' && math.Hypot(things[j].x-things[i].x, things[j].y-things[i].y) <= (things[i].w+things[j].w)/2 {
+			if near := (things[i].w + things[j].w) / 2; things[j].what == 'x' && math.Abs(things[j].y-things[i].y) <= near && math.Hypot(things[j].x-things[i].x, things[j].y-things[i].y) <= near {
 				safe = false
 				break
 			}
