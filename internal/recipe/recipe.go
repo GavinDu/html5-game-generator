@@ -566,7 +566,9 @@ func (c *compiler) sprite(a Actor, fallback, role string) string {
 }
 
 // Pictures are drawn a little larger than the part of them that touches:
-// a small screen shows them better, and a near miss is a miss.
+// a small screen shows them better, and a near miss is a miss. A hero that
+// slides along the bottom is not: the player keeps a wider picture further
+// from the edge, and then it could not get out of the way there.
 const (
 	heroLook  = 1.2
 	thingLook = 1.25

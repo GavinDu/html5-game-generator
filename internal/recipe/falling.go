@@ -23,7 +23,7 @@ func compileFalling(c *compiler) genrePlay {
 		heroFilter = append(heroFilter, groupHazard)
 	}
 	c.entities = append(c.entities, gameir.Entity{
-		ID: "hero", Kind: "player", AssetID: hero, Position: []float64{worldW / 2, heroY}, Size: []float64{heroSize, heroSize}, Render: look(heroLook),
+		ID: "hero", Kind: "player", AssetID: hero, Position: []float64{worldW / 2, heroY}, Size: []float64{heroSize, heroSize},
 		Components: []string{"movement", "collider", "score", "physics_body"},
 		Physics: &gameir.Physics{
 			Body: "kinematic_position", Shape: "ball", ActiveEvents: boolp(true),
