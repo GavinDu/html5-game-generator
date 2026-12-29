@@ -287,6 +287,12 @@
             "score",
             "physics_body"
           ],
+          "render": {
+            "scale": [
+              1.2,
+              1.2
+            ]
+          },
           "physics": {
             "body": "kinematic_position",
             "shape": "ball",
@@ -343,6 +349,12 @@
             "laneHazard": true,
             "recycle": true
           },
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
+          },
           "physics": {
             "body": "dynamic",
             "shape": "ball",
@@ -395,6 +407,12 @@
           "properties": {
             "laneHazard": true,
             "recycle": true
+          },
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
           },
           "physics": {
             "body": "dynamic",
@@ -450,6 +468,12 @@
             "laneHazard": true,
             "recycle": true
           },
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
+          },
           "physics": {
             "body": "dynamic",
             "shape": "ball",
@@ -503,6 +527,12 @@
             "laneHazard": true,
             "recycle": true
           },
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
+          },
           "physics": {
             "body": "dynamic",
             "shape": "ball",
@@ -555,6 +585,12 @@
           "properties": {
             "laneHazard": true,
             "recycle": true
+          },
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
           },
           "physics": {
             "body": "dynamic",

@@ -15,6 +15,7 @@ package pipeline
 
 import (
 	"fmt"
+	"hash/fnv"
 	"strings"
 	"unicode/utf8"
 
@@ -81,8 +82,28 @@ func RemixRecipe(parent *recipe.Recipe, parentTitle, genre, style string, ch *mo
 		// A journey is only for an adventure, and starts where its scene does.
 		r.Trail = nil
 		r.FillTrail()
+		// Nor does a level drawn for one way to play fit another.
+		redrawLevel(r)
+	}
+	if ch != nil && ch.Goal != 0 {
+		r.Goal = ch.Goal
+		if len(r.Acts) > 0 && len(r.Check()) > 0 {
+			r.Acts = nil // too short a round for a drawn level
+		}
 	}
 	return r
+}
+
+// redrawLevel gives a recipe a level for its new way to play, the same one
+// every time.
+func redrawLevel(r *recipe.Recipe) {
+	r.Acts = nil
+	if r.Mechanic() != "survive" {
+		r.Goal = min(r.Goal, recipe.MaxCatchGoal)
+	}
+	seed := fnv.New64a()
+	seed.Write([]byte(r.Title + r.Genre))
+	creative.OwnLevel(&model.DesignDoc{Recipe: r}, creative.SpecRequest{Genre: r.Genre, Style: r.Style}, int64(seed.Sum64()>>8))
 }
 
 // RemixRecipeProblems reports why a remix recipe cannot become a game,

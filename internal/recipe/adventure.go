@@ -109,6 +109,7 @@ type spot struct {
 	x, y   float64
 	keeper *Actor
 	below  bool // arrived at from above
+	photo  int  // which of the creator's pictures it is, from 1; 0 is none
 }
 
 // at turns a place's own coordinates into the world's.
@@ -175,6 +176,19 @@ func compileAdventure(c *compiler) genrePlay {
 		heroFilter = append(heroFilter, groupHazard)
 	}
 	stops := n.plan()
+	spots, at := 0, 0
+	for _, s := range stops {
+		spots += len(s.places)
+	}
+	for i := range stops {
+		for j := range stops[i].places {
+			if k := n.photoAt(at, spots); k >= 0 {
+				sp := &stops[i].places[j]
+				sp.photo, sp.kind = k+1, sp.kind.shown(n.photoName(k), at, at == spots-1)
+			}
+			at++
+		}
+	}
 	first, last := stops[0].places[0], stops[len(stops)-1].places[0]
 	goal := stops[len(stops)-1].base + stops[len(stops)-1].finds + 2 // the last deed, and the gate
 	c.entities = append(c.entities, gameir.Entity{
@@ -195,10 +209,6 @@ func compileAdventure(c *compiler) genrePlay {
 		hazardArt[k] = c.sprite(h, fmt.Sprintf("hazard%d-art", k+1), "hazard")
 	}
 
-	spots := 0
-	for _, s := range stops {
-		spots += len(s.places)
-	}
 	told := storyMoments(n.Story, len(stops))
 	var places []gameir.Place
 	var friends []string // keepers' art, to cheer at the end
@@ -213,8 +223,8 @@ func compileAdventure(c *compiler) genrePlay {
 		var ready, opened []gameir.Action
 		for j, sp := range s.places {
 			v := visit{c: c, stop: s, spot: sp, step: i + 1, find: seen % len(n.Goodies)}
-			if seen < len(n.Photos) {
-				v.photo = n.Photos[seen]
+			if sp.photo > 0 {
+				v.photo = n.Photos[sp.photo-1]
 			}
 			if k := spots + seen; k < len(n.Photos) {
 				v.later = n.Photos[k]
@@ -278,7 +288,7 @@ func compileAdventure(c *compiler) genrePlay {
 	exp := c.baseExperience("explorer", "drag_free", 0)
 	exp.Controls.MoveSpeed = walkSpeeds[n.Pace]
 	exp.Objective = gameir.ExpObjective{Kind: "collect", Target: goal, ProgressVariable: progressVar,
-		Label: clip("Find the way to "+the(last.kind.Name), maxTitle)}
+		Label: clip(n.wayTo(last.kind, spots), maxTitle)}
 	exp.HUD = gameir.ExpHUD{Left: "objective_progress", Right: "score"}
 	if n.Lives > 0 {
 		exp.HUD.Right = "health"
@@ -295,6 +305,78 @@ func compileAdventure(c *compiler) genrePlay {
 	c.exp = exp
 	return genrePlay{hero: hero, goodieArt: goodieArt, bindings: []bindingSpec{{"move", "drag"}, {"move", "tap"}},
 		world: world, places: places, ground: media.SceneColor(first.kind.ID, n.style.ID)}
+}
+
+// photoAt is which of the creator's pictures the kth of the journey's places
+// is, or -1. A journey begins in the first and ends in the last, so with one
+// picture it comes back to where it began.
+func (n normalized) photoAt(k, places int) int {
+	switch last := len(n.Photos) - 1; {
+	case last < 0:
+		return -1
+	case last >= places && k < places:
+		return k // more pictures than places; the rest follow (visit.later)
+	case k == places-1:
+		return last
+	case k == 0 || k < last:
+		return k
+	}
+	return -1
+}
+
+// photoName is what the kth picture's place is called in a sentence.
+func (n normalized) photoName(k int) string {
+	if k < len(n.PhotoNames) && strings.TrimSpace(n.PhotoNames[k]) != "" {
+		return Spoken(n.PhotoNames[k])
+	}
+	return "this place"
+}
+
+// wayTo is what an adventure is about: where it leads.
+func (n normalized) wayTo(last PlaceKind, places int) string {
+	k := n.photoAt(places-1, places)
+	if k < 0 {
+		return "Find the way to " + the(last.Name)
+	}
+	back := ""
+	if k == n.photoAt(0, places) {
+		back = "back "
+	}
+	name := n.photoName(k)
+	if name == "this place" {
+		name = "where the photo was taken"
+	}
+	return "Find the way " + back + "to " + name
+}
+
+// photoWords are what is said in a place that is the creator's own picture.
+// The painted place it stands in for has words of its own, which would talk
+// about snow or candy that is not there.
+var photoWords = []struct{ enter, ask, done string }{
+	{"Off we go! {hero} sets out from {place}.", "Can you find my {n} {things}?", "My {things}! Thank you, {hero}!"},
+	{"Look, {place}! {hero} has never been this close.", "Have you seen {n} {things} around here?", "You found them all! What a friend!"},
+	{"And this is {place}. Somebody is waving at {hero}!", "I lost {n} {things} somewhere here.", "Hooray! All of them! Thank you, {hero}!"},
+}
+
+// shown is a painted place with the creator's picture in its stead.
+func (k PlaceKind) shown(name string, at int, last bool) PlaceKind {
+	w := photoWords[at%len(photoWords)]
+	if last {
+		w.enter, w.ask, w.done = "There it is, {place}! Only one thing left to do.", "Bring me {n} {things}, and we can celebrate!", "You made it, {hero}!"
+	}
+	if k.Task == "peek" {
+		w.ask = "Peek inside, and find {n} {things}!"
+	}
+	if k.Task == "turn" {
+		w.ask, w.done = k.Ask, "Here we go! Hold on tight!"
+	} else if k.Thing {
+		w.ask, w.done = k.Ask, k.Done
+	}
+	k.Name = upperFirst(name)
+	k.Life = nil
+	fill := strings.NewReplacer("{place}", name)
+	k.Enter, k.Ask, k.Done = fill.Replace(w.enter), fill.Replace(w.ask), fill.Replace(w.done)
+	return k
 }
 
 // moment is what a creator's own story says at a stop.
@@ -775,16 +857,13 @@ func (c *compiler) say(line string, at spot, thing Actor, n int) string {
 	if n != 1 {
 		things = plural(things)
 	}
-	hero := c.n.Hero.Name
-	if hero == "" {
-		hero = "friend"
-	}
+	hero := Spoken(c.n.Hero.Name)
 	keeper := at.kind.Keeper
-	line = strings.NewReplacer("{hero}", properName(hero), "{keeper}", keeper, "{n}", fmt.Sprint(n), "{things}", things).Replace(line)
+	line = strings.NewReplacer("{hero}", hero, "{keeper}", keeper, "{n}", fmt.Sprint(n), "{things}", things).Replace(line)
 	for _, v := range "aeiou" {
 		line = strings.ReplaceAll(strings.ReplaceAll(line, " a "+string(v), " an "+string(v)), "A "+string(v), "An "+string(v))
 	}
-	return clip(sentences(line), MaxStoryLine)
+	return clip(Voiced(line, hero), MaxStoryLine)
 }
 
 // sentences starts every sentence with a capital.
@@ -802,21 +881,6 @@ func sentences(line string) string {
 		}
 		return r
 	}, line)
-}
-
-// properName writes a name the way someone is spoken to: "little explorer"
-// is Little Explorer. A name its creator already gave capitals stays as is.
-func properName(name string) string {
-	if name != strings.ToLower(name) {
-		return name
-	}
-	words := strings.Fields(name)
-	for i, w := range words {
-		if i == 0 || w != "the" && w != "of" && w != "and" {
-			words[i] = upperFirst(w)
-		}
-	}
-	return strings.Join(words, " ")
 }
 
 func upperFirst(s string) string {

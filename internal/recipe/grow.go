@@ -26,6 +26,14 @@ const (
 	growBigPoints = 3
 )
 
+// growLanes is where food comes down: left and right in turns, never where
+// the hero begins, so somebody has to go and get it.
+var growLanes = [...]float64{118, 338, 48, 272, 96, 312}
+
+// growHazards is where trouble comes down: one straight at where the hero
+// begins, one down the side.
+var growHazards = [growHazardPool]float64{worldW / 2, 290}
+
 // growSizes is the hero's size after a third and two thirds of the goal.
 var growSizes = [2]float64{1.45, 1.95}
 
@@ -64,7 +72,7 @@ func compileGrow(c *compiler) genrePlay {
 	for i := 0; i < growGoodiePool; i++ {
 		k := i % len(n.Goodies)
 		id := fmt.Sprintf("goodie-%d", i+1)
-		x := laneX((i*2)%growGoodiePool+i/3, growGoodiePool, growGoodieSize)
+		x := growLanes[i%len(growLanes)]
 		c.entities = append(c.entities, gameir.Entity{
 			ID: id, Kind: "pickup", AssetID: goodieArt[k],
 			Position: []float64{x, 380 - float64(i)*150},
@@ -99,7 +107,7 @@ func compileGrow(c *compiler) genrePlay {
 			hazardArt[k] = c.sprite(h, fmt.Sprintf("hazard%d-art", k+1), "hazard")
 		}
 		for i := 0; i < growHazardPool; i++ {
-			id, x := fmt.Sprintf("hazard-%d", i+1), float64(100+i*190)
+			id, x := fmt.Sprintf("hazard-%d", i+1), growHazards[i]
 			c.entities = append(c.entities, gameir.Entity{
 				ID: id, Kind: "obstacle", AssetID: hazardArt[i%len(n.Hazards)], Position: []float64{x, first - float64(i)*430},
 				Size: []float64{growHazardSize, growHazardSize}, ZIndex: 1, Components: []string{"collider", "physics_body"},

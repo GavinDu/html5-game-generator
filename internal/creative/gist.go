@@ -476,7 +476,7 @@ func place(r *recipe.Recipe, sprite, name, role string, pinned map[string]bool) 
 		r.Hazards = trim(append(r.Hazards, recipe.Actor{Name: name, Sprite: sprite}), recipe.MaxHazards)
 	case "place":
 		if len(r.Photos) < recipe.MaxPhotos {
-			r.Photos = append(r.Photos, sprite)
+			r.Photos, r.PhotoNames = append(r.Photos, sprite), append(r.PhotoNames, placeName(name))
 		}
 	}
 }
@@ -871,7 +871,7 @@ func specifyContent(req SpecRequest) *model.DesignDoc {
 			}
 		case "scenery", "friend":
 		case "place":
-			r.Photos = append(r.Photos, s.ElementID)
+			r.Photos, r.PhotoNames = append(r.Photos, s.ElementID), append(r.PhotoNames, placeName(s.Name))
 		default:
 			leftover = append(leftover, s)
 		}
@@ -913,11 +913,11 @@ func specifyContent(req SpecRequest) *model.DesignDoc {
 	if r.Title == "" {
 		r.Title = heuristicTitle(r, called(heroName))
 	}
-	r.Pitch = clipText(heuristicPitch(r, called(heroName)), 200)
-	r.Story = storyFor(r, called(heroName), "", "", g.Story)
-	r.WinText = winLine(called(heroName))
+	r.Pitch = clipText(heuristicPitch(r, spoken(heroName)), 200)
+	r.Story = storyFor(r, spoken(heroName), "", "", g.Story)
+	r.WinText = winLine(spoken(heroName))
 	if len(g.Story) == 0 {
-		req.Voice.tell(r, called(heroName))
+		req.Voice.tell(r, spoken(heroName))
 	}
 	mood := g.Mood
 	if mood == "" {
@@ -929,10 +929,10 @@ func specifyContent(req SpecRequest) *model.DesignDoc {
 }
 
 // Voice is the small story a place tells while a game plays: how it opens
-// with something to collect (Open) or only something to dodge (Dodge), the
-// line near the end, and what winning and losing say. {hero}, {goodies} and
+// with something to collect (Open) or only something to dodge (Dodge), a line
+// half way (Mid) and one near the end, and what winning and losing say. {hero}, {goodies} and
 // {hazards} stand for whoever is in the game.
-type Voice struct{ Open, Dodge, Near, Win, Lose string }
+type Voice struct{ Open, Dodge, Mid, Near, Win, Lose string }
 
 // tell puts the place's words on a recipe. On an adventure every place has
 // words of its own.
@@ -954,21 +954,24 @@ func (v Voice) tell(r *recipe.Recipe, hero string) {
 		open = v.Dodge
 	}
 	fill := strings.NewReplacer("{hero}", hero, "{goodies}", first(r.Goodies), "{hazards}", first(r.Hazards))
-	say := func(line string, most int) string { return clipText(sentences(fill.Replace(line)), most) }
-	r.Story = []string{say(open, recipe.MaxStoryLine), say(v.Near, recipe.MaxStoryLine)}
+	say := func(line string, most int) string { return clipText(voiced(fill.Replace(line), hero), most) }
+	r.Story = nil
+	for _, line := range []string{open, v.Mid, v.Near} {
+		if line != "" {
+			r.Story = append(r.Story, say(line, recipe.MaxStoryLine))
+		}
+	}
 	r.WinText, r.LoseText = say(v.Win, 80), say(v.Lose, 80)
 }
 
-// sentences starts every sentence of a line with a capital.
-func sentences(line string) string {
-	for _, end := range []string{"! ", ". "} {
-		parts := strings.Split(line, end)
-		for i, part := range parts {
-			parts[i] = upperFirst(part)
-		}
-		line = strings.Join(parts, end)
+// UnnamedPlace is what a picture of somewhere is called until somebody says.
+const UnnamedPlace = "your place"
+
+func placeName(name string) string {
+	if name == UnnamedPlace {
+		return ""
 	}
-	return line
+	return name
 }
 
 // openingLine sets up a content game's goal in the hero's name.
@@ -1079,26 +1082,26 @@ func heuristicPitch(r *recipe.Recipe, name string) string {
 func pitchLine(r *recipe.Recipe, name string) string {
 	collectible := "stars"
 	if len(r.Goodies) > 0 {
-		collectible = r.Goodies[0].Name
+		collectible = recipe.Plural(r.Goodies[0].Name)
 	}
 	tap := r.Genre == "tap"
 	switch {
 	case r.Genre == recipe.GenreAdventure:
-		return fmt.Sprintf("%s explores, finds %s and helps friends on the way.", name, recipe.Plural(collectible))
+		return fmt.Sprintf("%s explores, finds %s and helps friends on the way.", name, collectible)
 	case r.Genre == recipe.GenreRunner:
-		return fmt.Sprintf("%s runs down three lanes, grabbing %s.", name, recipe.Plural(collectible))
+		return fmt.Sprintf("%s runs down three lanes, grabbing %s.", name, collectible)
 	case r.Genre == recipe.GenreGrow:
-		return fmt.Sprintf("%s eats %s and grows until nothing is too big.", name, recipe.Plural(collectible))
+		return fmt.Sprintf("%s eats %s and grows until nothing is too big.", name, collectible)
 	case r.Genre == recipe.GenreSort:
-		return fmt.Sprintf("%s and everything else, each in the right basket.", upperFirst(recipe.Plural(collectible)))
+		return fmt.Sprintf("%s and everything else, each in the right basket.", upperFirst(collectible))
 	case len(r.Hazards) > 0 && len(r.Goodies) == 0:
-		return fmt.Sprintf("%s dodges the %s until they pass.", name, r.Hazards[0].Name)
+		return fmt.Sprintf("%s dodges the %s until they pass.", name, recipe.Plural(r.Hazards[0].Name))
 	case len(r.Hazards) > 0 && tap:
-		return fmt.Sprintf("Tap the %s for %s, but never the %s.", collectible, name, r.Hazards[0].Name)
+		return fmt.Sprintf("Tap the %s for %s, but never the %s.", collectible, name, recipe.Plural(r.Hazards[0].Name))
 	case len(r.Hazards) > 0 && r.Progress == "path":
-		return fmt.Sprintf("Grab %s and dodge the %s to make it to the exit.", collectible, r.Hazards[0].Name)
+		return fmt.Sprintf("Grab %s and dodge the %s to make it to the exit.", collectible, recipe.Plural(r.Hazards[0].Name))
 	case len(r.Hazards) > 0:
-		return fmt.Sprintf("%s catches %s while dodging the %s.", name, collectible, r.Hazards[0].Name)
+		return fmt.Sprintf("%s catches %s while dodging the %s.", name, collectible, recipe.Plural(r.Hazards[0].Name))
 	case tap:
 		return fmt.Sprintf("Tap the drifting %s with %s.", collectible, name)
 	}

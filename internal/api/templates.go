@@ -161,7 +161,8 @@ func (s *Server) handleTemplates(w http.ResponseWriter, r *http.Request) {
 	}
 	for _, p := range templates.Packs() {
 		item := func(it templates.Item) packItemView {
-			return packItemView{Name: it.Name, Art: artPath(p.ID, it.ID)}
+			dir, id, _ := strings.Cut(p.Ref(it), "/")
+			return packItemView{Name: it.Name, Art: artPath(dir, id)}
 		}
 		pv := packView{ID: p.ID, Name: p.Name, Hero: item(p.Hero), Hazards: []packItemView{item(p.Hazard)},
 			Scenery: []packItemView{item(p.Scenery)}, Sky: p.Sky, Titles: p.Titles, Backdrop: artPath(p.ID, backdropItem),

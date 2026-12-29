@@ -340,6 +340,7 @@ func Own(question, answer string) string {
 var place = map[string]string{
 	"space": "in space", "ocean": "under the sea", "garden": "in the garden", "snack": "in Snack Land",
 	"spooky": "on a spooky night", "snow": "in the snow",
+	"forest": "in the forest", "beach": "at the beach", "city": "in the city", "home": "at home",
 }
 
 // PlaceOf is where a world is, in words.

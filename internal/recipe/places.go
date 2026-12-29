@@ -89,6 +89,7 @@ func LookupPlace(id string) (PlaceKind, bool) {
 // startPlaces is where a journey begins in each painted scene.
 var startPlaces = map[string]string{
 	"space": "moon", "ocean": "ship", "garden": "meadow", "snack": "sweets", "spooky": "hollow", "snow": "snowfield",
+	"forest": "hollow", "beach": "ship", "city": "meadow", "home": "sweets",
 }
 
 // StartPlace is where a journey begins for a scene; a scene with no place
@@ -103,8 +104,8 @@ func StartPlace(scene string) string {
 // PlaceScene is the painted scene a place belongs to: the one whose journey
 // starts there, or for the other places under the sea, the ocean.
 func PlaceScene(id string) string {
-	for scene, start := range startPlaces {
-		if start == id {
+	for _, scene := range []string{"space", "ocean", "garden", "snack", "spooky", "snow"} {
+		if startPlaces[scene] == id {
 			return scene
 		}
 	}

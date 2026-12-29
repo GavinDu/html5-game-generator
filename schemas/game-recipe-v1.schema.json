@@ -157,6 +157,14 @@
       ],
       "type": "string"
     },
+    "photo_names": {
+      "description": "names for photos, in the same order",
+      "items": {
+        "description": "what the place in the photo is called, such as tower",
+        "type": "string"
+      },
+      "type": "array"
+    },
     "photos": {
       "description": "0 to 4 pictures that stand in for the painted scene; leave out unless the creator chose them",
       "items": {
@@ -200,6 +208,10 @@
         "snack",
         "spooky",
         "snow",
+        "forest",
+        "beach",
+        "city",
+        "home",
         "sky"
       ],
       "type": "string"

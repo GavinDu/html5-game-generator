@@ -177,6 +177,12 @@
             "score",
             "physics_body"
           ],
+          "render": {
+            "scale": [
+              1.2,
+              1.2
+            ]
+          },
           "physics": {
             "body": "kinematic_velocity",
             "shape": "ball",

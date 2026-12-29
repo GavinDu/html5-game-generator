@@ -50,7 +50,7 @@ func compileRunner(c *compiler) genrePlay {
 		c.entities = append(c.entities, s)
 	}
 	c.entities = append(c.entities, gameir.Entity{
-		ID: "hero", Kind: "player", AssetID: hero, Position: []float64{runLanes[1], runHeroY}, Size: []float64{heroSize, heroSize},
+		ID: "hero", Kind: "player", AssetID: hero, Position: []float64{runLanes[1], runHeroY}, Size: []float64{heroSize, heroSize}, Render: look(heroLook),
 		Components: []string{"movement", "collider", "score", "physics_body"},
 		Physics: &gameir.Physics{
 			Body: "kinematic_position", Shape: "ball", ActiveEvents: boolp(true),
@@ -77,7 +77,7 @@ func compileRunner(c *compiler) genrePlay {
 		id := fmt.Sprintf("goodie-%d", i+1)
 		c.entities = append(c.entities, gameir.Entity{
 			ID: id, Kind: "pickup", AssetID: goodieArt[k], Position: []float64{runLanes[(i+1)%3], 200 - float64(i)*260},
-			Size: []float64{runGoodieSize, runGoodieSize}, Components: []string{"collider", "collectible", "physics_body"},
+			Size: []float64{runGoodieSize, runGoodieSize}, Render: look(thingLook), Components: []string{"collider", "collectible", "physics_body"},
 			Physics: sensorBody(v, groupGoodie), Properties: lane, Tweens: bob(i),
 		})
 		c.rules = append(c.rules, gameir.Rule{
@@ -102,7 +102,7 @@ func compileRunner(c *compiler) genrePlay {
 			id := fmt.Sprintf("hazard-%d", i+1)
 			c.entities = append(c.entities, gameir.Entity{
 				ID: id, Kind: "obstacle", AssetID: hazardArt[i%len(n.Hazards)], Position: []float64{runLanes[i*2], first - float64(i)*420},
-				Size: []float64{runHazardSize, runHazardSize}, Components: []string{"collider", "physics_body"},
+				Size: []float64{runHazardSize, runHazardSize}, Render: look(thingLook), Components: []string{"collider", "physics_body"},
 				Physics: sensorBody(hv, groupHazard), Properties: lane, Tweens: bob(i + 1),
 			})
 			c.rules = append(c.rules, gameir.Rule{
