@@ -65,7 +65,7 @@ func (p *painter) line(w float64, c color.NRGBA, pts ...float64) {
 		}
 		return best - w/2
 	}
-	p.cover(s, w/2, c, p.edge)
+	p.cover(s, w/2, c, p.edge, nil)
 }
 
 // arc draws a smile (bend > 0) or a frown.

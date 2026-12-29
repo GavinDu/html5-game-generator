@@ -16,12 +16,19 @@ import (
 type shape struct {
 	dist           func(x, y float64) float64
 	x0, y0, x1, y1 float64
+	// exact says dist is the true distance, not only right at the edge: a
+	// step of n never changes it by more than n.
+	exact bool
 }
 
-func circle(cx, cy, r float64) shape { return ellipse(cx, cy, r, r) }
+func circle(cx, cy, r float64) shape {
+	s := ellipse(cx, cy, r, r)
+	s.exact = true
+	return s
+}
 
 func ellipse(cx, cy, rx, ry float64) shape {
-	return shape{func(x, y float64) float64 {
+	return shape{dist: func(x, y float64) float64 {
 		dx, dy := (x-cx)/rx, (y-cy)/ry
 		k := math.Sqrt(dx*dx + dy*dy)
 		if rx == ry {
@@ -34,12 +41,12 @@ func ellipse(cx, cy, rx, ry float64) shape {
 			return -math.Min(rx, ry)
 		}
 		return k * (k - 1) / g
-	}, cx - rx, cy - ry, cx + rx, cy + ry}
+	}, x0: cx - rx, y0: cy - ry, x1: cx + rx, y1: cy + ry}
 }
 
 // polygon is a closed shape through points given as x, y pairs.
 func polygon(pts ...float64) shape {
-	s := shape{x0: math.Inf(1), y0: math.Inf(1), x1: math.Inf(-1), y1: math.Inf(-1)}
+	s := shape{x0: math.Inf(1), y0: math.Inf(1), x1: math.Inf(-1), y1: math.Inf(-1), exact: true}
 	n := len(pts) / 2
 	for i := 0; i < n; i++ {
 		s.x0, s.x1 = math.Min(s.x0, pts[2*i]), math.Max(s.x1, pts[2*i])
@@ -100,11 +107,11 @@ func ground(f func(x float64) float64, w, h float64) shape {
 		line[i], slant[i] = f(x), 1/math.Sqrt(1+slope*slope)
 		top = math.Min(top, line[i])
 	}
-	return shape{func(x, y float64) float64 {
+	return shape{dist: func(x, y float64) float64 {
 		i := clampF(x/step, 0, float64(len(line)-2))
 		k := int(i)
 		return (line[k] + (line[k+1]-line[k])*(i-float64(k)) - y) * slant[k]
-	}, 0, top, w, h}
+	}, y0: top, x1: w, y1: h}
 }
 
 // union joins shapes into one silhouette, so an outline runs around them
@@ -114,6 +121,7 @@ func union(ss ...shape) shape {
 	for _, s := range ss[1:] {
 		out.x0, out.y0 = math.Min(out.x0, s.x0), math.Min(out.y0, s.y0)
 		out.x1, out.y1 = math.Max(out.x1, s.x1), math.Max(out.y1, s.y1)
+		out.exact = out.exact && s.exact
 	}
 	out.dist = func(x, y float64) float64 {
 		d := math.Inf(1)
@@ -137,15 +145,32 @@ func newPainter(w, h, scale float64) *painter {
 	return &painter{img: image.NewNRGBA(image.Rect(0, 0, int(math.Round(w*scale)), int(math.Round(h*scale)))), w: w, h: h, scale: scale}
 }
 
-// cover paints c over s, grown outward by grow, wherever amount says.
-func (p *painter) cover(s shape, grow float64, c color.NRGBA, amount func(d float64) float64) {
+// cover paints c over s, grown outward by grow, wherever amount says. Most of
+// a big shape is all paint or none, so still says how much further than d the
+// amount stays the same, and what lies within that is not measured again. It
+// may be nil.
+func (p *painter) cover(s shape, grow float64, c color.NRGBA, amount, still func(d float64) float64) {
 	b := p.img.Bounds()
 	x0, y0 := max(0, int((s.x0-grow)*p.scale)-1), max(0, int((s.y0-grow)*p.scale)-1)
 	x1, y1 := min(b.Dx(), int((s.x1+grow)*p.scale)+2), min(b.Dy(), int((s.y1+grow)*p.scale)+2)
 	for y := y0; y < y1; y++ {
-		for x := x0; x < x1; x++ {
-			a := amount(s.dist((float64(x)+0.5)/p.scale, (float64(y)+0.5)/p.scale))
-			if a > 0 {
+		for x := x0; x < x1; {
+			d := s.dist((float64(x)+0.5)/p.scale, (float64(y)+0.5)/p.scale)
+			a, to := amount(d), x+1
+			if s.exact && still != nil {
+				if n := (still(d) - 0.01) * p.scale; n > 1 {
+					to = min(x1, x+int(math.Min(n, 1e6)))
+				}
+			}
+			if a <= 0 {
+				x = to
+				continue
+			}
+			if a >= 1 && c.A == 255 {
+				p.run(x, to, y, c)
+				x = to
+			}
+			for ; x < to; x++ {
 				p.over(x, y, c, a)
 			}
 		}
@@ -163,11 +188,15 @@ func (p *painter) edge(d float64) float64 {
 	return clampF(0.5-d*p.scale, 0, 1)
 }
 
-func (p *painter) fill(s shape, c color.NRGBA) { p.cover(s, 0, c, p.edge) }
+// soft is how far from an edge its smoothing ends.
+func (p *painter) soft(d float64) float64 { return math.Abs(d) - 0.5/p.scale }
+
+func (p *painter) fill(s shape, c color.NRGBA) { p.cover(s, 0, c, p.edge, p.soft) }
 
 // stroke draws a line of width w centred on the shape's edge.
 func (p *painter) stroke(s shape, w float64, c color.NRGBA) {
-	p.cover(s, w/2, c, func(d float64) float64 { return p.edge(math.Abs(d) - w/2) })
+	p.cover(s, w/2, c, func(d float64) float64 { return p.edge(math.Abs(d) - w/2) },
+		func(d float64) float64 { return p.soft(math.Abs(d) - w/2) })
 }
 
 // glow fades out from the shape's edge over r, inside and outside.
@@ -175,7 +204,19 @@ func (p *painter) glow(s shape, r float64, c color.NRGBA) {
 	p.cover(s, r, c, func(d float64) float64 {
 		t := clampF(1-math.Max(0, d)/r, 0, 1)
 		return t * t
-	})
+	}, func(d float64) float64 { return math.Max(-d, d-r) })
+}
+
+// run sets the pixels of a row from x0 up to x1.
+func (p *painter) run(x0, x1, y int, c color.NRGBA) {
+	row := p.img.Pix[p.img.PixOffset(x0, y):p.img.PixOffset(x1, y)]
+	if len(row) == 0 {
+		return
+	}
+	row[0], row[1], row[2], row[3] = c.R, c.G, c.B, c.A
+	for n := 4; n < len(row); n *= 2 {
+		copy(row[n:], row[:n])
+	}
 }
 
 // over blends one pixel (source over destination, straight alpha).
@@ -205,9 +246,7 @@ func (p *painter) sky(stops ...color.NRGBA) {
 		t := float64(y) / float64(b.Dy()-1) * float64(len(stops)-1)
 		i := min(int(t), len(stops)-2)
 		c := mixColor(stops[i], stops[i+1], t-float64(i))
-		for x := 0; x < b.Dx(); x++ {
-			p.img.SetNRGBA(x, y, c)
-		}
+		p.run(0, b.Dx(), y, c)
 	}
 }
 
