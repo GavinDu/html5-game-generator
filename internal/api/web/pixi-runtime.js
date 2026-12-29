@@ -29,7 +29,7 @@ import * as PIXI from 'pixi.js';
 import { createSimulationWorkBudget, createSemanticInputQueue, createCommittedInputWitness, shouldRunSemanticTicker } from './runtime-work-budget.js';
 import { resolveHorizontalMovement } from './runtime-movement-plane.mjs';
 import { createJourney } from './runtime-places.mjs';
-import { renderResolution, pictureSize, coverScreen, sideRoom, SLOW_FRAME_MS } from './runtime-picture.mjs';
+import { renderResolution, pictureSize, coverScreen, sideRoom, sharpnessBudget } from './runtime-picture.mjs';
 import RAPIER from '@dimforge/rapier2d-compat';
 import { createSeededRandom } from './runtime-seeded-rng.mjs';
 import { createFixedStepClock } from './runtime-fixed-step-clock.mjs';
@@ -1377,11 +1377,11 @@ async function run(id) {
   // As many pixels as the stage has on this screen, and no more: measured, so
   // a picture is not scaled a second time by the page. Captures are compared
   // with each other and keep one size.
-  let mostResolution = 3;
+  const sharpness = sharpnessBudget();
   const sharpResolution = () => (deterministicCapture
     ? Math.min(window.devicePixelRatio || 1, 2)
     : renderResolution({ width: $('stage')?.getBoundingClientRect().width, dpr: window.devicePixelRatio, world: W,
-      low: qualityMode === 'low', most: mostResolution }));
+      low: qualityMode === 'low', most: sharpness.most }));
   const app = new PIXI.Application();
   try {
     await awaitActive(app.init({
@@ -1461,6 +1461,7 @@ async function run(id) {
   // Context events are session-owned and removed by abort on teardown.
   app.canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
+    sharpness.lost();
     contextLost = true;
     if (!replayTrace) releaseHeldInputs();
     try { app.ticker.stop(); } catch { /* ignore */ }
@@ -1472,6 +1473,7 @@ async function run(id) {
     if (!contextLost) return;
     contextLost = false;
     log('RT', 'WEBGL CONTEXT RESTORED');
+    fitResolution();
     recordEvent('context_restored', '');
     resumeTickerIfSafe();
   }, { signal: abort.signal });
@@ -3137,15 +3139,9 @@ async function run(id) {
     play.visibleMs += ticker.deltaMS;
     play.frameSamples.push(ticker.deltaMS);
     if (ticker.deltaMS > play.longestFrameMs) play.longestFrameMs = ticker.deltaMS;
+    if (sharpness.frame(ticker.deltaMS)) fitResolution();
     if (play.visibleMs - perfWindowStart >= 5000) {
       perfWindowStart = play.visibleMs;
-      // Smooth comes before sharp: a screen this game is too much for gets
-      // the number of pixels every game had before.
-      if (mostResolution > 2 && app.renderer.resolution > 2 && play.frameSamples.length > 30 &&
-          play.frameSamples.reduce((sum, ms) => sum + ms, 0) / play.frameSamples.length > SLOW_FRAME_MS) {
-        mostResolution = 2;
-        fitResolution();
-      }
       flushPerfWindow();
     }
     // Player-movement activity + dead-input resolution: an input is

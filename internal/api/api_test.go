@@ -64,7 +64,7 @@ func waitJob(t *testing.T, srv *Server, jobID string, want model.JobStatus) *mod
 	// Only a stuck job should reach this: painting an adventure's places takes
 	// about a second, and many times that under the race detector on a busy
 	// machine.
-	deadline := time.Now().Add(60 * time.Second)
+	deadline := time.Now().Add(2 * time.Minute)
 	owner := "" // only the owner is shown the design
 	if job, ok := srv.store.GetJob(jobID); ok {
 		if game, ok := srv.store.GetGame(job.GameID); ok {

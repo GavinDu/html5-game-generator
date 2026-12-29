@@ -18,8 +18,43 @@ export function renderResolution({ width, dpr, world, low = false, most = 3 }) {
   return Math.max(1, Math.min(most, width * density / world));
 }
 
-/** The frame rate a game must not fall under before it is drawn with fewer pixels. */
+/** The pixels every device starts with: what games had before. */
+export const START_RESOLUTION = 2;
+/** Frames this quick leave room for more pixels; ones this slow need fewer. */
+export const QUICK_FRAME_MS = 18;
 export const SLOW_FRAME_MS = 24;
+
+/**
+ * Smooth comes before sharp. A game starts with the pixels games always had,
+ * gets the screen's own once it has run smoothly for most of a second, and
+ * goes back for good when that proves too much, or when the screen is lost.
+ */
+export function sharpnessBudget(full = 3) {
+  let most = START_RESOLUTION, settled = false, frames = 0, ms = 0;
+  const restart = () => { frames = 0; ms = 0; };
+  const settle = () => { settled = true; most = START_RESOLUTION; restart(); };
+  return {
+    get most() { return most; },
+    /** Counts one frame; true when the game should be drawn differently now. */
+    frame(took) {
+      if (settled) return false;
+      frames++; ms += took;
+      if (most === START_RESOLUTION) {
+        if (frames < 45) return false;
+        const quick = ms / frames <= QUICK_FRAME_MS;
+        restart();
+        if (quick) most = full;
+        return quick;
+      }
+      if (ms < 2000 || frames < 15) return false;
+      const slow = ms / frames > SLOW_FRAME_MS;
+      restart();
+      if (slow) settle();
+      return slow;
+    },
+    lost() { settle(); },
+  };
+}
 
 const KEEPS_SHAPE = new Set(['player', 'pickup', 'enemy', 'obstacle']);
 const NEAR = 0.02;     // a picture this close to its place's shape just fills it
