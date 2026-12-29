@@ -19,7 +19,7 @@
     "description": "Little fish eats pearls and grows until even the crabs look small.",
     "entryScene": "main",
     "orientation": "portrait",
-    "sessionTargetSeconds": 41,
+    "sessionTargetSeconds": 24,
     "audience": "family"
   },
   "assets": [
@@ -237,7 +237,7 @@
           "kind": "pickup",
           "assetId": "goodie1-art",
           "position": [
-            33,
+            118,
             380
           ],
           "size": [
@@ -290,7 +290,7 @@
           "kind": "pickup",
           "assetId": "goodie2-art",
           "position": [
-            163,
+            338,
             230
           ],
           "size": [
@@ -344,7 +344,7 @@
           "kind": "pickup",
           "assetId": "goodie1-art",
           "position": [
-            292,
+            48,
             80
           ],
           "size": [
@@ -398,7 +398,7 @@
           "kind": "pickup",
           "assetId": "goodie2-art",
           "position": [
-            98,
+            272,
             -70
           ],
           "size": [
@@ -452,7 +452,7 @@
           "kind": "pickup",
           "assetId": "goodie1-art",
           "position": [
-            227,
+            96,
             -220
           ],
           "size": [
@@ -506,7 +506,7 @@
           "kind": "pickup",
           "assetId": "goodie2-art",
           "position": [
-            357,
+            312,
             -370
           ],
           "size": [
@@ -560,7 +560,7 @@
           "kind": "obstacle",
           "assetId": "hazard1-art",
           "position": [
-            100,
+            195,
             -420
           ],
           "size": [
@@ -902,7 +902,7 @@
           "type": "teleport_entity",
           "target": "goodie-1",
           "value": [
-            33,
+            118,
             -420
           ]
         },
@@ -947,7 +947,7 @@
           "type": "teleport_entity",
           "target": "goodie-2",
           "value": [
-            163,
+            338,
             -420
           ]
         },
@@ -992,7 +992,7 @@
           "type": "teleport_entity",
           "target": "goodie-3",
           "value": [
-            292,
+            48,
             -420
           ]
         },
@@ -1037,7 +1037,7 @@
           "type": "teleport_entity",
           "target": "goodie-4",
           "value": [
-            98,
+            272,
             -420
           ]
         },
@@ -1082,7 +1082,7 @@
           "type": "teleport_entity",
           "target": "goodie-5",
           "value": [
-            227,
+            96,
             -420
           ]
         },
@@ -1127,7 +1127,7 @@
           "type": "teleport_entity",
           "target": "goodie-6",
           "value": [
-            357,
+            312,
             -420
           ]
         },
@@ -1177,7 +1177,7 @@
           "type": "teleport_entity",
           "target": "hazard-1",
           "value": [
-            100,
+            195,
             -420
           ]
         },
@@ -1229,7 +1229,7 @@
           "type": "teleport_entity",
           "target": "hazard-1",
           "value": [
-            100,
+            195,
             -420
           ]
         },
@@ -1356,7 +1356,32 @@
           "type": "teleport_entity",
           "target": "bonus",
           "value": [
-            195,
+            85,
+            -40
+          ]
+        },
+        {
+          "type": "set_velocity",
+          "target": "bonus",
+          "value": [
+            0,
+            115
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bonus-drop-across",
+      "when": {
+        "event": "timer_elapsed",
+        "value": 20
+      },
+      "actions": [
+        {
+          "type": "teleport_entity",
+          "target": "bonus",
+          "value": [
+            305,
             -40
           ]
         },
@@ -1762,9 +1787,9 @@
       "invulnerableMs": 1200
     },
     "pacing": {
-      "targetSessionSec": 41,
+      "targetSessionSec": 24,
       "firstRewardWithinSec": 5,
-      "expectedCatchRate": 0.45,
+      "expectedCatchRate": 0.75,
       "ramp": [
         {
           "at": 0,

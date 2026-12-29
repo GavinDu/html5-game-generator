@@ -59,6 +59,8 @@ A recipe states only creative decisions. Everything else is derived.
   ([Drawing a level](GAME_DESIGNER.md#drawing-a-level)). Without it the
   genre's own endless layout is used.
 - Only `title`, `hero` and one goodie or hazard are required.
+- `photo_names` (optional) is what the places in `photos` are called, in the
+  same order. An adventure's goal and words use them.
 - `story` (optional, up to 6 lines of 120 characters) is told while the game
   plays: the first line at the start, the rest as the goal fills (or over
   the seconds to survive), and `winText` ends it. A catch goal is raised to

@@ -82,16 +82,21 @@ type packView struct {
 	Backdrop string `json:"backdrop"`
 	// Place finishes "It happens …". Told is what the world says in a game
 	// whose creator wrote no story: its opening with something to collect
-	// and with only something to dodge, and the line near the end, with
+	// and with only something to dodge, a line half way and one near the end, with
 	// {hero}, {goodies} and {hazards} in them.
 	Place string   `json:"place"`
 	Told  toldView `json:"told"`
 }
 
 type toldView struct {
-	Open  string `json:"open"`
-	Dodge string `json:"dodge"`
-	Near  string `json:"near"`
+	Open  string `json:"open,omitempty"`
+	Dodge string `json:"dodge,omitempty"`
+	Mid   string `json:"mid,omitempty"`
+	Near  string `json:"near,omitempty"`
+}
+
+func told(v creative.Voice) toldView {
+	return toldView{Open: v.Open, Dodge: v.Dodge, Mid: v.Mid, Near: v.Near}
 }
 
 // subjectView is one thing a picture can show, and the answers that go
@@ -104,6 +109,12 @@ type subjectView struct {
 	Broad bool                `json:"broad,omitempty"`
 	Place string              `json:"place,omitempty"`
 	Goes  map[string][]string `json:"goes"`
+	// Told is what a game with this in it says, over its world's words: as
+	// the hero, how it begins; as the place, how a game begins whose hero
+	// is in no picture, and the lines on the way. A client can tell the
+	// same story before the game is made (hero_kind and place_kind of the
+	// template it sends).
+	Told toldView `json:"told"`
 }
 
 type templatesView struct {
@@ -161,11 +172,12 @@ func (s *Server) handleTemplates(w http.ResponseWriter, r *http.Request) {
 	}
 	for _, p := range templates.Packs() {
 		item := func(it templates.Item) packItemView {
-			return packItemView{Name: it.Name, Art: artPath(p.ID, it.ID)}
+			dir, id, _ := strings.Cut(p.Ref(it), "/")
+			return packItemView{Name: it.Name, Art: artPath(dir, id)}
 		}
 		pv := packView{ID: p.ID, Name: p.Name, Hero: item(p.Hero), Hazards: []packItemView{item(p.Hazard)},
 			Scenery: []packItemView{item(p.Scenery)}, Sky: p.Sky, Titles: p.Titles, Backdrop: artPath(p.ID, backdropItem),
-			Place: templates.PlaceOf(p.ID), Told: toldView{Open: p.Words.Open, Dodge: p.Words.Dodge, Near: p.Words.Near}}
+			Place: templates.PlaceOf(p.ID), Told: told(creative.Voice(p.Words))}
 		for _, g := range p.Goodies {
 			pv.Goodies = append(pv.Goodies, item(g))
 		}
@@ -175,7 +187,7 @@ func (s *Server) handleTemplates(w http.ResponseWriter, r *http.Request) {
 		v.Styles = append(v.Styles, packStyle{styleView{ID: st.ID, Name: st.Name, Summary: st.Summary}, st.Sky})
 	}
 	for _, sub := range templates.Subjects() {
-		v.Subjects = append(v.Subjects, subjectView{ID: sub.ID, Words: sub.Words, Alive: sub.Alive, Handy: sub.Handy, Broad: sub.Broad, Place: sub.Place, Goes: sub.Goes})
+		v.Subjects = append(v.Subjects, subjectView{ID: sub.ID, Words: sub.Words, Alive: sub.Alive, Handy: sub.Handy, Broad: sub.Broad, Place: sub.Place, Goes: sub.Goes, Told: told(sub.Told())})
 	}
 	for _, q := range templates.Questions() {
 		qv := questionView{ID: q.ID, Prompt: q.Prompt, Default: q.Default, Step: q.Step, Plays: q.Plays, Max: q.Max}

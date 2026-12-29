@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"image"
 	"image/color"
 	"image/png"
@@ -109,7 +110,7 @@ func TestRecipeGenerationEndToEndUsesCreatorArt(t *testing.T) {
 	if specStage.Provider != "fake:m1" || specStage.TokensIn != 1000 || specStage.CostUSD != 0.01 {
 		t.Fatalf("spec stage usage not recorded: %+v", specStage)
 	}
-	if d := pending.DesignDoc; d.Recipe.Mechanic() != "dodge" || d.Elements[0].Box == nil || d.WinCondition != "Catch 12 stars" ||
+	if d := pending.DesignDoc; d.Recipe.Mechanic() != "dodge" || d.Elements[0].Box == nil || len(d.Recipe.Acts) == 0 || d.WinCondition != fmt.Sprintf("Catch %d stars", d.Recipe.Goal) ||
 		d.LoseCondition != "Getting hit 3 times ends the run." {
 		t.Fatalf("design: %+v", pending.DesignDoc)
 	}

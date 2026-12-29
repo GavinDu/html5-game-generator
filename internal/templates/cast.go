@@ -115,6 +115,9 @@ func buildCast() ([]CastItem, map[string]CastItem, map[string]CastItem) {
 	var all []CastItem
 	for _, p := range packs {
 		add := func(role string, it Item) {
+			if strings.Contains(it.ID, "/") {
+				return // borrowed, and listed where it belongs
+			}
 			c := CastItem{Item: it, Dir: p.ID, Role: role}
 			c.words = packWords[c.Ref()]
 			all = append(all, c)

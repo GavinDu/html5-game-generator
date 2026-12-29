@@ -26,10 +26,13 @@ func PhotoScene(src image.Image, style string) []byte {
 	w, h := photoW, photoH
 	block := 1
 	if style == "pixel" {
-		block = 15
+		// Small enough squares that a tower still looks like that tower.
+		block = 9
 		w, h = photoW/block, photoH/block
 	}
-	small := cover(Downscale(src, SourceMaxEdge), w, h)
+	// Close to the size it is drawn at, so every square is the mean of what
+	// it covers and not one speck of it.
+	small := cover(Downscale(src, min(SourceMaxEdge, 2*h)), w, h)
 	if block == 1 {
 		small = soften(small, photoSoftness)
 	}

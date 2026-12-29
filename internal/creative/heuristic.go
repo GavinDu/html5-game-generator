@@ -20,9 +20,6 @@ type Heuristic struct{}
 var _ Analyzer = Heuristic{}
 var _ Specifier = Heuristic{}
 
-// shapeNouns name a drawn shape nobody has named, by its likely role.
-var shapeNouns = []string{"friend", "treasure", "trouble", "buddy"}
-
 func (Heuristic) Analyze(_ context.Context, jpeg []byte, keywords []string) (*Analysis, *model.LLMUsage, error) {
 	img, err := media.DecodeBounded(jpeg)
 	if err != nil {
@@ -40,7 +37,7 @@ func (Heuristic) Analyze(_ context.Context, jpeg []byte, keywords []string) (*An
 		if i == 0 {
 			kind = "character"
 		}
-		label := media.ColorName(b.Color) + " " + shapeNouns[i%len(shapeNouns)]
+		label := media.ColorName(b.Color) + " " + recipe.ShapeNouns[i%len(recipe.ShapeNouns)]
 		if i < len(keywords) && strings.TrimSpace(keywords[i]) != "" {
 			label = strings.ToLower(strings.TrimSpace(keywords[i]))
 		}
@@ -100,7 +97,7 @@ func (Heuristic) Specify(_ context.Context, req SpecRequest) (*model.DesignDoc, 
 	}
 	name := called(hero.Label)
 	r := &recipe.Recipe{
-		Recipe: recipe.Version, Hero: recipe.Actor{Name: hero.Label, Sprite: sprite(hero)}, Goal: 12,
+		Recipe: recipe.Version, Hero: recipe.Actor{Name: hero.Label, Sprite: sprite(hero)}, Goal: restGoal,
 		Genre: req.Genre, Style: req.Style,
 	}
 	if len(rest) > 0 {
@@ -122,28 +119,19 @@ func (Heuristic) Specify(_ context.Context, req SpecRequest) (*model.DesignDoc, 
 	}
 	FitToWords(r, append([]string{req.Intent, strings.Join(labels, " ")}, req.Keywords...)...)
 	r.Title = heuristicTitle(r, name)
-	r.Pitch = clipText(heuristicPitch(r, name), 200)
-	r.Story = storyFor(r, name, "", "", nil)
-	r.WinText = winLine(name)
+	said := spoken(hero.Label)
+	r.Pitch = clipText(heuristicPitch(r, said), 200)
+	r.Story = storyFor(r, said, "", "", nil)
+	r.WinText = winLine(said)
 	doc.MusicMood = musicMood(r, req.Intent, req.Keywords)
 	r.Scene = SceneFor(doc.MusicMood, append([]string{req.Intent, strings.Join(labels, " ")}, req.Keywords...)...)
 	Describe(doc)
 	return doc, &model.LLMUsage{Provider: "heuristic"}, nil
 }
 
-// shapeName reports a name the rules gave a shape nobody named.
-func shapeName(name string) bool {
-	for _, noun := range shapeNouns {
-		if strings.HasSuffix(name, " "+noun) {
-			return true
-		}
-	}
-	return false
-}
+func shapeName(name string) bool { return recipe.ShapeName(name) }
 
-// unnamedHero stands in a sentence for a hero nobody has named: "gray
-// friend" says what the rules saw, not who it is.
-const unnamedHero = "our hero"
+const unnamedHero = recipe.UnnamedHero
 
 // called is a hero's name as sentences about the game use it.
 func called(name string) string {
@@ -152,6 +140,12 @@ func called(name string) string {
 	}
 	return upperFirst(name)
 }
+
+// spoken is a hero in the middle of a sentence: "the cat", or the name they
+// were given.
+func spoken(name string) string { return recipe.Spoken(name) }
+
+func voiced(line, hero string) string { return recipe.Voiced(line, hero) }
 
 // nameShapesFromIdea renames shapes the analyzer could only describe by
 // colour ("gray friend") with the creator's typed idea, in role order: the

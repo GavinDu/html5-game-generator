@@ -105,11 +105,16 @@ separate, off by default, and unchanged: one call for each sprite.
 
 ## How the games look
 
-- **A painted scene** behind every game: seven scenes (the six worlds and an
+- **A painted scene** behind every game: eleven scenes (the ten worlds and an
   open sky) and an adventure's ten places, each painted for each look, by code, with no image file
   (`media.BackdropPNG`). Games made before keep their plain color.
 - **Characters that move:** the hero breathes and leans, treasures bob and
   hazards wobble. It is all animation: collisions stay as they were.
+- **A face on a photographed thing** that plays the hero: a cup, a flower or
+  a motorcycle gets small drawn eyes and a smile (`media.FacePNG`). Only for
+  things that are called what they are and have no face of their own
+  (`templates.Subject.Faceless`); nothing is ever drawn on a person or an
+  animal.
 - **Ready-made art for named things,** and a friendly drawn character for a
   name we have no art for, where there used to be a plain star or blob.
 - **A start and an end card** with the hero on it, and the creator's story
@@ -137,7 +142,7 @@ in:
   cat goes after fish and yarn, minds the vacuum cleaner, and is at home in
   the garden. See [What goes with a picture](#what-goes-with-a-picture).
 - **`pitch`, `titles`** on every way to play, **`place`, `told`** on every
-  world, **`many`** on every character and thing and **`own`** on the
+  world, **`told`** on every subject, **`many`** on every character and thing and **`own`** on the
   answers about feel: the words around the creator's own cast.
 - **`limits`**: how many pictures, notes and roles a game takes.
 - **`leanings`**: nudges from [the idea learner](IDEAS.md): what the person
@@ -152,26 +157,39 @@ and avoid, friends, places, the surprise, the progress picture and the look.
 From that the app makes, by rule:
 
 - **The recommended game**, and two more ideas that each play another way.
-  A picture of a thing is the hero in one and what the hero is after in
-  another.
+  Their own picture plays the hero first; in the last idea a thing may be
+  what the hero is after instead. Nobody is made up to play while a picture
+  can. Only a picture of a place has an explorer sent into it.
 - **Feel lucky:** another whole set that fits, never the same way to play
   twice in a row. It changes only ready-made answers: pictures, words and
   every answer the creator picked by hand stay.
 - **The order of every ready-made answer:** what fits comes first, and the
   rest is a tap away.
-- **The words:** a name for the game, a line on what happens in it, and the
-  world's own story lines with the creator's cast in them.
+- **The words:** a name for the game that has something of theirs in it, a
+  line on what happens, and the story. A title with `{Spot}` names the place
+  in their photo ("The Way Back to the Tower").
 
-Everything is matched on the device. What a picture shows is never sent;
-the plain name of a thing, the game's name and the answers are, and the page
-shows them first. Only plain things are listed. Somebody in a picture is a
+Everything is matched on the device. The readings of a picture are never
+sent. The plain name of a thing or a place, the game's name and the answers
+are, and the page shows them first, and so is which listed subject the hero
+and the place are (`hero_kind`, `place_kind`), so a cat called Mochi gets a
+cat's story. Only plain things are listed. Somebody in a picture is a
 person and nothing more, and whatever is not listed is left alone, so
 nothing sensitive is ever read into a picture.
 
-When the creator writes no story, the world they picked tells its own
-(`creative.Voice`): "Good morning! Mochi is filling a basket with fish."
+When the creator writes no story, their pictures tell it
+(`templates.Tell`, `internal/templates/told.go`). Who the hero is says how
+it begins and ends ("Mochi heard something soft land. Fish! Everywhere!"),
+where it was taken says what happens on the way, and the world they picked
+says the rest. A client can tell the same lines from `told` before the game
+is made.
 
-To add a subject, add its words and what goes with it to `subjects`.
+An adventure through a photo of a place begins there and leads back to it,
+and is about it: "Find the way back to the tower." With two photos it goes
+from one to the other.
+
+To add a subject, add its words and what goes with it to `subjects`, and its
+lines to `told.go`.
 `TestWhatGoesWithAPictureCanBePlayed` builds a game from every way to play
 and world it names.
 

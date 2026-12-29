@@ -325,11 +325,59 @@ func applyRemixDesignDoc(doc *model.DesignDoc, parent *model.Game) {
 func specRequest(elements []model.Element, intent string, keywords []string, opts StartOptions) creative.SpecRequest {
 	req := creative.SpecRequest{Elements: elements, Intent: intent, Keywords: keywords, Genre: opts.Genre, Style: opts.Style,
 		Play: opts.Template.Play, Title: opts.Template.Title, Feel: templates.Feel(opts.Template), Scene: opts.Template.Pack,
-		Journey: templates.Journey(opts.Template), Voice: templates.Voice(opts.Template)}
+		Journey: templates.Journey(opts.Template), Voice: voiceFor(opts)}
 	if req.Play != "" {
 		req.Spare = templates.Spare(opts.Template)
 	}
 	return req
+}
+
+// voiceFor is the story a game's options ask for: the world's own, and with
+// pictures what goes with who is in them and where they were taken.
+func voiceFor(opts StartOptions) creative.Voice {
+	if opts.Content == nil {
+		return templates.Voice(opts.Template)
+	}
+	hero, place := shownIn(opts)
+	return templates.Tell(opts.Template, hero, place)
+}
+
+// shownIn is what the hero of a kit is and where a picture of it was taken,
+// as subjects: as the creator's client says, else as the captions do.
+func shownIn(opts StartOptions) (hero, place string) {
+	if opts.Content == nil {
+		return "", ""
+	}
+	hero, place = opts.Template.HeroKind, opts.Template.PlaceKind
+	for _, a := range opts.Content.Assets {
+		s, ok := templates.SubjectIn(a.Caption)
+		switch {
+		case !ok:
+		case a.Role == "hero" && hero == "" && s.Place == "":
+			hero = s.ID
+		case a.Role == "place" && place == "" && s.Place != "":
+			place = s.ID
+		}
+	}
+	return hero, place
+}
+
+// giveFace has a face drawn on a hero that is a photo of a thing. Both what
+// the hero is called and what the client says it is have to be such a thing:
+// nothing is ever drawn on somebody.
+func giveFace(doc *model.DesignDoc, opts StartOptions) {
+	if doc == nil || doc.Recipe == nil || opts.Content == nil {
+		return
+	}
+	if kind, ok := templates.LookupSubject(opts.Template.HeroKind); ok && !kind.Faceless() {
+		return
+	}
+	for i, e := range doc.Elements {
+		if e.ID == doc.Recipe.Hero.Sprite && contentRefPattern.MatchString(e.SourceRef) {
+			s, ok := templates.SubjectNamed(e.Label)
+			doc.Elements[i].Face = ok && s.Faceless()
+		}
+	}
 }
 
 func (r *Runner) specifierFor(opts StartOptions) creative.Specifier {
@@ -382,6 +430,7 @@ func (r *Runner) runSpec(jobID string, elements []model.Element, intent string, 
 			req.Elements, req.Gist = els, gist
 		}
 		doc, err := r.design(specifier, job.GameID, req, opts.ReadyMade, record)
+		giveFace(doc, opts)
 		job.DesignDoc = doc
 		if game, ok := r.store.GetGame(job.GameID); ok && doc != nil {
 			// What a kit's pictures hold and any ready-made art that filled

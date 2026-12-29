@@ -193,7 +193,7 @@ func ApplyGapFill(doc *model.DesignDoc, req GapRequest, f *GapFill) *model.Desig
 			actor.Name = name
 		}
 	}
-	hero := called(r.Hero.Name)
+	hero := spoken(r.Hero.Name)
 	if renamed {
 		// The rules' own words used the old names.
 		r.Hint = ""
@@ -246,7 +246,7 @@ func StoryOf(r *recipe.Recipe) (lines []string, written bool) {
 		len(r.Goodies) == 0 && r.Mechanic() != "survive" {
 		return r.Story, false
 	}
-	return storyFor(r, called(r.Hero.Name), "", "", nil), true
+	return storyFor(r, spoken(r.Hero.Name), "", "", nil), true
 }
 
 // storyFor is the story of a game: its opening, then the creator's beats,
@@ -274,6 +274,6 @@ func storyFor(r *recipe.Recipe, hero, opening, almost string, beats []string) []
 	return story
 }
 
-func almostLine(hero string) string { return "Almost there, " + hero + "!" }
+func almostLine(hero string) string { return voiced("Almost there, "+hero+"!", hero) }
 
 func winLine(hero string) string { return clipText("Hooray for "+hero+"!", 80) }

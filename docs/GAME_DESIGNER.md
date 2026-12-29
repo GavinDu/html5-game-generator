@@ -11,6 +11,14 @@ answers ─► rules' own game ──────────────┐
              └─ the model's designs ─────┘   (mend)     play them all    are played again ─► kept
 ```
 
+Without a designer or a play lab, which is the default, the rules still draw
+every falling, tapping and running game a level of its own: 32 of them, of
+which the best is kept (`creative.OwnLevel`). The judge is a trial on paper
+(`recipe.TryLevel`): the lab's players and yardstick, a few milliseconds a
+level, no Node. On 108 levels its scores went with the lab's at 0.75 to 0.97
+for games with a hero that moves, and it threw out every level but one that
+the lab's idle player won.
+
 The rules stay in charge:
 
 - A design is written in the [recipe](GAME_RECIPE_V1.md)'s own format and has

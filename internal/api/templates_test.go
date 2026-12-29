@@ -132,7 +132,7 @@ func TestPicksAloneMakeAGame(t *testing.T) {
 	// Every other question reaches the game too.
 	mixed, _ := makeFrom(t, srv, st, map[string]any{"style": "sticker", "template": map[string]any{"play": "catch", "pack": "snow",
 		"hero": "more/robot", "catch": []string{"more/coin", "more/gem"}, "level": "tricky", "length": "quick", "surprise": "none", "progress": "path"}})
-	if r := mixed.Recipe; r.Hero.Sprite != "art_more_robot" || len(r.Goodies) != 2 || r.Pace != "fast" || r.Goal != 8 || r.Bonus != "" ||
+	if r := mixed.Recipe; r.Hero.Sprite != "art_more_robot" || len(r.Goodies) != 2 || r.Pace != "fast" || len(r.Acts) == 0 || r.Goal < 8 || r.Goal > 30 || r.Bonus != "" ||
 		r.Progress != "path" || r.Scene != "snow" || mixed.Title == "" {
 		t.Fatalf("answers: %+v", r)
 	}
@@ -280,8 +280,8 @@ func TestAWorldTellsItsStoryAroundTheCreatorsPictures(t *testing.T) {
 		return map[string]any{"content": content, "template": map[string]any{"play": "dodge", "pack": "garden", "catch": []string{"more/fish"}, "dodge": "more/vacuum"}}
 	}
 	game, job := makeFrom(t, srv, st, kit())
-	if r := game.Recipe; game.Title != "Mochi and the Falling Fish" || strings.Join(r.Story, "|") != "Good morning! Mochi is filling a basket with fish.|The basket is almost full!" ||
-		r.WinText != "What a harvest, Mochi!" || r.Goodies[0].Name != "fish" || r.Hazards[0].Name != "vacuum cleaner" {
+	if r := game.Recipe; game.Title != "Mochi and the Falling Fish" || strings.Join(r.Story, "|") != "Mochi heard something soft land. Fish! Everywhere!|A little sun, a little rain. Halfway there!|The basket is almost full!" ||
+		r.WinText != "Mochi got them all, and goes back to napping." || r.Goodies[0].Name != "fish" || r.Hazards[0].Name != "vacuum cleaner" {
 		t.Errorf("%q tells %q, %q", game.Title, r.Story, r.WinText)
 	}
 	for _, line := range job.DesignDoc.Story {
