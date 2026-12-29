@@ -96,6 +96,24 @@ func cozyTone(c color.NRGBA) color.NRGBA {
 	return color.NRGBA{mix(c.R, 0), mix(c.G, 1), mix(c.B, 2), c.A}
 }
 
+// HasBackdrop reports whether BackdropPNG paints a scene in a style, without
+// painting it.
+func HasBackdrop(scene, style string) bool {
+	_, ok := painterOf(scene, style)
+	return ok
+}
+
+func painterOf(scene, style string) (func(*stage), bool) {
+	paint, ok := scenePainters[scene]
+	if !ok {
+		paint, ok = worldPainters[scene]
+	}
+	if !ok {
+		paint, ok = placePainters[scene]
+	}
+	return paint, ok && (style == "" || style == "drawn" || styleBase[style] != "")
+}
+
 var backdrops sync.Map // "scene/style" -> []byte
 
 // BackdropPNG paints a scene in a style ("" and "drawn" are the scene as
@@ -105,14 +123,8 @@ func BackdropPNG(scene, style string) ([]byte, bool) {
 	if style == "" {
 		style = "drawn"
 	}
-	paint, ok := scenePainters[scene]
+	paint, ok := painterOf(scene, style)
 	if !ok {
-		paint, ok = worldPainters[scene]
-	}
-	if !ok {
-		paint, ok = placePainters[scene]
-	}
-	if !ok || (style != "drawn" && styleBase[style] == "") {
 		return nil, false
 	}
 	key := scene + "/" + style

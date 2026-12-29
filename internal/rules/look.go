@@ -2,6 +2,7 @@ package rules
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"fmt"
 	"image"
 	_ "image/jpeg" // places from photos
@@ -435,6 +436,35 @@ func off(a, b float64) float64 { return math.Max(a/b, b/a) - 1 }
 
 // read measures a picture.
 func read(data []byte, squares bool) *picture {
+	key := lookKey{sha256.Sum256(data), squares}
+	if p, ok := looked.Load(key); ok {
+		return p.(*picture)
+	}
+	p := measure(data, squares)
+	if kept.Add(1) > maxLooked {
+		looked.Clear()
+		kept.Store(1)
+	}
+	looked.Store(key, p)
+	return p
+}
+
+// looked keeps what pictures measured, by their bytes: scenes, rainbows and
+// ready-made art are the same in thousands of games. A picture is never
+// changed once measured.
+var (
+	looked sync.Map // lookKey -> *picture
+	kept   atomic.Int64
+)
+
+const maxLooked = 2000
+
+type lookKey struct {
+	sum     [sha256.Size]byte
+	squares bool
+}
+
+func measure(data []byte, squares bool) *picture {
 	img, _, err := image.Decode(bytes.NewReader(data))
 	if err != nil {
 		return nil

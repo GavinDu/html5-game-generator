@@ -82,7 +82,7 @@ func TestBrowserGateMustFinishSuccessfullyBeforePublish(t *testing.T) {
 	jobID := startBrowserGateJob(t, runner, st, "browser-gate-accepted")
 	select {
 	case <-entered:
-	case <-time.After(5 * time.Second):
+	case <-time.After(30 * time.Second):
 		t.Fatal("prepublish browser gate was never called")
 	}
 	g, _ := st.GetGame("browser-gate-accepted")

@@ -152,6 +152,11 @@ func OnWhite(img image.Image) *image.RGBA {
 
 // EncodeJPEG encodes img as JPEG at the given quality.
 func EncodeJPEG(img image.Image, quality int) []byte {
+	// With nothing to see through both kinds hold the same bytes, and the
+	// encoder reads one of them many times faster.
+	if p, ok := img.(*image.NRGBA); ok && p.Opaque() {
+		img = &image.RGBA{Pix: p.Pix, Stride: p.Stride, Rect: p.Rect}
+	}
 	var buf bytes.Buffer
 	_ = jpeg.Encode(&buf, img, &jpeg.Options{Quality: quality})
 	return buf.Bytes()

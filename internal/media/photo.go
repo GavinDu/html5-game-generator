@@ -55,16 +55,26 @@ func photoScene(src image.Image, style string, painted bool) []byte {
 	n := float64(len(scene.Pix) / 4)
 	mean := [3]float64{sum[0] / n, sum[1] / n, sum[2] / n}
 	night := hexColor(styleBase["neon"])
-	for i := 0; i < len(scene.Pix); i += 4 {
-		var v [3]float64
-		for c := range v {
-			v[c] = mean[c] + (float64(scene.Pix[i+c])-mean[c])*0.72
-		}
-		switch style {
-		case "sticker":
-			for c := range v {
-				v[c] += (255 - v[c]) * 0.35
+	level := func(v float64) uint8 { return uint8(math.Round(math.Max(0, math.Min(255, v)))) }
+	var quiet [3][256]float64
+	var done [3][256]uint8
+	for c := range quiet {
+		for i := range quiet[c] {
+			v := mean[c] + (float64(i)-mean[c])*0.72
+			if style == "sticker" {
+				v += (255 - v) * 0.35
 			}
+			quiet[c][i], done[c][i] = v, level(v)
+		}
+	}
+	for i := 0; i < len(scene.Pix); i += 4 {
+		p := scene.Pix[i : i+3 : i+3]
+		if style != "cozy" && style != "neon" {
+			p[0], p[1], p[2] = done[0][p[0]], done[1][p[1]], done[2][p[2]]
+			continue
+		}
+		v := [3]float64{quiet[0][p[0]], quiet[1][p[1]], quiet[2][p[2]]}
+		switch style {
 		case "cozy":
 			warm := cozyTone(color.NRGBA{uint8(math.Max(0, v[0])), uint8(math.Max(0, v[1])), uint8(math.Max(0, v[2])), 255})
 			v = [3]float64{float64(warm.R), float64(warm.G), float64(warm.B)}
@@ -74,7 +84,7 @@ func photoScene(src image.Image, style string, painted bool) []byte {
 			v = [3]float64{float64(night.R) + 118*l, float64(night.G) + 60*l, float64(night.B) + 150*l}
 		}
 		for c := range v {
-			scene.Pix[i+c] = uint8(math.Round(math.Max(0, math.Min(255, v[c]))))
+			p[c] = level(v[c])
 		}
 	}
 	if block > 1 {

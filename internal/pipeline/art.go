@@ -78,6 +78,9 @@ func (e *easel) sprite(ref spriteRef, data []byte, photo bool) {
 // stock keeps a ready-made picture.
 func (e *easel) stock(ref spriteRef, data, drawn []byte) {
 	e.out.put(ref.URI, data, "image/png")
+	if e.style != "pixel" {
+		return // only a prize made of squares is drawn from it
+	}
 	if img, err := png.Decode(bytes.NewReader(drawn)); err == nil {
 		e.plain[ref.AssetID] = plainArt{media.Pixels(img), false}
 	}

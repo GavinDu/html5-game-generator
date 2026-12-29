@@ -8,6 +8,7 @@ import (
 	"image"
 	"image/png"
 	"log"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -300,13 +301,21 @@ func (r *Runner) renderPlannedArt(gameID string, doc *model.DesignDoc, cut map[s
 	art := r.easel(gameID, style, doc, out)
 	var places sync.WaitGroup
 	var placed sync.Mutex
-	scenes := map[string][]byte{}
+	scenes := artFiles{}
 	defer func() {
 		places.Wait()
-		for uri, data := range scenes {
-			out.put(uri, data, "image/jpeg")
-		}
+		maps.Copy(out, scenes)
 	}()
+	// A place is the most work, and nothing waits for it: it is painted while
+	// the rest is drawn.
+	place := func(uri, contentType string, paint func() []byte) {
+		places.Go(func() {
+			data := paint()
+			placed.Lock()
+			defer placed.Unlock()
+			scenes.put(uri, data, contentType)
+		})
+	}
 	for _, ref := range planArt(doc, gameID) {
 		if art.readyMade(ref, refs[ref.ElementID]) {
 			// Ready-made art comes in every style already.
@@ -317,6 +326,10 @@ func (r *Runner) renderPlannedArt(gameID string, doc *model.DesignDoc, cut map[s
 			cut[ref.AssetID] = cut[ref.Of]
 			continue
 		}
+		if ref.Procedure == "backdrop" && media.HasBackdrop(ref.Kind, style) {
+			place(ref.URI, "image/png", func() []byte { data, _ := media.BackdropPNG(ref.Kind, style); return data })
+			continue
+		}
 		var src image.Image
 		if ref.ElementID != "" && boxes[ref.ElementID] != nil {
 			// A kit picture's element is cut from its own picture; every
@@ -324,14 +337,7 @@ func (r *Runner) renderPlannedArt(gameID string, doc *model.DesignDoc, cut map[s
 			src = source(ref, refs[ref.ElementID])
 		}
 		if src != nil && ref.Procedure == "photo" {
-			// A place is the most work, and nothing waits for it: it is
-			// painted while the rest is drawn.
-			places.Go(func() {
-				data := media.PhotoScene(src, style)
-				placed.Lock()
-				defer placed.Unlock()
-				scenes[ref.URI] = data
-			})
+			place(ref.URI, "image/jpeg", func() []byte { return media.PhotoScene(src, style) })
 			cut[ref.AssetID] = true
 			continue
 		} else if src != nil {

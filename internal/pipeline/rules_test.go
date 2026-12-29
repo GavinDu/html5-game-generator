@@ -46,6 +46,12 @@ func TestEveryKindOfGameKeepsTheRules(t *testing.T) {
 			t.Fatalf("no genre plays %s", play)
 		}
 		for i, style := range genre.Styles {
+			if raceDetector && i != len(play)%len(genre.Styles) {
+				// The rules are held to every look without the detector, which
+				// makes painting twenty times slower; it needs to see each
+				// kind of game made once.
+				continue
+			}
 			t.Run(play+"/"+style, func(t *testing.T) {
 				t.Parallel()
 				packs := templates.Packs()
@@ -118,6 +124,9 @@ func TestPhotosOfAnySizeKeepTheRules(t *testing.T) {
 		genre, _, _ := recipe.LookupMechanic(play)
 		for j, p := range photos {
 			style := genre.Styles[(i+j)%len(genre.Styles)]
+			if raceDetector && i%len(photos) != j {
+				continue // each kind once, as above
+			}
 			t.Run(fmt.Sprintf("%s/%s/%s", play, p.name, style), func(t *testing.T) {
 				t.Parallel()
 				st := store.NewMemoryStore()
