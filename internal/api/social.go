@@ -16,8 +16,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"doodlequest/internal/comic"
-	"doodlequest/internal/creative"
 	"doodlequest/internal/model"
 	"doodlequest/internal/pipeline"
 	"doodlequest/internal/socialgraph"
@@ -78,6 +76,9 @@ type publishPostRequest struct {
 	// Comic is what the creator chose to show of their pictures and story.
 	// Without it nothing of theirs goes public beyond caption and idea.
 	Comic *comicRequest `json:"comic,omitempty"`
+	// DefaultComic asks for the comic laid out from everything the creator
+	// gave, their pictures included, when they sent none of their own.
+	DefaultComic bool `json:"default_comic,omitempty"`
 }
 type textRequest struct {
 	Body string `json:"body"`
@@ -314,6 +315,7 @@ func (s *Server) registerSocialRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE /v1/users/{id}/block", s.handleUnblock)
 	mux.HandleFunc("POST /v1/games/{id}/publish", s.handlePublishPost)
 	mux.HandleFunc("GET /v1/games/{id}/post", s.handleGetPost)
+	mux.HandleFunc("PUT /v1/games/{id}/post", s.handleEditPost)
 	mux.HandleFunc("GET /v1/games/{id}/comic", s.handleGetComic)
 	mux.HandleFunc("GET /v1/games/{id}/comic/draft", s.handleComicDraft)
 	mux.HandleFunc("PUT /v1/games/{id}/comic", s.handlePutComic)
@@ -662,144 +664,6 @@ func (s *Server) handleCreatorProfile(w http.ResponseWriter, r *http.Request) {
 	_, followsBack := s.follows[id][viewer]
 	s.socialMu.RUnlock()
 	writeJSON(w, http.StatusOK, map[string]any{"creator_id": id, "display_name": profile.DisplayName, "avatar_url": profile.AvatarURL, "posts": publicGames(games, viewer), "post_count": len(games), "follower_count": followers, "following_count": following, "is_following": isFollowing, "is_friend": isFollowing && followsBack})
-}
-func (s *Server) handlePublishPost(w http.ResponseWriter, r *http.Request) {
-	var req publishPostRequest
-	if !decodeJSON(w, r, &req) {
-		return
-	}
-	g, ok := s.store.GetGame(r.PathValue("id"))
-	if !ok {
-		writeErr(w, 404, "game not found")
-		return
-	}
-	if g.OwnerID != userID(r) {
-		writeErr(w, 403, "only the creator can publish this game")
-		return
-	}
-	if g.Status != model.GameReady || g.Quarantined {
-		writeErr(w, 409, "game must be ready and not quarantined")
-		return
-	}
-	if req.RemixParentID != "" {
-		parent, exists := s.store.GetGame(req.RemixParentID)
-		if !exists || parent.Status != model.GameReady || parent.Visibility != model.VisibilityPublic || parent.Quarantined || parent.ModerationStatus == "pending" || parent.ModerationStatus == "rejected" {
-			writeErr(w, 400, "remix_parent_id must identify an eligible public game")
-			return
-		}
-	}
-	if g.PublishedAt != nil {
-		writeErr(w, 409, "published versions are immutable; create a new version to edit a post")
-		return
-	}
-	if len(req.Caption) > 1000 {
-		writeErr(w, 400, "caption must be at most 1000 characters")
-		return
-	}
-	// The idea line is one line on the card: newlines fold to spaces.
-	idea := strings.Join(strings.Fields(req.Idea), " ")
-	if len([]rune(idea)) > creative.MaxIdeaRunes {
-		writeErr(w, 400, fmt.Sprintf("idea must be at most %d characters", creative.MaxIdeaRunes))
-		return
-	}
-	topics := make([]string, 0, len(req.Topics))
-	seen := map[string]bool{}
-	for _, t := range req.Topics {
-		t = strings.TrimSpace(strings.TrimPrefix(t, "#"))
-		if t == "" {
-			continue
-		}
-		if len(t) > 40 {
-			writeErr(w, 400, "topic must be at most 40 characters")
-			return
-		}
-		k := strings.ToLower(t)
-		if !seen[k] {
-			topics = append(topics, t)
-			seen[k] = true
-		}
-		if len(topics) > 10 {
-			writeErr(w, 400, "at most 10 topics are allowed")
-			return
-		}
-	}
-	var chosen *model.Comic
-	if req.Comic != nil {
-		c, problem := s.chosenComic(r.Context(), g, req.Comic)
-		if problem != nil {
-			writeErrorCode(w, problem.status, problem.code, problem.message)
-			return
-		}
-		chosen = c
-	}
-	original := *g
-	if g.Manifest != nil {
-		manifest := *g.Manifest
-		original.Manifest = &manifest
-	}
-	now := time.Now().UTC()
-	g.Caption = strings.TrimSpace(req.Caption)
-	g.Idea = idea
-	g.Topics = topics
-	g.RemixParentID = strings.TrimSpace(req.RemixParentID)
-	// Immutable publish-time consent: public visibility alone is not a
-	// license for unrelated creators to copy the game IR or source assets.
-	g.RemixAllowed = req.AllowRemixes
-	g.PublishedAt = &now
-	g.PublishedVersion = 1
-	if chosen != nil {
-		chosen.Revision, chosen.UpdatedAt = 1, now
-		g.Comic = chosen
-	}
-	g.Visibility = model.VisibilityPublic
-	if g.Manifest != nil {
-		g.Manifest.Visibility = model.VisibilityPublic
-	}
-	g.UpdatedAt = now
-	// A post and its comic go public at once. Only one whose words match the
-	// screening list waits for a person, comic and all.
-	g.ModerationStatus = comic.Approved
-	flags := screenPublication(g)
-	var report *socialReport
-	if len(flags) > 0 {
-		g.ModerationStatus = comic.Pending
-		now := time.Now().UTC()
-		report = &socialReport{
-			ID: pipeline.NewID(), GameID: g.ID, Reporter: "automated-screening",
-			Reason:    "automated_screening: " + strings.Join(flags, ","),
-			CreatedAt: now, Status: "open",
-		}
-		if err := s.persistAudit(r.Context(), moderationAuditEvent{
-			ID: pipeline.NewID(), Action: "automated_screening_flagged",
-			GameID: g.ID, ReportID: report.ID, ActorID: "automated-screening",
-			Status: "open", Reason: strings.Join(flags, ","), CreatedAt: now,
-		}); err != nil {
-			writeErr(w, http.StatusServiceUnavailable, "could not persist moderation audit")
-			return
-		}
-	}
-	if chosen != nil {
-		chosen.Status = g.ModerationStatus
-	}
-	// Screening audit must be durable before the immutable publish mutation.
-	// Otherwise an audit-write failure leaves the game pending and immutable
-	// with no moderator queue item, and the creator cannot retry publication.
-	s.store.UpdateGame(g)
-	if report != nil {
-		s.socialMu.Lock()
-		s.reports = append(s.reports, *report)
-		if err := s.persistSocialStateLocked(); err != nil {
-			s.reports = s.reports[:len(s.reports)-1]
-			s.socialMu.Unlock()
-			s.store.UpdateGame(&original)
-			writeErr(w, http.StatusServiceUnavailable, "could not persist moderation queue")
-			return
-		}
-		s.socialMu.Unlock()
-	}
-	s.attachPublishPoster(r.Context(), g)
-	s.invalidateDeliveryCache(r.Context(), g.ID)
-	writeJSON(w, 202, map[string]any{"post": g, "moderation_status": g.ModerationStatus})
 }
 func (s *Server) handleGetPost(w http.ResponseWriter, r *http.Request) {
 	if s.socialGraphErr != nil {

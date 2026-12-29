@@ -178,7 +178,9 @@
           <div class="chips" id="styles" role="group" aria-labelledby="style-label"></div>
           <div class="chip-note" id="style-note"></div>
         </div>
-        <button id="make" class="btn primary" type="button">Make it</button>
+        <button id="make" class="btn primary" type="button">Make and post it</button>
+        <p id="make-note" class="hint"></p>
+        <label class="toggle"><input id="only-me" type="checkbox"> Only for me</label>
         <button id="remix-cancel" class="btn small" type="button" style="margin-top:10px" hidden>Make my own game instead</button>
         <div id="create-error" class="error" role="alert"></div>
       </div>
@@ -199,11 +201,8 @@
           <button id="done-new" class="btn small" type="button">Make another</button>
         </div>
         <div id="publish-box" style="margin-top:18px">
-          <label class="label" for="publish-idea">Post it to the feed</label>
-          <input id="publish-idea" type="text" maxlength="280" placeholder="The idea, in one line">
-          <label class="toggle"><input id="publish-remix" type="checkbox" checked> Let others remix it</label>
-          <button id="publish" class="btn primary" type="button">Post</button>
           <div id="publish-msg" role="status"></div>
+          <button id="publish" class="btn primary" type="button" style="margin-top:12px" hidden>Post it</button>
         </div>
       </div>
     </div>

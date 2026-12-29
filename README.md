@@ -49,7 +49,7 @@ with no model asked, SPEC records `provider: "heuristic"` or `"template"` at zer
 |---|---|
 | `GET /healthz` | liveness |
 | `POST /v1/ingest` | `{images[], keywords[]}` → elements + guessed intent |
-| `POST /v1/games` | `{ingest_id\|elements[], intent, auto_confirm?}` → game + job (202); with `auto_confirm: true` the job runs straight to publish |
+| `POST /v1/games` | `{ingest_id\|elements[], intent, auto_confirm?}` → game + job (202); with `auto_confirm: true` the job runs straight to publish, and with `post` the finished game is posted with its comic ([docs](docs/POSTING.md)) |
 | `POST /v1/games` with `content` | the creator's pictures, notes, story beats and title become the game; their gist is kept and the rules fill the gaps ([docs](docs/CONTENT_TO_GAME.md)) |
 | `GET /v1/games/{id}` | game status |
 | `GET /v1/jobs/{id}` | job stages; `design_doc` appears at `awaiting_confirm` |
@@ -88,7 +88,7 @@ Game IR on the PixiJS + Rapier runtime.
 `GET /app` (and `GET /`, which redirects there) is the browser version of the
 Hephaestus app, built for iPhone Safari and Chrome: a swipe feed that plays
 each game in place, a one-screen **Make** tab (typed idea and/or photo, genre,
-style; one `auto_confirm` request) with **Post**, and a **Mine** tab with your
+style; one request makes it and posts it, or keeps it **Only for me**), and a **Mine** tab with your
 own games. It can be added to the Home Screen.
 
 Browsing and playing need no account. Making, posting, likes and remixes need

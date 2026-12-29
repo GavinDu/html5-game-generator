@@ -26,6 +26,8 @@ type ownerProjectSummary struct {
 	RemixParentID    string           `json:"remix_parent_id,omitempty"`
 	PublishedVersion int              `json:"published_version,omitempty"`
 	PreviewPosterURL string           `json:"preview_poster_url,omitempty"`
+	// PostsWhenReady is true while the game is still to be posted by itself.
+	PostsWhenReady bool `json:"posts_when_ready,omitempty"`
 }
 
 type ownerProjectsResponse struct {
@@ -129,6 +131,7 @@ func (s *Server) handleMyProjects(w http.ResponseWriter, r *http.Request) {
 			Visibility: g.Visibility, ModerationStatus: g.ModerationStatus,
 			CreatedAt: g.CreatedAt, UpdatedAt: g.UpdatedAt,
 			RemixParentID: g.RemixParentID, PublishedVersion: g.PublishedVersion,
+			PostsWhenReady: g.PostWhenReady != nil && g.Status != model.GameFailed,
 		}
 		if job, ok := s.store.GetJobByGame(g.ID); ok {
 			item.JobStatus = job.Status

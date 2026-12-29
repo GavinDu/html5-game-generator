@@ -4,7 +4,8 @@
 
 `POST /v1/games/{id}/publish` puts the game and the comic sent with it in the
 feed right away (`moderation_status: approved`), for every creator. A game
-stays private until its creator publishes it. A comic changed later is public
+stays private until its creator publishes it, or asked for that as they made it
+([POSTING.md](POSTING.md)). A comic changed later is public
 at once too. A person looks first only when:
 
 - the words of a post or a comic match the short screening list

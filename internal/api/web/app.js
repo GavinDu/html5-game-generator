@@ -296,7 +296,7 @@ async function shareGame(id, title) {
 
 // ---------- create ----------
 
-const create = { genre: '', style: '', photo: null, parent: null, gameId: '', catalog: null, catalogLoading: null };
+const create = { genre: '', style: '', photo: null, parent: null, gameId: '', catalog: null, catalogLoading: null, request: null };
 
 $('idea').addEventListener('input', () => { $('idea-count').textContent = String([...$('idea').value].length); });
 
@@ -398,6 +398,31 @@ function resetCreate() {
   for (const id of ['genres', 'styles']) $(id).closest('.card').hidden = remixing;
   $('photo').closest('.photo-row').hidden = remixing;
   $('remix-cancel').hidden = !remixing;
+  renderMake();
+}
+
+// The button says what a tap does: it is the only step before the game is
+// public.
+function renderMake() {
+  const onlyMe = $('only-me').checked;
+  const what = create.parent ? 'my remix' : 'it';
+  $('make').textContent = onlyMe ? `Make ${what} just for me` : create.parent ? 'Make and post my remix' : 'Make and post it';
+  $('make-note').textContent = onlyMe ? 'Only you can see it. You can post it later.'
+    : create.parent ? 'It goes in the feed when it is ready, with a link to the original. Anyone can play and remix it.'
+    : 'It goes in the feed when it is ready, with a comic that shows your idea and your photo. Anyone can play and remix it.';
+}
+$('only-me').addEventListener('change', renderMake);
+
+// The same tap sent again, after a lost answer or a double tap, must find
+// the game it already made. Anything else on the page is a new request.
+function requestID(what) {
+  const key = JSON.stringify(what);
+  if (!create.request || create.request.key !== key) {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    create.request = { key, id: Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('') };
+  }
+  return create.request.id;
 }
 
 $('remix-cancel').addEventListener('click', () => { create.parent = null; resetCreate(); });
@@ -423,7 +448,7 @@ function renderSteps(stages, extra) {
 
 $('make').addEventListener('click', makeGame);
 $('progress-back').addEventListener('click', resetCreate);
-$('done-new').addEventListener('click', () => { create.parent = null; create.gameId = ''; resetCreate(); });
+$('done-new').addEventListener('click', () => { create.parent = null; create.gameId = ''; $('only-me').checked = false; resetCreate(); });
 
 async function makeGame() {
   $('create-error').textContent = '';
@@ -447,7 +472,11 @@ async function makeGame() {
   $('progress-back').hidden = true;
   $('progress-title').textContent = remixing ? 'Making your remix…' : 'Making your game…';
   try {
-    const body = { auto_confirm: true };
+    const onlyMe = $('only-me').checked;
+    const body = { auto_confirm: true,
+      request_id: requestID([idea, create.genre, create.style, create.photo, remixing && create.parent.id, onlyMe]) };
+    // The server posts it when it is ready, also when this page is closed.
+    if (!onlyMe) body.post = { idea, allow_remixes: true };
     if (remixing) {
       body.parent_game_id = create.parent.id;
     } else {
@@ -482,8 +511,11 @@ async function followJob(jobId) {
   for (;;) {
     const job = await api('/v1/jobs/' + encodeURIComponent(jobId));
     renderSteps(job.stages);
-    if (job.status === 'done') return showDone();
-    if (job.status === 'failed') return showCreateFailure(job.error || 'The game could not be made. Try a different idea.');
+    if (job.status === 'done') { create.request = null; return showDone(); }
+    if (job.status === 'failed') {
+      create.request = null;
+      return showCreateFailure(job.error || 'The game could not be made. Try a different idea.');
+    }
     if (job.status === 'awaiting_confirm') {
       // Older servers ignore auto_confirm; confirm the plan as is.
       await api(`/v1/games/${encodeURIComponent(create.gameId)}/confirm`, { method: 'POST', body: {} });
@@ -502,33 +534,44 @@ async function showDone() {
   $('publish-msg').textContent = '';
   $('publish-msg').className = '';
   $('publish').disabled = false;
-  $('publish-box').hidden = false;
-  $('publish-idea').value = $('idea').value.trim();
-  try {
-    const game = await api('/v1/games/' + encodeURIComponent(create.gameId));
-    $('done-title').textContent = '“' + (game.title || 'Your game') + '” is ready';
-  } catch { $('done-title').textContent = 'Your game is ready'; }
+  $('publish').hidden = true;
+  let game = null;
+  try { game = await api('/v1/games/' + encodeURIComponent(create.gameId)); } catch { /* the words below still hold */ }
+  $('done-title').textContent = game && game.title ? '“' + game.title + '” is ready' : 'Your game is ready';
+  if (game && game.published_at) {
+    $('publish-msg').className = 'ok';
+    $('publish-msg').textContent = postedText(game.moderation_status);
+  } else if (game) {
+    $('publish-msg').textContent = 'Only you can see it. Posting puts it in the feed with a comic that shows your idea and your photo.';
+    $('publish').hidden = false;
+  }
   mine.stale = true;
 }
 
 $('publish').addEventListener('click', () => publishGame(create.gameId, {
-  idea: $('publish-idea').value.trim(),
-  allowRemixes: $('publish-remix').checked,
+  idea: $('idea').value.trim(),
   remixParentId: create.parent ? create.parent.id : '',
+  withPhotos: true,
   button: $('publish'),
   message: $('publish-msg'),
 }));
 
-async function publishGame(gameId, { idea = '', allowRemixes = true, remixParentId = '', button, message }) {
+// Only a post whose words need a look waits.
+function postedText(status) {
+  return status === 'pending' ? 'Posted. It shows in the feed once it has been reviewed.' : 'Posted. It is in the feed now.';
+}
+
+async function publishGame(gameId, { idea = '', allowRemixes = true, remixParentId = '', withPhotos = false, button, message }) {
   if (!requireSignIn('Posting needs a sign-in.')) return;
   button.disabled = true;
   try {
     const body = { caption: '', idea, topics: [], allow_remixes: allowRemixes };
     if (remixParentId) body.remix_parent_id = remixParentId;
+    if (withPhotos) body.default_comic = true;
     const { moderation_status: status } = await api(`/v1/games/${encodeURIComponent(gameId)}/publish`, { method: 'POST', body });
-    // Only a post whose words need a look waits.
-    const posted = status === 'pending' ? 'Posted. It shows in the feed once it has been reviewed.' : 'Posted. It is in the feed now.';
+    const posted = postedText(status);
     if (message) {
+      button.hidden = true;
       message.className = 'ok';
       message.textContent = posted;
     } else {
@@ -629,8 +672,9 @@ function renderMineItem(p) {
   const ready = p.status === 'ready';
   const posted = Boolean(p.published_version);
   let state = STATUS_TEXT[p.status] || '';
+  if (p.status === 'generating' && p.posts_when_ready) state = 'Being made, then posted';
   if (ready) {
-    if (!posted) state = 'Only you can see it';
+    if (!posted || p.visibility !== 'public') state = 'Only you can see it';
     else if (p.moderation_status === 'pending') state = 'Posted, waiting for review';
     else if (p.moderation_status === 'rejected') state = 'Not shown in the feed';
     else state = 'In the feed';
@@ -655,4 +699,5 @@ function renderMineItem(p) {
 
 // ---------- start ----------
 
+renderMake();
 showTab(location.hash.slice(1) || 'feed');
