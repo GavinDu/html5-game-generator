@@ -110,6 +110,44 @@ func Suggest(photos, art []Picture, lines []model.StoryLine) []model.ComicPanel 
 	return panels
 }
 
+// Default is the comic of a game its creator posted without laying one out:
+// every picture they gave, the story the game tells, and idea, the line they
+// posted, on the cover. It is nil without pictures of theirs, since FromGame
+// already tells such a game's story.
+func Default(photos, art []Picture, lines []model.StoryLine, idea string) []model.ComicPanel {
+	if len(photos) == 0 {
+		return nil
+	}
+	told := make([]model.StoryLine, 0, len(lines)+1)
+	for _, l := range lines {
+		// A game named or told by its idea says it once, on the cover.
+		if idea == "" || !strings.EqualFold(fold(l.Text), fold(idea)) {
+			told = append(told, l)
+		}
+	}
+	panels := Suggest(photos, art, told)
+	if idea != "" {
+		if panels[0].Text != "" {
+			// Every picture has a line already, so the story moves on by one.
+			panels = Suggest(photos, art, append([]model.StoryLine{{Text: clip(idea)}}, told...))
+		}
+		panels[0].Text, panels[0].From, panels[0].Speech = clip(idea), FromCreator, false
+	}
+	shown := map[string]bool{}
+	for _, p := range panels {
+		shown[p.Picture] = true
+	}
+	for _, a := range art {
+		if len(panels) >= minGamePanels {
+			break
+		}
+		if !shown[a.ID] {
+			panels = append(panels, model.ComicPanel{Picture: a.ID})
+		}
+	}
+	return panels
+}
+
 func heroFirst(photos []Picture) []Picture {
 	out := make([]Picture, 0, len(photos))
 	for _, p := range photos {

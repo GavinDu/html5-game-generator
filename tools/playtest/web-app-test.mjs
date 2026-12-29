@@ -3,8 +3,8 @@
 // iPhone-sized viewport in Chromium and WebKit (the engine iPhone Safari
 // and iPhone Chrome both use). It walks the whole loop a phone user does:
 // swipe feed -> play a game -> sign in with the access code -> make a game
-// from a typed idea -> post it -> play your own private game -> see it
-// under Mine. The server must run with DQ_AUTH_HMAC_SECRET and
+// from a typed idea, which posts it -> play it -> see it under Mine and in
+// the feed -> make one just for me, which stays private. The server must run with DQ_AUTH_HMAC_SECRET and
 // DQ_WEB_ACCESS_CODE set; typed-idea games call no model.
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
@@ -90,14 +90,19 @@ try {
   assert.match(await page.locator('#done-title').textContent(), /is ready/);
   const playHref = await page.locator('#done-play').getAttribute('href');
   assert.match(playHref, /^\/player\?game=[^&]+&presentation=play&entry=app$/);
-  assert.equal(await page.locator('#publish-idea').inputValue(), 'A cat catching falling fish while dodging rain clouds');
+  await page.locator('#publish-msg').filter({ hasText: 'It is in the feed now' }).waitFor();
+  assert.equal(await page.locator('#publish').isVisible(), false, 'nothing is left to confirm');
   await page.screenshot({ path: `${shots}/3-made-${engineName}.png` });
-  check('make-from-idea');
+  check('one-tap-makes-and-posts');
 
-  // 6. Post it.
-  await page.locator('#publish').click();
-  await page.locator('#publish-msg').filter({ hasText: 'Posted' }).waitFor();
-  check('post-to-feed');
+  // 6. It is public, with its comic.
+  const gameId = new URL(playHref, base).searchParams.get('game');
+  const feed = await (await context.request.get(base + '/v1/feed')).json();
+  const card = (feed.cards || []).find(c => c.game_id === gameId);
+  assert.ok(card, 'the new game is in the feed');
+  assert.ok(card.comic && card.comic.panels.length >= 3, 'its comic tells a story');
+  assert.equal(card.comic.panels[0].text, 'A cat catching falling fish while dodging rain clouds');
+  check('in-the-feed-with-a-comic');
 
   // 7. Play the new game with the session.
   await page.locator('#done-play').click();
@@ -119,6 +124,23 @@ try {
   assert.match(await item.locator('.state').textContent(), /In the feed/);
   await page.screenshot({ path: `${shots}/5-mine-${engineName}.png` });
   check('mine-lists-posted-game');
+
+  // 9. Just for me stays private until it is posted.
+  await page.locator('nav.tabs a[data-tab="create"]').click();
+  await page.locator('#done-new').click().catch(() => {});
+  await page.locator('#idea').fill('A dog who collects stars');
+  assert.match(await page.locator('#make').textContent(), /Make and post it/);
+  await page.locator('#only-me').check();
+  assert.match(await page.locator('#make').textContent(), /just for me/);
+  await page.locator('#make').click();
+  await page.locator('#create-done').waitFor({ state: 'visible', timeout: 120000 });
+  await page.locator('#publish-msg').filter({ hasText: 'Only you can see it' }).waitFor();
+  const privateId = new URL(await page.locator('#done-play').getAttribute('href'), base).searchParams.get('game');
+  assert.equal((await context.request.get(`${base}/v1/games/${privateId}`)).status(), 404, 'nobody else can open it');
+  await page.screenshot({ path: `${shots}/6-only-me-${engineName}.png` });
+  await page.locator('#publish').click();
+  await page.locator('#publish-msg').filter({ hasText: 'It is in the feed now' }).waitFor();
+  check('only-me-then-post');
 
   assert.deepEqual(pageErrors, [], 'no script errors');
   console.log(JSON.stringify({ passed: true, browser: engineName, checks }));

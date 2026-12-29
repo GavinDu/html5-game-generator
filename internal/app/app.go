@@ -103,6 +103,10 @@ func Run() {
 	// What a person liked, then what is popular, settles what their own
 	// pictures leave open (docs/IDEAS.md).
 	srv.SetLeaningSource(srv.IdeaLeanings())
+	// A game that became ready as the server stopped, before it was posted.
+	if n := srv.PostReadyGames(); n > 0 {
+		log.Printf("posted %d game(s) that were waiting to be", n)
+	}
 	// Posters are drawn at publish. At startup the server also draws one
 	// for every public game still without a poster for its current version
 	// (older posts, shipped samples whose gameplay changed). No model or

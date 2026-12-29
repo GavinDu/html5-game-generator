@@ -260,9 +260,19 @@ func (s *Server) handleComicDraft(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// comicProblem is why a comic or a post is refused. Without a code the
+// message alone is the answer.
 type comicProblem struct {
 	status        int
 	code, message string
+}
+
+func (p *comicProblem) write(w http.ResponseWriter) {
+	if p.code == "" {
+		writeErr(w, p.status, p.message)
+		return
+	}
+	writeErrorCode(w, p.status, p.code, p.message)
 }
 
 // chosenComic checks what a creator sent and returns the comic to keep. It is
@@ -542,6 +552,7 @@ func publicGame(g *model.Game, viewer string) *model.Game {
 	}
 	out := *g
 	out.Intent, out.JobID, out.Comic, out.PlayableExpression = "", "", nil, nil
+	out.PostWhenReady, out.RequestID = nil, ""
 	return &out
 }
 
