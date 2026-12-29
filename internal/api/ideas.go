@@ -110,7 +110,7 @@ func viewIdea(d ideas.Suggestion) ideaView {
 	st, _ := recipe.LookupStyle(d.Style)
 	hero := d.Template.Hero
 	if hero == "" {
-		hero = p.ID + "/" + p.Hero.ID
+		hero = p.Ref(p.Hero)
 	}
 	dir, item, _ := strings.Cut(hero, "/")
 	inLook := func(path string) string { return strings.ReplaceAll(path, "{style}", d.Style) }

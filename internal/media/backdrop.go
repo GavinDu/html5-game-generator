@@ -12,7 +12,7 @@ import (
 // detail sits at the edges and the ground.
 
 // Scenes are the places a game can happen in. "sky" suits anything.
-var Scenes = []string{"space", "ocean", "garden", "snack", "spooky", "snow", "sky"}
+var Scenes = []string{"space", "ocean", "garden", "snack", "spooky", "snow", "forest", "beach", "city", "home", "sky"}
 
 // Places are the grounds an adventure goes through (recipe.PlaceKind). They
 // are painted to be walked or swum across: the open middle is most of the
@@ -29,6 +29,7 @@ const (
 var sceneBase = map[string]string{
 	"space": "#1f2a63", "ocean": "#0f5e8c", "garden": "#8fd3c0", "snack": "#b98be0",
 	"spooky": "#2c1f52", "snow": "#7db7e2", "sky": "#6db8ea",
+	"forest": "#8fcfa0", "beach": "#a5def5", "city": "#b9dcf4", "home": "#ffe2c6",
 	"ship": "#5aaee6", "reef": "#1787b8", "kelp": "#13807f", "grotto": "#2a2f74", "castle": "#2b7cc0",
 	"moon": "#1f2a63", "meadow": "#8fd3a0", "sweets": "#d79be0", "hollow": "#33215f", "snowfield": "#a9d2ee",
 }
@@ -98,6 +99,9 @@ func BackdropPNG(scene, style string) ([]byte, bool) {
 		style = "drawn"
 	}
 	paint, ok := scenePainters[scene]
+	if !ok {
+		paint, ok = worldPainters[scene]
+	}
 	if !ok {
 		paint, ok = placePainters[scene]
 	}

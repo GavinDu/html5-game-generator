@@ -96,6 +96,10 @@ type Recipe struct {
 	// stand in for the painted scene, the first where play starts and the
 	// others as the goal fills, or place by place on an adventure.
 	Photos []string `json:"photos,omitempty"`
+	// PhotoNames are what those places are called, in the same order: an
+	// adventure through a photo of a tower goes to the tower. An empty one
+	// is a place nobody named.
+	PhotoNames []string `json:"photo_names,omitempty"`
 	// Acts are the level design, row by row (acts.go). Empty sends the
 	// genre's own few things down over and over.
 	Acts []Act `json:"acts,omitempty"`
@@ -255,6 +259,14 @@ func (r *Recipe) Check() []string {
 	}
 	if len(r.Photos) > MaxPhotos {
 		add("at most %d photos", MaxPhotos)
+	}
+	if len(r.PhotoNames) > len(r.Photos) {
+		add("photo_names has more names than there are photos")
+	}
+	for i, name := range r.PhotoNames {
+		if len(name) > maxName {
+			add("photo_names[%d] is too long", i)
+		}
 	}
 	seen := map[string]bool{}
 	for i, id := range r.Photos {
@@ -551,6 +563,19 @@ func (c *compiler) sprite(a Actor, fallback, role string) string {
 	})
 	c.sprites = append(c.sprites, Sprite{AssetID: id, Name: a.Name, Role: role, FromDrawing: a.Sprite != ""})
 	return id
+}
+
+// Pictures are drawn a little larger than the part of them that touches:
+// a small screen shows them better, and a near miss is a miss. A hero that
+// slides along the bottom is not: the player keeps a wider picture further
+// from the edge, and then it could not get out of the way there.
+const (
+	heroLook  = 1.2
+	thingLook = 1.25
+)
+
+func look(scale float64) *gameir.Render {
+	return &gameir.Render{Scale: []float64{scale, scale}}
 }
 
 func sensorBody(speed float64, member int) *gameir.Physics {
@@ -969,13 +994,28 @@ func (c *compiler) bonus(size float64, member int, trigger func(id string) gamei
 		gameir.Action{Type: "teleport_entity", Target: id, Value: []any{worldW / 2, bonusParkY}},
 		gameir.Action{Type: "set_velocity", Target: id, Value: []any{0, 0}},
 	)
-	c.rules = append(c.rules,
-		gameir.Rule{ID: "bonus-drop", When: gameir.Condition{Event: "timer_elapsed", Value: &every}, Actions: []gameir.Action{
-			{Type: "teleport_entity", Target: id, Value: []any{worldW / 2, respawnY}},
+	drop := func(rule string, every, x float64) gameir.Rule {
+		return gameir.Rule{ID: rule, When: gameir.Condition{Event: "timer_elapsed", Value: &every}, Actions: []gameir.Action{
+			{Type: "teleport_entity", Target: id, Value: []any{x, respawnY}},
 			{Type: "set_velocity", Target: id, Value: []any{0, v}},
-		}},
+		}}
+	}
+	c.rules = append(c.rules,
+		drop("bonus-drop", every, c.n.bonusX(0)),
+		// Every second one comes down on the other side; asked later, so it
+		// has the last word when both are due.
+		drop("bonus-drop-across", 2*every, c.n.bonusX(1)),
 		gameir.Rule{ID: "bonus-take", When: trigger(id), Actions: actions},
 	)
+}
+
+// bonusX is where the nth bonus comes down: left and right in turns, never in
+// the middle, where it would fall to somebody who does nothing.
+func (n normalized) bonusX(i int) float64 {
+	if n.genre.ID == GenreRunner {
+		return runLanes[2*(i%2)]
+	}
+	return []float64{85, worldW - 85}[i%2]
 }
 
 // catchFX is the feedback for a caught or tapped goodie: a sparkle burst
@@ -1149,6 +1189,7 @@ func (r *Recipe) Clone() *Recipe {
 	out.Hazards = append([]Actor(nil), r.Hazards...)
 	out.Trail = cloneTrail(r.Trail)
 	out.Photos = append([]string(nil), r.Photos...)
+	out.PhotoNames = append([]string(nil), r.PhotoNames...)
 	out.Acts = cloneActs(r.Acts)
 	return &out
 }

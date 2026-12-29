@@ -148,6 +148,12 @@
           "properties": {
             "recycle": true
           },
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
+          },
           "physics": {
             "body": "dynamic",
             "shape": "ball",
@@ -200,6 +206,12 @@
           "properties": {
             "recycle": true
           },
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
+          },
           "physics": {
             "body": "dynamic",
             "shape": "ball",
@@ -251,6 +263,12 @@
           ],
           "properties": {
             "recycle": true
+          },
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
           },
           "physics": {
             "body": "dynamic",

@@ -4,6 +4,7 @@ import (
 	"math/rand"
 	"strings"
 
+	"doodlequest/internal/model"
 	"doodlequest/internal/recipe"
 )
 
@@ -82,4 +83,42 @@ func DrawLevel(req DesignRequest, seed int64) DesignOffer {
 		offer.Acts = append(offer.Acts, act)
 	}
 	return offer
+}
+
+// ownLevels is how many levels are drawn for a game that nobody designs, of
+// which the best is kept: more hardly get better, and these take a fraction
+// of a second.
+const ownLevels = 32
+
+// OwnLevel gives a game the best of the levels the rules draw for it, judged
+// by a trial on paper (recipe.TryLevel). Without a level of its own a game
+// sends the same few things down over and over, and many such games are won
+// by somebody who never touches the screen. The same design and seed always
+// get the same level. A way to play that has no level to draw, or a design
+// that already has one, stays as it is.
+func OwnLevel(doc *model.DesignDoc, spec SpecRequest, seed int64) {
+	if doc == nil || doc.Recipe == nil || len(doc.Recipe.Acts) > 0 {
+		return
+	}
+	ask := FindDesign(doc, spec, GapRequest{}, 1)
+	if ask.Columns == 0 {
+		return
+	}
+	var best *recipe.Recipe
+	most := 0.0
+	for i := int64(0); i < ownLevels; i++ {
+		r := doc.Recipe.Clone()
+		r.Acts = DrawLevel(ask, seed+i).Acts
+		r.MendActs()
+		r.Goal = max(recipe.GoalFor(r, ask.Seconds), len(r.Story))
+		if len(r.Check()) > len(doc.Recipe.Check()) || len(LevelProblems(r, ask.Seconds)) > 0 {
+			continue
+		}
+		if t := recipe.TryLevel(r); t.Winnable && !t.IdleWins && t.Score > most {
+			best, most = r, t.Score
+		}
+	}
+	if best != nil {
+		doc.Recipe.Acts, doc.Recipe.Goal = best.Acts, best.Goal
+	}
 }

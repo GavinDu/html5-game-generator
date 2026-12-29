@@ -36,7 +36,7 @@ func compileTap(c *compiler) genrePlay {
 	n := c.n
 	hero := c.sprite(n.Hero, "hero-art", "hero")
 	c.entities = append(c.entities, gameir.Entity{
-		ID: "hero", Kind: "player", AssetID: hero, Position: []float64{worldW / 2, heroY}, Size: []float64{heroSize, heroSize},
+		ID: "hero", Kind: "player", AssetID: hero, Position: []float64{worldW / 2, heroY}, Size: []float64{heroSize, heroSize}, Render: look(heroLook),
 		Components: []string{"movement", "collider", "score", "physics_body"},
 		Physics: &gameir.Physics{
 			// Velocity-driven so the hero glides to a tap instead of

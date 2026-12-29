@@ -167,7 +167,7 @@ func TestSceneForReadsThePlace(t *testing.T) {
 // one whatever the name.
 func TestRulesNameGamesWell(t *testing.T) {
 	for _, c := range []struct{ idea, title, opening string }{
-		{"a cat who catches fish and dodges crabs", "Cat Dodges the Crabs", "Help Cat catch the fish, and watch out for the crabs!"},
+		{"a cat who catches fish and dodges crabs", "Cat Dodges the Crabs", "Help the cat catch the fish, and watch out for the crabs!"},
 		{"\u00e9lan the elk", "\u00c9lan", ""},
 	} {
 		r := ideaDesign(t, c.idea, SpecRequest{}).Recipe
@@ -193,7 +193,7 @@ func TestStoryOfAnOlderGame(t *testing.T) {
 	}
 	r.Story = nil
 	got, byRule := StoryOf(r)
-	if !byRule || len(got) != 2 || !strings.Contains(got[0], "Bunny") {
+	if !byRule || len(got) != 2 || !strings.Contains(got[0], "the bunny") || got[1] != "Almost there, bunny!" {
 		t.Fatalf("got %q %v", got, byRule)
 	}
 	r.Goodies, r.Hazards = nil, nil

@@ -53,6 +53,7 @@ func TestRecipeRemixChangesGameplay(t *testing.T) {
 	r.ConfigureCreative("fake", nil, &scriptedSpecifier{designs: []*model.DesignDoc{goodDodger()}})
 	parent := publishRecipeParent(t, st, r)
 
+	was := *parent.Recipe
 	job := startRemix(st, r, parent, "rchild1", StartOptions{Genre: "tap", RecipeChanges: &model.RecipeChanges{Pace: "fast", Goal: 20}})
 	waitPipelineStatus(t, st, job.ID, model.JobDone)
 	child, _ := st.GetGame("rchild1")
@@ -90,7 +91,7 @@ func TestRecipeRemixChangesGameplay(t *testing.T) {
 	if _, _, ok := st.GetArtifact(child.ID, SourceArtifact); ok {
 		t.Fatal("a remix must not receive the parent's private source drawing")
 	}
-	if parent.Recipe.Genre != "" || parent.Recipe.Goal != 12 {
+	if parent.Recipe.Genre != "" || parent.Recipe.Goal != was.Goal {
 		t.Fatalf("remixing changed the parent's recipe: %+v", parent.Recipe)
 	}
 	if p, _ := st.GetGame(parent.ID); p.Recipe.Genre != "" || p.Recipe.Pace != "" {

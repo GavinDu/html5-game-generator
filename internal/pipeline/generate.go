@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"hash/fnv"
 	"image"
 	"image/png"
 	"log"
@@ -60,7 +61,7 @@ func DesignProblems(doc *model.DesignDoc, gameID string) []string {
 // passes the same checks. With a designer (ConfigureDesigner) the best of
 // several designs is used instead, picks alone included.
 func (r *Runner) design(specifier creative.Specifier, gameID string, req creative.SpecRequest, readyMade bool, record func(*model.LLMUsage)) (*model.DesignDoc, error) {
-	doc, err := r.rulesDesign(specifier, req, record)
+	doc, err := r.rulesDesign(gameID, specifier, req, record)
 	if err != nil {
 		return doc, err
 	}
@@ -114,7 +115,7 @@ func (r *Runner) fillGaps(gameID string, doc *model.DesignDoc, req creative.Spec
 
 // rulesDesign is the game the rules make, with the creator's answers pinned
 // on it.
-func (r *Runner) rulesDesign(specifier creative.Specifier, req creative.SpecRequest, record func(*model.LLMUsage)) (*model.DesignDoc, error) {
+func (r *Runner) rulesDesign(gameID string, specifier creative.Specifier, req creative.SpecRequest, record func(*model.LLMUsage)) (*model.DesignDoc, error) {
 	doc, usage, err := specifier.Specify(context.Background(), req)
 	record(usage)
 	if err != nil {
@@ -137,6 +138,9 @@ func (r *Runner) rulesDesign(specifier creative.Specifier, req creative.SpecRequ
 		}
 	}
 	creative.PinJourney(doc, req.Journey, req.Feel.Length)
+	seed := fnv.New64a()
+	seed.Write([]byte(gameID))
+	creative.OwnLevel(doc, req, int64(seed.Sum64()>>8))
 	return doc, nil
 }
 
@@ -267,7 +271,9 @@ func (r *Runner) renderPlannedArt(gameID string, doc *model.DesignDoc, cut map[s
 	}
 	boxes := map[string]*[4]float64{}
 	refs := map[string]string{}
+	faces := map[string]bool{}
 	for _, e := range doc.Elements {
+		faces[e.ID] = e.Face && e.ID == doc.Recipe.Hero.Sprite
 		boxes[e.ID] = e.Box
 		refs[e.ID] = e.SourceRef
 	}
@@ -291,6 +297,9 @@ func (r *Runner) renderPlannedArt(gameID string, doc *model.DesignDoc, cut map[s
 			}
 		} else if src != nil {
 			if data, err := media.Cutout(src, *boxes[ref.ElementID]); err == nil {
+				if faces[ref.ElementID] {
+					data = media.FacePNG(data)
+				}
 				out.put(ref.URI, r.restyleSprite(data, style, ref.Alt, gameID), "image/png")
 				cut[ref.AssetID] = true
 				continue

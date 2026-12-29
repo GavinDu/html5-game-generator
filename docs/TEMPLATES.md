@@ -40,6 +40,7 @@ unchanged.
 | `length` | `quick`, `regular` or `long` |
 | `surprise` | `golden`, `heart` or `none` |
 | `progress` | `rainbow` or `path` |
+| `hero_kind`, `place_kind` | which subject the hero of a kit is and where a picture was taken (`cat`, `beach`). Only the story follows them; an unknown one is left out |
 | `trail` | up to five places an adventure goes through, in order: `ship`, `reef`, `kelp`, `grotto`, `castle`, `moon`, `meadow`, `sweets`, `hollow`, `snowfield` |
 | `meet` | up to three pieces of character art met on an adventure |
 | `title` | the creator's own name, up to 60 characters. A kit's own title wins. |

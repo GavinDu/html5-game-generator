@@ -54,7 +54,7 @@ func compileFalling(c *compiler) genrePlay {
 			x := laneX(i, goodiePool, goodieSize)
 			c.entities = append(c.entities, gameir.Entity{
 				ID: id, Kind: "pickup", AssetID: goodieArt[k], Position: []float64{x, 260 - float64(i)*190},
-				Size: []float64{goodieSize, goodieSize}, Components: []string{"collider", "collectible", "physics_body"},
+				Size: []float64{goodieSize, goodieSize}, Render: look(thingLook), Components: []string{"collider", "collectible", "physics_body"},
 				Physics: sensorBody(v, groupGoodie), Properties: map[string]any{"recycle": true}, Tweens: bob(i),
 			})
 			actions := append(c.catchFX(id), gameir.Action{Type: "add_score", Target: "hero", Value: n.Goodies[k].Points})
@@ -95,7 +95,7 @@ func compileFalling(c *compiler) genrePlay {
 			pos := starts[i]
 			c.entities = append(c.entities, gameir.Entity{
 				ID: id, Kind: "obstacle", AssetID: hazardArt[k], Position: []float64{pos[0], pos[1]},
-				Size: []float64{hazardSize, hazardSize}, Components: []string{"collider", "physics_body"},
+				Size: []float64{hazardSize, hazardSize}, Render: look(thingLook), Components: []string{"collider", "physics_body"},
 				Physics: sensorBody(v, groupHazard), Properties: map[string]any{"recycle": true}, Tweens: bob(i + 1),
 			})
 			c.rules = append(c.rules, gameir.Rule{

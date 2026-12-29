@@ -2,6 +2,7 @@ package pipeline
 
 import (
 	"bytes"
+	"fmt"
 	"image"
 	"image/color"
 	"image/png"
@@ -11,6 +12,7 @@ import (
 	"doodlequest/internal/model"
 	"doodlequest/internal/recipe"
 	"doodlequest/internal/store"
+	"doodlequest/internal/templates"
 )
 
 // blobPicture is paper with one round blob of the given color.
@@ -197,6 +199,39 @@ func TestSourceArtifactForOnlyNamesKitPictures(t *testing.T) {
 	} {
 		if got := sourceArtifactFor(ref); got != want {
 			t.Errorf("sourceArtifactFor(%q) = %q, want %q", ref, got, want)
+		}
+	}
+}
+
+// A photo of a thing plays the hero with a face drawn on it, and its story is
+// told by what it is. Nothing is ever drawn on a person or an animal.
+func TestAThingThatPlaysTheHeroGetsAFaceAndAStory(t *testing.T) {
+	for i, c := range []struct {
+		caption, kind string
+		face          bool
+		opening       string
+	}{
+		{"cup", "", true, "The cup is still warm, and treasures would be just the thing."},
+		{"cup", "person", false, "One big day, one big plan: the cup is going to get all the treasures."},
+		{"Mochi", "cat", false, "Mochi heard something soft land. Treasures! Everywhere!"},
+		{"Grandma", "drink", false, ""},
+	} {
+		st := store.NewMemoryStore()
+		id := fmt.Sprintf("thinggame%d", i)
+		game, in := kitGame(st, id)
+		in.Assets, in.Story = in.Assets[:2], nil
+		in.Assets[0].Caption, in.Assets[1].Caption, in.Assets[1].Role = c.caption, "red treasure", "goodie"
+		job := NewRunner(st).CreateAndStartWith(game, nil, in.Title, nil, StartOptions{AutoConfirm: true, Content: in,
+			Template: templates.Pick{Play: "catch", Pack: "home", HeroKind: c.kind}})
+		doc := waitPipelineStatus(t, st, job.ID, model.JobDone).DesignDoc
+		if got := doc.Elements[0].Face; got != c.face {
+			t.Errorf("%s (%s): face %v", c.caption, c.kind, got)
+		}
+		if c.opening != "" && (len(doc.Recipe.Story) != 3 || doc.Recipe.Story[0] != c.opening) {
+			t.Errorf("%s (%s): %q", c.caption, c.kind, doc.Recipe.Story)
+		}
+		if len(doc.Recipe.Acts) == 0 {
+			t.Errorf("%s: no level was drawn", c.caption)
 		}
 	}
 }

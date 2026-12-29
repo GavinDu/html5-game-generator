@@ -89,7 +89,9 @@ play and looks for every picture.
 A `place` is cut to the screen's shape, softened and made quieter than what
 moves in front of it, and tinted by the look (`media.PhotoScene`, a JPEG of
 about 60 KB at `sprites/<id>.jpg`). The first is where play starts; the
-others follow as the goal fills, or place by place on an adventure. This
+others follow as the goal fills. An adventure begins in the first and ends
+in the last, comes back to it when there is only one, and is called by its
+caption ("Find the way back to the tower"). This
 scene is part of the game, so whoever can play the game can see it. The
 picture it was made from is not served.
 

@@ -346,6 +346,9 @@ func (c *compiler) acts(b belt) (goodieArt []string, session int) {
 				}
 				x, y := b.xs[col], top-float64(j)*spacing
 				e := gameir.Entity{Position: []float64{x, y}, Properties: map[string]any{"act": k + 1, "loop": loop, "speed": v}}
+				if n.genre.ID != "tap" {
+					e.Render = look(thingLook)
+				}
 				var got []gameir.Action
 				var when gameir.Condition
 				times := 0

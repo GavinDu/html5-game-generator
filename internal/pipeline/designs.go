@@ -88,7 +88,7 @@ func (r *Runner) Explore(ctx context.Context, gameID string, elements []model.El
 		}
 	}
 	req := specRequest(elements, intent, nil, opts)
-	doc, err := r.rulesDesign(r.specifierFor(opts), req, func(*model.LLMUsage) {})
+	doc, err := r.rulesDesign(gameID, r.specifierFor(opts), req, func(*model.LLMUsage) {})
 	if err != nil {
 		return nil, total, err
 	}

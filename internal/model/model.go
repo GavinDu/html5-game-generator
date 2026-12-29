@@ -33,6 +33,9 @@ type Element struct {
 	Confidence *float64 `json:"confidence,omitempty"`
 	SourceRef  string   `json:"source_ref,omitempty"` // upload ID this element was extracted from
 	Ambiguity  string   `json:"ambiguity,omitempty"`
+	// Face draws a small face on the picture: a photo of a thing (a cup, a
+	// motorcycle) that plays the hero.
+	Face bool `json:"face,omitempty"`
 }
 
 type ImageInput struct {
@@ -472,6 +475,11 @@ type TemplatePick struct {
 	Meet  []string `json:"meet,omitempty"`
 	// Title is the creator's own name for the game.
 	Title string `json:"title,omitempty"`
+	// HeroKind and PlaceKind are what the hero is and where a picture was
+	// taken, as subjects of GET /v1/templates: "cat" for a cat called Mochi.
+	// The story is told accordingly. Without them the captions decide.
+	HeroKind  string `json:"hero_kind,omitempty"`
+	PlaceKind string `json:"place_kind,omitempty"`
 }
 
 // RecipeChanges are the gameplay fields a remix may change on its

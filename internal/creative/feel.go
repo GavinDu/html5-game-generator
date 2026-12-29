@@ -67,7 +67,14 @@ var levels = map[string]level{
 // An adventure's length is how much each place asks for (PinJourney).
 var goals = map[string][2]int{"quick": {8, 20}, "regular": {12, 30}, "long": {20, 45}}
 
+// The same goes for eating, where the next bite is never far.
 var sortGoals = map[string]int{"quick": 12, "regular": 20, "long": 30}
+
+// restGoal is the goal the rules start from when nobody says how long a
+// round is.
+const restGoal = 12
+
+func quickToGet(genre string) bool { return genre == recipe.GenreSort || genre == recipe.GenreGrow }
 
 // PinFeel applies the creator's answers to a design. An answer that means
 // nothing for its way to play (a heart when nothing can be lost) is left
@@ -95,9 +102,11 @@ func PinFeel(doc *model.DesignDoc, f Feel) {
 		if survive {
 			r.Goal = g[1]
 		}
-		if r.Genre == recipe.GenreSort {
+		if quickToGet(r.Genre) {
 			r.Goal = sortGoals[f.Length]
 		}
+	} else if quickToGet(r.Genre) && r.Goal == restGoal {
+		r.Goal = sortGoals["regular"]
 	}
 	switch f.Bonus {
 	case "golden", "heart":
@@ -142,7 +151,7 @@ var sceneWords = []struct {
 	words map[string]bool
 }{
 	{"ocean", words("ocean", "sea", "underwater", "fish", "fishes", "shark", "sharks", "whale", "whales", "mermaid", "mermaids",
-		"turtle", "octopus", "crab", "crabs", "beach", "submarine", "dolphin", "dolphins", "shell", "shells", "jellyfish", "swim", "swims", "swimming", "pirate", "pirates")},
+		"turtle", "octopus", "submarine", "dolphin", "dolphins", "shell", "shells", "jellyfish", "swim", "swims", "swimming", "pirate", "pirates")},
 	{"space", words("space", "rocket", "rockets", "planet", "planets", "alien", "aliens", "astronaut", "astronauts", "moon",
 		"asteroid", "asteroids", "meteor", "meteors", "galaxy", "comet", "comets", "robot", "robots", "spaceship", "ufo")},
 	{"spooky", words("spooky", "ghost", "ghosts", "haunted", "halloween", "witch", "witches", "bat", "bats", "vampire", "zombie",
@@ -150,9 +159,13 @@ var sceneWords = []struct {
 	{"snow", words("snow", "snowy", "snowflake", "snowflakes", "snowman", "ice", "icy", "icicle", "icicles", "penguin", "penguins",
 		"winter", "cold", "christmas", "santa", "sled", "polar", "frozen", "mitten", "mittens")},
 	{"snack", words("candy", "candies", "cake", "cakes", "cookie", "cookies", "cupcake", "cupcakes", "donut", "donuts", "snack",
-		"snacks", "sweets", "chocolate", "pizza", "kitchen", "lollipop", "icecream", "birthday", "treats", "taco", "tacos")},
+		"snacks", "sweets", "chocolate", "pizza", "lollipop", "icecream", "birthday", "treats", "taco", "tacos")},
+	{"beach", words("beach", "seaside", "shore", "sand", "sandcastle", "surf", "surfing", "bucket", "palm", "crab", "crabs")},
+	{"forest", words("forest", "woods", "woodland", "jungle", "squirrel", "squirrels", "acorn", "acorns", "bear", "bears", "owl", "fox", "hike", "hiking", "camping")},
+	{"city", words("city", "town", "street", "road", "building", "tower", "bridge", "car", "cars", "bus", "taxi", "truck", "traffic", "skyscraper", "motorcycle", "bike", "bicycle", "scooter")},
+	{"home", words("home", "house", "room", "sofa", "bedroom", "kitchen", "cat", "kitten", "vacuum", "yarn", "toys", "teddy", "coffee", "tea", "socks")},
 	{"garden", words("garden", "flower", "flowers", "bee", "bees", "bunny", "rabbit", "carrot", "carrots", "farm", "butterfly",
-		"butterflies", "tree", "trees", "forest", "park", "apple", "apples", "strawberry", "strawberries", "frog", "frogs",
+		"butterflies", "tree", "trees", "park", "apple", "apples", "strawberry", "strawberries", "frog", "frogs",
 		"flies", "bug", "bugs", "ladybug", "dog", "puppy", "backyard", "picnic")},
 }
 

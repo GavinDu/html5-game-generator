@@ -64,7 +64,7 @@ func (r *Runner) analyzeContent(gameID string, in *ContentInput, intent string, 
 			// The whole picture is the scene; there is nobody to look for.
 			label := strings.ToLower(strings.TrimSpace(p.Caption))
 			if label == "" {
-				label = "your place"
+				label = creative.UnnamedPlace
 			}
 			whole := [4]float64{0, 0, 1, 1}
 			a.Elements = []model.Element{{Label: clipRunes(label, 40), Kind: "background", Box: &whole, SourceRef: ContentSourceRef(i),

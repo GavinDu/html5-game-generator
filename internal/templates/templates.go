@@ -32,8 +32,18 @@ const MaxTitleRunes = 60
 
 // Item is one piece of ready-made art.
 type Item struct {
-	ID   string // file name in art/<pack>/
+	// ID is its file name in art/<pack>/, or a whole reference
+	// ("more/bear") when a world borrows the art of another.
+	ID   string
 	Name string // what players see it called
+}
+
+// Ref is where an item of this world comes from.
+func (p Pack) Ref(it Item) string {
+	if strings.Contains(it.ID, "/") {
+		return it.ID
+	}
+	return p.ID + "/" + it.ID
 }
 
 // Pack is one ready-made world: a cast that plays every way to play, with
@@ -63,6 +73,7 @@ type Pack struct {
 type Words struct {
 	Open  string // with something to catch or tap
 	Dodge string // when dodging is all there is
+	Mid   string // half way
 	Near  string
 	Win   string
 	Lose  string
@@ -81,7 +92,7 @@ var packs = []Pack{
 		},
 		Words: Words{
 			Open: "Three, two, one, lift-off! {hero} needs those {goodies}.", Dodge: "Hold on tight, {hero}! {hazards} ahead!",
-			Near: "Home planet in sight. Keep going!", Win: "Mission complete, {hero}!", Lose: "Bumpy landing! Ready for another launch?",
+			Mid: "Past the moon already! Don't look down!", Near: "Home planet in sight. Keep going!", Win: "Mission complete, {hero}!", Lose: "Bumpy landing! Ready for another launch?",
 		},
 	},
 	{
@@ -96,7 +107,7 @@ var packs = []Pack{
 		},
 		Words: Words{
 			Open: "Splash! {hero} is off to find {goodies}.", Dodge: "Swim, {hero}! Here come the {hazards}!",
-			Near: "The reef is glowing. Nearly there!", Win: "{hero} is the star of the sea!", Lose: "Washed back to shore. Dive in again?",
+			Mid: "Down where the fish glow. Keep swimming!", Near: "The reef is glowing. Nearly there!", Win: "{hero} is the star of the sea!", Lose: "Washed back to shore. Dive in again?",
 		},
 	},
 	{
@@ -111,7 +122,7 @@ var packs = []Pack{
 		},
 		Words: Words{
 			Open: "Good morning! {hero} is filling a basket with {goodies}.", Dodge: "Quick, {hero}! {hazards} are on the way!",
-			Near: "The basket is almost full!", Win: "What a harvest, {hero}!", Lose: "Oh, soggy socks! Try once more?",
+			Mid: "A little sun, a little rain. Halfway there!", Near: "The basket is almost full!", Win: "What a harvest, {hero}!", Lose: "Oh, soggy socks! Try once more?",
 		},
 	},
 	{
@@ -126,7 +137,7 @@ var packs = []Pack{
 		},
 		Words: Words{
 			Open: "Snack time! {hero} smells {goodies}.", Dodge: "Watch your plate, {hero}! {hazards} everywhere!",
-			Near: "One more bite to go!", Win: "Yum! {hero} is happily full.", Lose: "Too much! Take a sip and try again.",
+			Mid: "Crunch, crunch! Is there room for more?", Near: "One more bite to go!", Win: "Yum! {hero} is happily full.", Lose: "Too much! Take a sip and try again.",
 		},
 	},
 	{
@@ -141,7 +152,7 @@ var packs = []Pack{
 		},
 		Words: Words{
 			Open: "The moon is up. {hero} is out for {goodies}.", Dodge: "Shh, {hero}! The {hazards} are awake!",
-			Near: "The sun is almost up!", Win: "{hero} rules the night!", Lose: "Boo! Got you. Go again?",
+			Mid: "Whoo goes there? Only an owl!", Near: "The sun is almost up!", Win: "{hero} rules the night!", Lose: "Boo! Got you. Go again?",
 		},
 	},
 	{
@@ -156,7 +167,69 @@ var packs = []Pack{
 		},
 		Words: Words{
 			Open: "First snow! {hero} is collecting {goodies}.", Dodge: "Careful, {hero}! {hazards} up above!",
-			Near: "Hot cocoa is waiting. Nearly done!", Win: "{hero} wins the snow day!", Lose: "Brrr! Warm up and try again.",
+			Mid: "Snowflakes on every nose. Halfway there!", Near: "Hot cocoa is waiting. Nearly done!", Win: "{hero} wins the snow day!", Lose: "Brrr! Warm up and try again.",
+		},
+	},
+	// The everyday worlds: where most pictures are taken. They borrow their
+	// cast, and have a scene of their own.
+	{
+		ID: "forest", Name: "Forest", Sky: "#5fae80", Mood: "adventurous",
+		Hero: Item{"more/bear", "bear"}, Goodies: []Item{{"more/leaf", "leaf"}, {"more/apple", "apple"}},
+		Hazard: Item{"more/spider", "spider"}, Scenery: Item{"garden/mushroom", "mushroom"},
+		Titles: map[string]string{
+			"dodge": "Leaves and Spiders", "catch": "When the Leaves Fall", "survive": "Spiders Overhead",
+			"pop": "Tap the Treetops", "whack": "Leaves, Not Spiders",
+			"quest": "The Path Through the Trees", "wander": "A Quiet Walk in the Woods",
+			"run": "The Forest Dash", "grow": "The Bear Who Ate the Orchard", "sort": "Tidy Up the Forest",
+		},
+		Words: Words{
+			Open: "Deep in the forest, {hero} is gathering {goodies}.", Dodge: "Shh, {hero}! {hazards} up in the branches!",
+			Mid: "A path of soft moss. Halfway there!", Near: "The trees are thinning. Nearly there!", Win: "The whole forest cheers for {hero}!", Lose: "Lost the trail! Shall we try again?",
+		},
+	},
+	{
+		ID: "beach", Name: "Beach", Sky: "#58b7ec", Mood: "playful",
+		Hero: Item{"more/dog", "puppy"}, Goodies: []Item{{"ocean/shell", "shell"}, {"more/ball", "bouncy ball"}},
+		Hazard: Item{"more/crab", "crab"}, Scenery: Item{"ocean/starfish", "starfish"},
+		Titles: map[string]string{
+			"dodge": "Shells and Pinchers", "catch": "Puppy's Beach Day", "survive": "Mind the Crabs",
+			"pop": "Splash and Tap", "whack": "Shells, Not Crabs",
+			"quest": "The Long Way Round the Bay", "wander": "A Stroll by the Sea",
+			"run": "Race Along the Shore", "grow": "The Biggest Puppy on the Beach", "sort": "Pack Up the Beach Bag",
+		},
+		Words: Words{
+			Open: "Sun is out! {hero} is looking for {goodies} in the sand.", Dodge: "Lift your toes, {hero}! {hazards} about!",
+			Mid: "Dig, dig, splash! Halfway there!", Near: "One more wave, and the bucket is full!", Win: "Best beach day ever, {hero}!", Lose: "Sand everywhere! Shake it off and try again?",
+		},
+	},
+	{
+		ID: "city", Name: "City", Sky: "#7db8ee", Mood: "playful",
+		Hero: Item{"more/car", "car"}, Goodies: []Item{{"more/coin", "coin"}, {"more/balloon", "balloon"}},
+		Hazard: Item{"more/cone", "traffic cone"}, Scenery: Item{"spooky/lantern", "lantern"},
+		Titles: map[string]string{
+			"dodge": "Coins and Cones", "catch": "Balloons Over Main Street", "survive": "Roadworks Ahead",
+			"pop": "Tap the Town", "whack": "Coins, Not Cones",
+			"quest": "All Around the Town", "wander": "A Walk Downtown",
+			"run": "Down Main Street", "grow": "The Little Car That Grew", "sort": "The Lost and Found",
+		},
+		Words: Words{
+			Open: "The city is waking up, and {hero} is after {goodies}.", Dodge: "Beep beep! {hazards} ahead, {hero}!",
+			Mid: "Up the hill and round the square. Halfway!", Near: "Just around the corner now!", Win: "The whole city waves at {hero}!", Lose: "Red light! Ready to go again?",
+		},
+	},
+	{
+		ID: "home", Name: "Home", Sky: "#ffcfa0", Mood: "calm",
+		Hero: Item{"more/cat", "cat"}, Goodies: []Item{{"more/yarn", "yarn ball"}, {"snack/cookie", "cookie"}},
+		Hazard: Item{"more/vacuum", "vacuum cleaner"}, Scenery: Item{"snack/milk", "milk"},
+		Titles: map[string]string{
+			"dodge": "The Cat and the Vacuum", "catch": "Rainy Day Yarn", "survive": "Cleaning Day",
+			"pop": "Living Room Taps", "whack": "Yarn, Not Vacuums",
+			"quest": "The Way Back to the Sofa", "wander": "Once Around the House",
+			"run": "The Hallway Dash", "grow": "The Cat Who Filled the Sofa", "sort": "Tidy Up Time",
+		},
+		Words: Words{
+			Open: "A quiet day at home, until {goodies} start to fall. Go, {hero}!", Dodge: "It's cleaning day! Hide, {hero}, here come the {hazards}!",
+			Mid: "Over the cushions and under the table!", Near: "Nearly time for the sofa!", Win: "{hero} gets the best spot on the sofa!", Lose: "Oops, what a mess! One more try?",
 		},
 	},
 }
@@ -180,7 +253,7 @@ func (p Pack) Items() []Item {
 }
 
 // piece returns one of the pack's items as part of the cast.
-func (p Pack) piece(it Item) CastItem { return byRef[p.ID+"/"+it.ID] }
+func (p Pack) piece(it Item) CastItem { return byRef[p.Ref(it)] }
 
 func (p Pack) element(it Item) model.Element { return p.piece(it).Element(it.Name) }
 
@@ -289,6 +362,13 @@ func Resolve(p Pick, genre string) (Pick, string, string) {
 		if q.answer != "" && !slices.Contains(ids, q.answer) {
 			return p, genre, q.name + " must be one of " + strings.Join(ids, ", ")
 		}
+	}
+	// Only a story hangs on these, so what is not known is left out.
+	if s, ok := LookupSubject(p.HeroKind); !ok || s.Place != "" {
+		p.HeroKind = ""
+	}
+	if s, ok := LookupSubject(p.PlaceKind); !ok || s.Place == "" {
+		p.PlaceKind = ""
 	}
 	for i, id := range p.Trail {
 		if _, ok := recipe.LookupPlace(id); !ok {
@@ -425,7 +505,7 @@ func (s Specifier) Specify(_ context.Context, req creative.SpecRequest) (*model.
 		open = p.Words.Dodge
 	}
 	if g.ID != recipe.GenreAdventure { // whose places speak for themselves
-		r.Story = []string{c.say(open), c.say(p.Words.Near)}
+		r.Story = []string{c.say(open), c.say(p.Words.Mid), c.say(p.Words.Near)}
 	}
 	r.WinText, r.LoseText = c.say(p.Words.Win), c.say(p.Words.Lose)
 	return doc, &model.LLMUsage{Provider: "template"}, nil
@@ -433,21 +513,9 @@ func (s Specifier) Specify(_ context.Context, req creative.SpecRequest) (*model.
 
 // say puts the cast into a world's words.
 func (c casting) say(line string) string {
-	line = strings.NewReplacer("{hero}", titleCase(c.hero.Name), "{goodies}", recipe.Plural(c.goodies[0].Name),
-		"{hazards}", recipe.Plural(c.hazard.Name)).Replace(line)
-	r, n := utf8.DecodeRuneInString(line)
-	out := string(unicode.ToUpper(r)) + line[n:]
-	// A sentence that starts with the cast starts with a capital.
-	for _, end := range []string{"! ", ". "} {
-		parts := strings.Split(out, end)
-		for i, part := range parts {
-			if r, n := utf8.DecodeRuneInString(part); n > 0 {
-				parts[i] = string(unicode.ToUpper(r)) + part[n:]
-			}
-		}
-		out = strings.Join(parts, end)
-	}
-	return out
+	hero := recipe.Spoken(c.hero.Name)
+	return recipe.Voiced(strings.NewReplacer("{hero}", hero, "{goodies}", recipe.Plural(c.goodies[0].Name),
+		"{hazards}", recipe.Plural(c.hazard.Name)).Replace(line), hero)
 }
 
 // mixedTitle names a game whose cast the creator put together.

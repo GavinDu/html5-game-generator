@@ -87,6 +87,8 @@ func Schema(sprites []string) map[string]any {
 				"description": "adventure only: the 2 to 6 places the journey goes through, in order; leave out for the default journey"},
 			"photos": map[string]any{"type": "array", "items": str("image ID of the creator's own picture of a place"),
 				"description": "0 to 4 pictures that stand in for the painted scene; leave out unless the creator chose them"},
+			"photo_names": map[string]any{"type": "array", "items": str("what the place in the photo is called, such as tower"),
+				"description": "names for photos, in the same order"},
 			"acts": map[string]any{"type": "array",
 				"items": map[string]any{
 					"type": "object", "additionalProperties": false, "description": "one stretch of the game",
