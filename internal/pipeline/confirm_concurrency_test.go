@@ -80,7 +80,9 @@ func TestConfirmConcurrentRetriesLaunchExactlyOneGeneration(t *testing.T) {
 
 func awaitConfirmJobStatus(t *testing.T, st store.Store, id string, wanted model.JobStatus) *model.Job {
 	t.Helper()
-	deadline := time.Now().Add(8 * time.Second)
+	// How long is not what is tested here. With the race detector on a busy
+	// machine, painting the scene and picking a level take many times longer.
+	deadline := time.Now().Add(30 * time.Second)
 	for time.Now().Before(deadline) {
 		job, ok := st.GetJob(id)
 		if ok && job.Status == wanted {

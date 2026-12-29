@@ -168,9 +168,7 @@ func (s *stage) sky(hexes ...string) {
 		}
 		b := s.p.img.Bounds()
 		for y := 0; y < b.Dy(); y++ {
-			for x := 0; x < b.Dx(); x++ {
-				s.p.img.SetNRGBA(x, y, bands[y*n/b.Dy()])
-			}
+			s.p.run(0, b.Dx(), y, bands[y*n/b.Dy()])
 		}
 		return
 	}
@@ -202,7 +200,7 @@ func (s *stage) put(sh shape, hex string) {
 		s.p.cover(sh, 12, alpha(tube, 0.22), func(d float64) float64 {
 			t := clampF(1-math.Abs(d)/12, 0, 1)
 			return t * t
-		})
+		}, func(d float64) float64 { return math.Abs(d) - 12 })
 		s.p.stroke(sh, 2.5, alpha(tube, 0.62))
 	case "cozy":
 		// A soft shadow under every thing and no hard edge.
