@@ -302,7 +302,14 @@ type Game struct {
 	// their own choice and shown to others once reviewed (internal/comic).
 	Comic *Comic `json:"comic,omitempty"`
 	// Told is the story of a shipped game, panel by panel, for its comic.
-	Told             []ComicPanel     `json:"told,omitempty"`
+	Told []ComicPanel `json:"told,omitempty"`
+	// PostWhenReady is set while the creator asked, as they made the game,
+	// for it to be posted once it is ready. Posting clears it. A game
+	// without it never becomes public by itself.
+	PostWhenReady *PostPlan `json:"post_when_ready,omitempty"`
+	// RequestID is the creator's own name for the request that made the
+	// game, so a repeated one finds this game and makes no second.
+	RequestID        string           `json:"request_id,omitempty"`
 	PublishedAt      *time.Time       `json:"published_at,omitempty"`
 	PublishedVersion int              `json:"published_version,omitempty"`
 	RemixParentID    string           `json:"remix_parent_id,omitempty"`
@@ -323,6 +330,16 @@ type Game struct {
 	PlayCheck *PlayCheck `json:"play_check,omitempty"`
 	CreatedAt time.Time  `json:"created_at"`
 	UpdatedAt time.Time  `json:"updated_at"`
+}
+
+// PostPlan is how a game is posted once it is ready.
+type PostPlan struct {
+	Caption string `json:"caption,omitempty"`
+	// Idea is the line shown on the game's card and on its comic's cover.
+	// It is never taken from the private Intent.
+	Idea         string   `json:"idea,omitempty"`
+	Topics       []string `json:"topics,omitempty"`
+	AllowRemixes bool     `json:"allow_remixes,omitempty"`
 }
 
 // Comic is a posted game's story as a short comic. Pictures are named, not
@@ -450,6 +467,13 @@ type CreateGameRequest struct {
 	// story beats (see ContentKit). It cannot be combined with ingest_id,
 	// elements or parent_game_id.
 	Content *ContentKit `json:"content,omitempty"`
+	// Post, when set, posts the game with its comic as soon as it is
+	// ready, with no second request: the creator may have closed the app by
+	// then. Without it the game stays private until it is published.
+	Post *PostPlan `json:"post,omitempty"`
+	// RequestID, when set, names this request. Sending it again answers
+	// with the game it made the first time.
+	RequestID string `json:"request_id,omitempty"`
 }
 
 // TemplatePick is a creator's answers to the guided questions. Every field

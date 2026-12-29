@@ -183,3 +183,36 @@ func TestIsSpeech(t *testing.T) {
 		}
 	}
 }
+
+func TestDefaultTellsTheIdeaThenTheStory(t *testing.T) {
+	art := []Picture{{ID: "art:el_1", Kind: KindArt}, {ID: "art:el_2", Kind: KindArt}}
+	for name, c := range map[string]struct {
+		photos []Picture
+		lines  []model.StoryLine
+		idea   string
+		want   string
+	}{
+		"the idea is on the cover": {photos(3), lines("One.", "Help."), "My idea",
+			"[asset_1|My idea|creator][asset_2|One.|creator][asset_3|Help.|ai]"},
+		"one picture still tells it all": {photos(1), lines("One.", "Help."), "My idea",
+			"[asset_1|My idea|creator][art:el_1|One.|creator][art:el_2|Help.|ai]"},
+		"said once":          {photos(2), lines("My  idea", "Two."), "my idea", "[asset_1|my idea|creator][asset_2|Two.|creator][art:el_1||]"},
+		"no idea":            {photos(1), lines("One."), "", "[asset_1|One.|creator][art:el_1||][art:el_2||]"},
+		"no pictures at all": {nil, lines("One."), "My idea", ""},
+	} {
+		if got := shape(Default(c.photos, art, c.lines, c.idea)); got != c.want {
+			t.Errorf("%s:\n got %s\nwant %s", name, got, c.want)
+		}
+	}
+	// Whatever a creator gave, Build takes it as it is.
+	known := append(photos(10), art...)
+	for n := 1; n <= 10; n++ {
+		for l := 0; l <= 6; l++ {
+			story := lines([]string{"Help a", "b", "c", "I am d!", "e", "f"}[:l]...)
+			panels := Default(photos(n), art, story, strings.Repeat("a long idea ", 23))
+			if c, problem := Build(panels, "", known, story, nil); problem != "" || c.Panels[0].Text == "" {
+				t.Fatalf("%d pictures, %d lines: %s", n, l, problem)
+			}
+		}
+	}
+}

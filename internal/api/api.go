@@ -112,6 +112,9 @@ type Server struct {
 	// tasteResetAt is when an account last asked for a fresh start: what it
 	// did before no longer shapes its game ideas (ideas.go).
 	tasteResetAt map[string]time.Time
+	// postMu lets a game be posted once, and createMu lets one named request
+	// make one game (posting.go).
+	postMu, createMu sync.Mutex
 	// ideaPool is what GET /v1/ideas chooses from.
 	ideaPool []ideas.Idea
 	// deletedSubjects tombstones account-deleted subjects: their bearer
@@ -159,6 +162,9 @@ type Server struct {
 
 func New(st store.Store, r *pipeline.Runner) *Server {
 	s := &Server{store: st, runner: r, deliveryInvalidator: noopDeliveryCacheInvalidator{}, previewScanRequired: strings.EqualFold(strings.TrimSpace(os.Getenv("DQ_PREVIEW_SCAN_REQUIRED")), "true"), follows: map[string]map[string]struct{}{}, reactions: map[string]map[string]string{}, comments: map[string][]socialComment{}, saves: map[string]map[string]bool{}, blocks: map[string]map[string]bool{}, notInterested: map[string]map[string]bool{}, mutedTopics: map[string]map[string]bool{}, profiles: map[string]creatorProfile{}, commentIdempotency: map[string]commentIdempotencyRecord{}, followedAt: map[string]map[string]time.Time{}, reactedAt: map[string]map[string]time.Time{}, activitySeen: map[string]time.Time{}, tasteResetAt: map[string]time.Time{}, ideaPool: servedIdeas(), deletedSubjects: map[string]bool{}, socialEventIDs: map[socialEventKey]struct{}{}, teleV2EventIDs: map[string]struct{}{}}
+	if r != nil {
+		r.OnReady(s.postWhenReady)
+	}
 	if dsn := strings.TrimSpace(os.Getenv("DQ_SOCIAL_DATABASE_URL")); dsn != "" {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		graph, err := socialgraph.OpenPostgres(ctx, dsn)
@@ -612,6 +618,11 @@ func (s *Server) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 	if !decodeJSONLimit(w, r, &req, maxPhotoBodyBytes) {
 		return
 	}
+	plan, planProblem := postPlan(&req, userID(r))
+	if planProblem != nil {
+		planProblem.write(w)
+		return
+	}
 	elements, intent := req.Elements, req.Intent
 	pick, genre, problem := resolveTemplate(&req)
 	if problem != nil {
@@ -759,8 +770,18 @@ func (s *Server) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "need elements, an intent, content, a template pack, or a valid ingest_id")
 		return
 	}
+	if req.RequestID != "" {
+		s.createMu.Lock()
+		defer s.createMu.Unlock()
+		if game, job, ok := s.madeBefore(userID(r), req.RequestID); ok {
+			writeJSON(w, http.StatusAccepted, map[string]any{"game": game, "job": job})
+			return
+		}
+	}
 	now := time.Now()
 	game := &model.Game{
+		PostWhenReady:      plan,
+		RequestID:          req.RequestID,
 		ID:                 pipeline.NewID(),
 		ParentGameID:       req.ParentGameID,
 		Title:              "Untitled Game",
@@ -1001,6 +1022,9 @@ func (s *Server) handleVisibility(w http.ResponseWriter, r *http.Request) {
 	}
 	game.Visibility = req.Visibility
 	game.GroupIDs = req.GroupIDs
+	if req.Visibility != model.VisibilityPublic {
+		game.PostWhenReady = nil
+	}
 	if game.Manifest != nil {
 		game.Manifest.Visibility = req.Visibility
 		game.Manifest.SharedGroupIDs = req.GroupIDs

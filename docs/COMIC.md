@@ -46,7 +46,9 @@ bubble. There is never a `why` in a `game` comic, and a game's private
   ones left out, and the `limits` (12 panels, 140 characters a line, 280 for
   `why`). Nothing in a draft is public.
 - `POST /v1/games/{id}/publish` takes `"comic": {"why": "...", "panels":
-  [{"picture": "asset_2", "text": "...", "speech": false}]}`. Without it, none
+  [{"picture": "asset_2", "text": "...", "speech": false}]}`, or
+  `"default_comic": true` for the one laid out from everything they gave, which
+  a game made with `post` gets too ([POSTING.md](POSTING.md)). Without either, none
   of the creator's originals go public. A comic that can't be used is refused
   (`invalid_comic`) before anything is posted.
 - `PUT /v1/games/{id}/comic` changes it on a posted game, also one posted

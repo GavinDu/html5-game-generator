@@ -72,7 +72,15 @@ type Runner struct {
 	// procedural restylers; nil draws styles procedurally only.
 	restyleEditor  restyle.ImageEditor
 	restyleTimeout time.Duration
+	// onReady is told about a game that has just become ready, before its
+	// job reads as done.
+	onReady func(gameID string)
 }
+
+// OnReady sets what happens to a finished game before its job reads as done,
+// such as posting it. It never runs for a game that failed. Call before
+// serving.
+func (r *Runner) OnReady(f func(gameID string)) { r.onReady = f }
 
 // ConfigureBrowserGate is safe before or during generation. required=true
 // fails closed when no adapter was supplied. The current prototype remains
@@ -714,6 +722,9 @@ func (r *Runner) runRemaining(jobID string) {
 
 	if r.stopOnStageFailure(job) {
 		return
+	}
+	if r.onReady != nil {
+		r.onReady(job.GameID)
 	}
 	job.Status = model.JobDone
 	job.UpdatedAt = time.Now()

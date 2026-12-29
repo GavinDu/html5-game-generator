@@ -15,7 +15,7 @@ Social state uses a local JSON snapshot plus an append-only JSONL event file. Fo
 
 - `POST /v1/games/{id}/publish` with `{"caption":"...","idea":"optional one line","topics":["puzzle"],"remix_parent_id":"optional"}`. `idea` is the creator's own idea line (at most 280 characters, folded to one line); it is screened with the caption and shown as `idea` on the game and its feed card. Publishing also renders a free poster from the game's first frame (see Posters below).
 - A game must be ready, not quarantined, and owned by the caller's demo identity.
-- The first published version captures caption/topics/remix attribution and cannot be overwritten through this endpoint. Create a new game/version to revise the post.
+- The first published version captures caption/topics/remix attribution and cannot be overwritten through this endpoint. `PUT /v1/games/{id}/post` changes its words, and `POST /v1/games` with `post` makes and posts in one request ([POSTING.md](POSTING.md)).
 - A new post is public at once (`moderation_status: "approved"` in the answer). One whose words match the screening list is `pending` and excluded from feeds until a person approves it ([MODERATION.md](MODERATION.md)).
 - Once published, a post's game IR cannot be changed by repair or difficulty-tuning actions. Create a remix or new draft to publish a changed version; existing post links stay attached to the published game ID.
 - `GET /v1/games/{id}/post` returns an eligible published post and basic engagement counts.
