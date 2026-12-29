@@ -52,8 +52,9 @@ func TestNoGameShowsHalfOfSomebody(t *testing.T) {
 		if play == "grow" {
 			style = "" // played as another genre, with other looks
 		}
+		// One after another: a slow test machine doesn't get through ten at
+		// once in the time that a job has here.
 		t.Run(play+" "+style, func(t *testing.T) {
-			t.Parallel()
 			st := store.NewMemoryStore()
 			id := fmt.Sprintf("wholegame%d", i)
 			game := &model.Game{ID: id, OwnerID: "creator", Status: model.GameGenerating}
