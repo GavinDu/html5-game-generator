@@ -354,21 +354,21 @@ func shownIn(opts StartOptions) (hero, place string) {
 	return hero, place
 }
 
-// giveFace has a face drawn on a hero that is a photo of a thing.
+// giveFace has a face drawn on a hero that is a photo of a thing. Both what
+// the hero is called and what the client says it is have to be such a thing:
+// nothing is ever drawn on somebody.
 func giveFace(doc *model.DesignDoc, opts StartOptions) {
 	if doc == nil || doc.Recipe == nil || opts.Content == nil {
 		return
 	}
-	kind, _ := shownIn(opts)
-	s, ok := templates.LookupSubject(kind)
+	if kind, ok := templates.LookupSubject(opts.Template.HeroKind); ok && !kind.Faceless() {
+		return
+	}
 	for i, e := range doc.Elements {
-		if e.ID != doc.Recipe.Hero.Sprite || !contentRefPattern.MatchString(e.SourceRef) {
-			continue
+		if e.ID == doc.Recipe.Hero.Sprite && contentRefPattern.MatchString(e.SourceRef) {
+			s, ok := templates.SubjectNamed(e.Label)
+			doc.Elements[i].Face = ok && s.Faceless()
 		}
-		if !ok {
-			s, ok = templates.SubjectNamed(e.Label)
-		}
-		doc.Elements[i].Face = ok && s.Faceless()
 	}
 }
 

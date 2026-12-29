@@ -58,7 +58,7 @@ func TestWhatGoesWithAPictureCanBePlayed(t *testing.T) {
 // Every way to play has words for a creator's own cast, and a title that
 // works when nobody named the hero.
 func TestEveryWayToPlayHasWordsForAnyCast(t *testing.T) {
-	left := strings.NewReplacer("{hero}", "", "{catch}", "", "{dodge}", "", "{place}", "", "{Hero}", "", "{Catch}", "", "{Dodge}", "", "{Place}", "", "{Thing}", "")
+	left := strings.NewReplacer("{hero}", "", "{catch}", "", "{dodge}", "", "{place}", "", "{Hero}", "", "{Catch}", "", "{Dodge}", "", "{Place}", "", "{Thing}", "", "{Spot}", "")
 	for _, play := range Plays {
 		line := LineFor(play)
 		if !strings.Contains(line.Pitch, "{hero}") || len(line.Titles) < 3 {

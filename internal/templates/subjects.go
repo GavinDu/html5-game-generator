@@ -164,7 +164,7 @@ var subjects = []Subject{
 		"play": {"run", "pop", "catch"}, "pack": {"city", "garden"}, "catch": {"more/balloon", "more/ball", "spooky/candy"},
 		"dodge": {"more/puddle", "more/sock"}, "hero": {"more/explorer", "more/dog"}, "meet": {"more/dog", "more/robot"},
 		"trail": {"meadow", "sweets"}, "surprise": {"golden"}, "progress": {"rainbow"}, "style": {"sticker", "neon"}}},
-	{ID: "city", Place: "in the city", Words: []string{"city", "cityscape", "street", "road", "building", "skyscraper", "tower", "crosswalk", "sidewalk", "traffic light", "downtown", "town", "bridge", "alley", "apartment", "domicile", "house single", "roof", "storefront", "arch", "dome", "belltower", "lamppost", "street sign", "parking lot", "stadium"}, Goes: goes{
+	{ID: "city", Place: "in the city", Words: []string{"city", "cityscape", "street", "road", "building", "skyscraper", "tower", "crosswalk", "sidewalk", "traffic light", "downtown", "town", "bridge", "alley", "apartment", "domicile", "house", "house single", "roof", "storefront", "arch", "dome", "belltower", "lamppost", "street sign", "parking lot", "stadium"}, Goes: goes{
 		"play": {"run", "dodge", "quest"}, "pack": {"city", "garden", "space"}, "catch": {"more/coin", "space/star", "more/balloon"},
 		"dodge": {"more/cone", "more/puddle"}, "hero": {"more/explorer", "more/dog"}, "meet": {"more/robot", "more/dog"},
 		"trail": {"castle", "meadow", "moon"}, "surprise": {"golden"}, "progress": {"path"}, "style": {"pixel", "neon"}}},
@@ -277,7 +277,8 @@ func Subjects() []Subject { return subjects }
 // Line is how a way to play is put in words around a creator's own cast.
 // {hero} {catch} and {dodge} are who and what is in it, {place} is where
 // ("in the garden", or nothing), and a slot with a capital is for a title,
-// where {Thing} is one of what is caught.
+// where {Thing} is one of what is caught and {Spot} the place in one of their
+// own pictures ("Tower").
 type Line struct {
 	Pitch string
 	// Titles name the game. A client uses one whose slots it can fill, so
@@ -287,21 +288,21 @@ type Line struct {
 
 var lines = map[string]Line{
 	"dodge": {"{hero} catches {catch} and dodges {dodge} {place}.",
-		[]string{"{Hero} and the Falling {Catch}", "{Hero} {Place}", "Catch It, {Hero}!", "{Catch}, Not {Dodge}!"}},
+		[]string{"{Hero} and the Falling {Catch}", "{Hero} {Place}", "Catch It, {Hero}!", "{Catch}, Not {Dodge}!", "{Hero} at the {Spot}"}},
 	"catch": {"{hero} catches {catch} {place}. Nobody can lose.",
-		[]string{"It's Raining {Catch}", "{Hero} Catches Them All", "{Hero} {Place}"}},
+		[]string{"It's Raining {Catch}", "{Hero} Catches Them All", "{Hero} {Place}", "Busy Day at the {Spot}"}},
 	"survive": {"{hero} dodges {dodge} {place} until time runs out.",
-		[]string{"{Hero} Against the {Dodge}", "Hold On, {Hero}!", "Look Out for the {Dodge}!"}},
+		[]string{"{Hero} Against the {Dodge}", "Hold On, {Hero}!", "Look Out for the {Dodge}!", "Trouble at the {Spot}"}},
 	"pop": {"Tap {catch} with {hero} {place} before they drift away.",
 		[]string{"{Hero}'s Tap Party", "Tap Tap {Thing}", "{Hero} {Place}"}},
 	"whack": {"Help {hero} tap {catch}, but never {dodge}.",
 		[]string{"{Catch}, Not {Dodge}", "Hands Off the {Dodge}", "{Hero} Says {Catch} Only"}},
 	"quest": {"{hero} sets off on an adventure {place}, finds {catch} and helps friends on the way.",
-		[]string{"{Hero}'s Big Adventure", "{Hero} and the Lost {Catch}", "The Search for {Catch}"}},
+		[]string{"{Hero}'s Big Adventure", "{Hero} and the Lost {Catch}", "The Search for {Catch}", "The Way Back to the {Spot}"}},
 	"wander": {"{hero} takes a gentle walk {place}, finds {catch} and helps friends.",
-		[]string{"A Walk with {Hero}", "{Hero} {Place}", "The Quiet Search for {Catch}"}},
+		[]string{"{Hero} Goes for a Walk", "{Hero} {Place}", "The Quiet Search for {Catch}", "A Walk to the {Spot}"}},
 	"run": {"{hero} runs down three lanes {place}, grabs {catch} and misses {dodge}.",
-		[]string{"Run, {Hero}, Run!", "{Hero} on the Loose", "The Big {Thing} Dash"}},
+		[]string{"Run, {Hero}, Run!", "{Hero} on the Loose", "The Big {Thing} Dash", "The Big {Spot} Run"}},
 	"grow": {"{hero} eats {catch} {place} and grows until nothing is too big.",
 		[]string{"The Biggest {Hero}", "{Hero} Is Still Hungry", "One More {Thing}"}},
 	"sort": {"{hero} sorts {catch} into baskets, with one just for {dodge}.",
