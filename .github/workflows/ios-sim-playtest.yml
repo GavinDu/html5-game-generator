@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - "eval/**"
+      - "tmp/whole-sim"
   pull_request:
     paths:
       - "cmd/regen-inventory/**"
@@ -31,8 +31,8 @@ concurrency:
 jobs:
   iphone-simulator:
     name: Play regenerated games on iPhone Simulator
-    runs-on: macos-latest
-    timeout-minutes: 45
+    runs-on: macos-26-intel
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
