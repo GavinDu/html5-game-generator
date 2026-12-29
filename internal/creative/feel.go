@@ -67,7 +67,14 @@ var levels = map[string]level{
 // An adventure's length is how much each place asks for (PinJourney).
 var goals = map[string][2]int{"quick": {8, 20}, "regular": {12, 30}, "long": {20, 45}}
 
+// The same goes for eating, where the next bite is never far.
 var sortGoals = map[string]int{"quick": 12, "regular": 20, "long": 30}
+
+// restGoal is the goal the rules start from when nobody says how long a
+// round is.
+const restGoal = 12
+
+func quickToGet(genre string) bool { return genre == recipe.GenreSort || genre == recipe.GenreGrow }
 
 // PinFeel applies the creator's answers to a design. An answer that means
 // nothing for its way to play (a heart when nothing can be lost) is left
@@ -95,9 +102,11 @@ func PinFeel(doc *model.DesignDoc, f Feel) {
 		if survive {
 			r.Goal = g[1]
 		}
-		if r.Genre == recipe.GenreSort {
+		if quickToGet(r.Genre) {
 			r.Goal = sortGoals[f.Length]
 		}
+	} else if quickToGet(r.Genre) && r.Goal == restGoal {
+		r.Goal = sortGoals["regular"]
 	}
 	switch f.Bonus {
 	case "golden", "heart":

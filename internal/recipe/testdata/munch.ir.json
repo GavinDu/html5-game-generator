@@ -19,7 +19,7 @@
     "description": "Little fish eats pearls and grows until even the crabs look small.",
     "entryScene": "main",
     "orientation": "portrait",
-    "sessionTargetSeconds": 41,
+    "sessionTargetSeconds": 24,
     "audience": "family"
   },
   "assets": [
@@ -1787,9 +1787,9 @@
       "invulnerableMs": 1200
     },
     "pacing": {
-      "targetSessionSec": 41,
+      "targetSessionSec": 24,
       "firstRewardWithinSec": 5,
-      "expectedCatchRate": 0.45,
+      "expectedCatchRate": 0.75,
       "ramp": [
         {
           "at": 0,

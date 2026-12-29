@@ -344,7 +344,7 @@ func (n normalized) wayTo(last PlaceKind, places int) string {
 	}
 	name := n.photoName(k)
 	if name == "this place" {
-		name = "where the photo was taken"
+		name = "the photo"
 	}
 	return "Find the way " + back + "to " + name
 }

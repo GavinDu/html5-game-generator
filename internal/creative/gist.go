@@ -833,7 +833,7 @@ func specifyContent(req SpecRequest) *model.DesignDoc {
 			}
 		}
 	}
-	r := &recipe.Recipe{Recipe: recipe.Version, Goal: 12, Genre: req.Genre, Style: req.Style}
+	r := &recipe.Recipe{Recipe: recipe.Version, Goal: restGoal, Genre: req.Genre, Style: req.Style}
 	heroName := "hero"
 	if hero >= 0 {
 		heroName = subjects[hero].Name

@@ -11,7 +11,8 @@ import (
 // the bottom is a basket for each kind.
 const (
 	sortItemSize = 76.0
-	sortDropY    = -50.0
+	// sortDropY is just in sight, so there is no wait for the next thing.
+	sortDropY    = 10.0
 	sortLineY    = 640.0
 	sortHeroSize = 72.0
 	sortBinY     = 744.0

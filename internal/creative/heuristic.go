@@ -97,7 +97,7 @@ func (Heuristic) Specify(_ context.Context, req SpecRequest) (*model.DesignDoc, 
 	}
 	name := called(hero.Label)
 	r := &recipe.Recipe{
-		Recipe: recipe.Version, Hero: recipe.Actor{Name: hero.Label, Sprite: sprite(hero)}, Goal: 12,
+		Recipe: recipe.Version, Hero: recipe.Actor{Name: hero.Label, Sprite: sprite(hero)}, Goal: restGoal,
 		Genre: req.Genre, Style: req.Style,
 	}
 	if len(rest) > 0 {

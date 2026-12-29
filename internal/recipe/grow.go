@@ -15,7 +15,7 @@ const (
 	growHazardSize = 92.0
 	growGoodiePool = 6
 	growHazardPool = 2
-	growRate       = 0.45
+	growRate       = 0.75
 	// growRespawnY is where something eaten comes back: high above the
 	// screen, so waiting at the top is no better than swimming about.
 	growRespawnY = -420.0
