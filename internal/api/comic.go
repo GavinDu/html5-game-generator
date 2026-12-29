@@ -348,6 +348,9 @@ func (s *Server) comicOriginal(g *model.Game, picture string) ([]byte, string, b
 	if !isAsset || err != nil || i < 1 || i > creative.MaxContentAssets || picture != pipeline.ContentSourceRef(i-1) {
 		return nil, "", false
 	}
+	if data, contentType, ok := s.store.GetArtifact(g.ID, pipeline.ContentWholeArtifact(picture)); ok {
+		return data, contentType, ok
+	}
 	return s.store.GetArtifact(g.ID, pipeline.ContentSourceArtifact(picture))
 }
 

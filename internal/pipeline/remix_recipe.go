@@ -185,7 +185,7 @@ func (r *Runner) renderRemixArt(gameID string, parent *model.Game, doc *model.De
 			}
 			character := ref.Procedure != "photo" && ref.Procedure != "band" && ref.Procedure != "arch" && ref.Procedure != "path"
 			if character && style != parentStyle {
-				data = r.restyleSprite(data, style, ref.Alt, gameID)
+				data = r.restyleSprite(data, style, ref.Alt, gameID, drawn[ref.AssetID])
 			}
 			out.put(ref.URI, data, ct)
 			if drawn[ref.AssetID] {

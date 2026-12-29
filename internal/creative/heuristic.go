@@ -27,8 +27,10 @@ func (Heuristic) Analyze(_ context.Context, jpeg []byte, keywords []string) (*An
 	}
 	blobs := media.FindBlobs(img, 4)
 	a := &Analysis{}
-	if media.IsCutout(img) {
+	if media.IsCutout(img) || media.IsPhoto(img) {
 		// Whoever cut it out already said what the picture is of: all of it.
+		// And no rule finds the things in a photo: what it takes for shapes are
+		// scraps of the background.
 		blobs = []media.Blob{{Box: [4]float64{0, 0, 1, 1}, Area: 1, Color: media.AverageColor(img)}}
 	}
 	for i, b := range blobs {

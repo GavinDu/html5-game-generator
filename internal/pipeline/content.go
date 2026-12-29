@@ -31,6 +31,8 @@ type ContentPiece struct {
 	Text    string
 	Role    string
 	Source  string
+	// Figure is how much of a cut-off person shows (media.PersonCuts).
+	Figure string
 }
 
 var contentRefPattern = regexp.MustCompile(`^asset_[1-9][0-9]?$`)
@@ -42,6 +44,11 @@ func ContentSourceRef(i int) string { return "asset_" + strconv.Itoa(i+1) }
 // single source drawing, it is never declared in Game IR, so delivery
 // endpoints cannot serve it.
 func ContentSourceArtifact(ref string) string { return "source/" + ref + ".jpg" }
+
+// ContentWholeArtifact is where ART keeps a kit picture whose subject the
+// photo cut off, with the missing part finished. It is as private as the
+// picture itself, and a comic shows it in the picture's place.
+func ContentWholeArtifact(ref string) string { return "source/" + ref + ".whole.png" }
 
 // sourceArtifactFor is the picture an element is cut from: its kit
 // picture when its SourceRef names one, otherwise the source drawing.
@@ -88,6 +95,7 @@ func (r *Runner) analyzeContent(gameID string, in *ContentInput, intent string, 
 			ref := ContentSourceRef(i)
 			for _, e := range an.Elements {
 				e.SourceRef = ref
+				e.Figure = p.Figure
 				a.Elements = append(a.Elements, e)
 			}
 			if len(a.Elements) == 0 {
@@ -96,7 +104,7 @@ func (r *Runner) analyzeContent(gameID string, in *ContentInput, intent string, 
 				if label == "" {
 					label = fmt.Sprintf("picture %d", i+1)
 				}
-				a.Elements = []model.Element{{Label: clipRunes(label, 40), Kind: "character", Box: &whole, SourceRef: ref,
+				a.Elements = []model.Element{{Label: clipRunes(label, 40), Kind: "character", Box: &whole, SourceRef: ref, Figure: p.Figure,
 					Description: "the whole picture the creator gave"}}
 			}
 		}
