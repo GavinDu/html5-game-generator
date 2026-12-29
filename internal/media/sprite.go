@@ -10,6 +10,7 @@ import (
 	"image/color"
 	"image/png"
 	"math"
+	"sync"
 )
 
 // SpritePNG paints a simple cute creature on a transparent background,
@@ -102,17 +103,30 @@ func RainbowBandPNG(band int) []byte {
 	if band < 0 || band > 5 {
 		band = 0
 	}
-	return rainbowPNG([]int{band})
+	return rainbows[band]()
+}
+
+// rainbows are the six bands and the whole arch. They are the same in every
+// game, so each is painted once.
+var rainbows = [7]func() []byte{}
+
+func init() {
+	for i := range rainbows {
+		bands := []int{i}
+		if i == 6 {
+			bands = []int{0, 1, 2, 3, 4, 5}
+		}
+		rainbows[i] = sync.OnceValue(func() []byte { return rainbowPNG(bands) })
+	}
 }
 
 // RainbowArchPNG paints all six bands at once: the whole arch in one
 // image, shown faintly behind play as the outline of what the player is
 // building, so a game needs one large sprite on screen instead of six.
-func RainbowArchPNG() []byte { return rainbowPNG([]int{0, 1, 2, 3, 4, 5}) }
+func RainbowArchPNG() []byte { return rainbows[6]() }
 
 func rainbowPNG(bands []int) []byte {
-	const W, H = 380, 230
-	img := image.NewNRGBA(image.Rect(0, 0, W, H))
+	p := newPainter(380, 230, ScreenDensity)
 	cols := []color.NRGBA{
 		{231, 76, 60, 255},  // red
 		{230, 126, 34, 255}, // orange
@@ -121,26 +135,15 @@ func rainbowPNG(bands []int) []byte {
 		{52, 152, 219, 255}, // blue
 		{155, 89, 182, 255}, // purple
 	}
-	cx, cy := 190.0, 218.0
-	bandW := 168.0 / 6
+	const cx, cy, width = 190.0, 218.0, 168.0 / 6
 	for _, band := range bands {
-		rMid := 168.0 - bandW*float64(band) - bandW/2
-		for y := 0; y < H; y++ {
-			for x := 0; x < W; x++ {
-				dx, dy := float64(x)-cx, float64(y)-cy
-				if dy > 0 {
-					continue // upper half only
-				}
-				r := math.Hypot(dx, dy)
-				if math.Abs(r-rMid) <= bandW/2 {
-					img.SetNRGBA(x, y, cols[band])
-				}
-			}
-		}
+		mid := 168.0 - width*float64(band) - width/2
+		p.fill(shape{dist: func(x, y float64) float64 {
+			// The upper half of a ring.
+			return math.Max(math.Abs(math.Hypot(x-cx, y-cy)-mid)-width/2, y-cy)
+		}, x0: cx - mid - width/2, y0: cy - mid - width/2, x1: cx + mid + width/2, y1: cy}, cols[band])
 	}
-	var buf bytes.Buffer
-	_ = png.Encode(&buf, img)
-	return buf.Bytes()
+	return p.png()
 }
 
 func fillCircle(img *image.NRGBA, cx, cy, r int, c color.NRGBA) {

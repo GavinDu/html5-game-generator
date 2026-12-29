@@ -367,7 +367,10 @@ func (c *compiler) acts(b belt) (goodieArt []string, session int) {
 					size := b.goodieSize
 					times = 1
 					if what == 'O' {
+						// The same thing on a golden halo, so its size reads as
+						// what it is worth.
 						size, times = size*bigScale, BigCounts
+						e.AssetID, e.Properties["prize"] = c.prize(goodieArt[kind], n.Goodies[kind].Name), true
 						e.ZIndex = 1
 					}
 					e.Size, e.Components = []float64{size, size}, b.goodieComponents

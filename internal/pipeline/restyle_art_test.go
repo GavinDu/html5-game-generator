@@ -72,10 +72,10 @@ func TestStylePickRestylesEverySprite(t *testing.T) {
 }
 
 func TestRestyleSpriteKeepsBytesOnDrawnOrBadInput(t *testing.T) {
-	if got := NewRunner(store.NewMemoryStore()).restyleSprite([]byte("not a png"), "neon", "x", "g", false); string(got) != "not a png" {
+	if got := NewRunner(store.NewMemoryStore()).restyleSprite([]byte("not a png"), "neon", "x", "g", false, 0); string(got) != "not a png" {
 		t.Fatal("undecodable sprite must be kept as is")
 	}
-	if got := NewRunner(store.NewMemoryStore()).restyleSprite([]byte("as drawn"), "drawn", "x", "g", false); string(got) != "as drawn" {
+	if got := NewRunner(store.NewMemoryStore()).restyleSprite([]byte("as drawn"), "drawn", "x", "g", false, 0); string(got) != "as drawn" {
 		t.Fatal("drawn must keep the bytes")
 	}
 }
@@ -110,7 +110,7 @@ func (e tintEditor) Edit(_ context.Context, sprite, _ image.Image, _ string) (im
 func TestRestyleUsesModelFirstAndProceduralWhenItFails(t *testing.T) {
 	sprite := media.CharacterPNG("bear", "hero")
 	plain := NewRunner(store.NewMemoryStore())
-	procedural := plain.restyleSprite(sprite, "neon", "bear", "g", false)
+	procedural := plain.restyleSprite(sprite, "neon", "bear", "g", false, 0)
 	if bytes.Equal(procedural, sprite) {
 		t.Fatal("neon should restyle the bear sprite")
 	}
@@ -118,7 +118,7 @@ func TestRestyleUsesModelFirstAndProceduralWhenItFails(t *testing.T) {
 	calls := 0
 	withModel := NewRunner(store.NewMemoryStore())
 	withModel.ConfigureRestyle(tintEditor{calls: &calls}, time.Second)
-	modeled := withModel.restyleSprite(sprite, "neon", "bear", "g", false)
+	modeled := withModel.restyleSprite(sprite, "neon", "bear", "g", false, 0)
 	if calls != 1 {
 		t.Fatalf("model called %d times", calls)
 	}
@@ -129,7 +129,7 @@ func TestRestyleUsesModelFirstAndProceduralWhenItFails(t *testing.T) {
 	blankCalls := 0
 	broken := NewRunner(store.NewMemoryStore())
 	broken.ConfigureRestyle(tintEditor{blank: true, calls: &blankCalls}, time.Second)
-	if got := broken.restyleSprite(sprite, "neon", "bear", "g", false); !bytes.Equal(got, procedural) {
+	if got := broken.restyleSprite(sprite, "neon", "bear", "g", false, 0); !bytes.Equal(got, procedural) {
 		t.Fatal("a model answer that lost the drawing should give way to the procedural style")
 	}
 	if blankCalls != 1 {
@@ -137,7 +137,7 @@ func TestRestyleUsesModelFirstAndProceduralWhenItFails(t *testing.T) {
 	}
 
 	// Drawn never calls the model.
-	if got := withModel.restyleSprite(sprite, "drawn", "bear", "g", false); !bytes.Equal(got, sprite) || calls != 1 {
+	if got := withModel.restyleSprite(sprite, "drawn", "bear", "g", false, 0); !bytes.Equal(got, sprite) || calls != 1 {
 		t.Fatal("drawn must keep the bytes and skip the model")
 	}
 }

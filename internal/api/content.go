@@ -153,6 +153,9 @@ func decodeContent(k *model.ContentKit) (*decodedContent, error) {
 				out.pictures[piece.Source] = buf.Bytes()
 			} else {
 				out.pictures[piece.Source] = media.EncodeJPEG(media.OnWhite(media.Downscale(img, media.SourceMaxEdge)), 85)
+				if b := img.Bounds(); a.Role == "place" && max(b.Dx(), b.Dy()) > media.SourceMaxEdge {
+					out.pictures[pipeline.ContentPlaceArtifact(pipeline.ContentSourceRef(i))] = media.EncodeJPEG(media.OnWhite(media.Downscale(img, media.PlaceMaxEdge)), 85)
+				}
 			}
 		}
 		out.input.Assets = append(out.input.Assets, piece)

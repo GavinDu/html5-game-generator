@@ -6,13 +6,16 @@ package pipeline
 // must keep, then designs a game that keeps it and fills the rest.
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"image"
 	"regexp"
 	"strconv"
 	"strings"
 
 	"doodlequest/internal/creative"
+	"doodlequest/internal/media"
 	"doodlequest/internal/model"
 )
 
@@ -45,6 +48,10 @@ func ContentSourceRef(i int) string { return "asset_" + strconv.Itoa(i+1) }
 // endpoints cannot serve it.
 func ContentSourceArtifact(ref string) string { return "source/" + ref + ".jpg" }
 
+// ContentPlaceArtifact is where the API keeps the larger copy of a kit picture
+// of a place, for the scene made from it. It is as private as the picture.
+func ContentPlaceArtifact(ref string) string { return "source/" + ref + ".place.jpg" }
+
 // ContentWholeArtifact is where ART keeps a kit picture whose subject the
 // photo cut off, with the missing part finished. It is as private as the
 // picture itself, and a comic shows it in the picture's place.
@@ -57,6 +64,20 @@ func sourceArtifactFor(ref string) string {
 		return ContentSourceArtifact(ref)
 	}
 	return SourceArtifact
+}
+
+// toRead is a stored picture at the size pictures are read at. One that is
+// small enough, came cut out or can't be read stays as it is.
+func toRead(raw []byte) []byte {
+	cfg, format, err := image.DecodeConfig(bytes.NewReader(raw))
+	if err != nil || format != "jpeg" || max(cfg.Width, cfg.Height) <= media.ReadMaxEdge {
+		return raw
+	}
+	img, err := media.DecodeBounded(raw)
+	if err != nil {
+		return raw
+	}
+	return media.EncodeJPEG(media.Downscale(img, media.ReadMaxEdge), 85)
 }
 
 // analyzeContent reads every picture of a kit with the analyzer (the
@@ -85,6 +106,7 @@ func (r *Runner) analyzeContent(gameID string, in *ContentInput, intent string, 
 			if c := strings.TrimSpace(p.Caption); c != "" {
 				hints = []string{c}
 			}
+			raw = toRead(raw)
 			ctx, cancel := context.WithTimeout(context.Background(), readTimeout)
 			an, usage, err := r.analyzer.Analyze(ctx, raw, hints)
 			cancel()

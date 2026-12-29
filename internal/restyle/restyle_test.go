@@ -188,7 +188,7 @@ func TestModelSeamAndChain(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 
-	faithful := fakeEditor{draw: func(src *image.NRGBA) image.Image { return neon(src) }}
+	faithful := fakeEditor{draw: func(src *image.NRGBA) image.Image { return neon(study(src)) }}
 	if out := Chain(context.Background(), in, Model{Editor: faithful}, Procedural{}); out.FellBack || out.Restyler != "model" {
 		t.Fatalf("faithful model: %+v", out)
 	}
@@ -196,7 +196,7 @@ func TestModelSeamAndChain(t *testing.T) {
 	// A model answer that also paints a frame-filling background: the lock
 	// clears everything outside the silhouette, so no spill reaches the game.
 	messy := fakeEditor{draw: func(src *image.NRGBA) image.Image {
-		n := neon(src)
+		n := neon(study(src))
 		for i := 3; i < len(n.Pix); i += 4 {
 			if n.Pix[i] < alphaOpaque {
 				n.Pix[i-3], n.Pix[i-2], n.Pix[i-1], n.Pix[i] = 30, 30, 30, 255

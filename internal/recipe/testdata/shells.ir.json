@@ -625,8 +625,8 @@
             1162
           ],
           "size": [
-            146,
-            146
+            130,
+            130
           ],
           "zIndex": 2,
           "components": [],
@@ -668,8 +668,8 @@
             1162
           ],
           "size": [
-            124,
-            124
+            108,
+            108
           ],
           "zIndex": 4,
           "components": [],
@@ -703,8 +703,8 @@
             1162
           ],
           "size": [
-            124,
-            124
+            108,
+            108
           ],
           "zIndex": 4,
           "components": [],
@@ -740,8 +740,8 @@
             -4000
           ],
           "size": [
-            86.8,
-            86.8
+            75.6,
+            75.6
           ],
           "components": [
             "collider",
@@ -779,8 +779,8 @@
             1162
           ],
           "size": [
-            134,
-            134
+            118,
+            118
           ],
           "components": [
             "collider",
@@ -815,7 +815,7 @@
           "kind": "decoration",
           "position": [
             288,
-            1074
+            1082
           ],
           "size": [
             118,
@@ -839,7 +839,7 @@
           "assetId": "goodie2-art",
           "position": [
             254,
-            1074
+            1082
           ],
           "size": [
             28,
@@ -857,7 +857,7 @@
           "assetId": "goodie2-art",
           "position": [
             254,
-            1074
+            1082
           ],
           "size": [
             30,
@@ -875,7 +875,7 @@
           "assetId": "goodie2-art",
           "position": [
             288,
-            1074
+            1082
           ],
           "size": [
             28,
@@ -893,7 +893,7 @@
           "assetId": "goodie2-art",
           "position": [
             288,
-            1074
+            1082
           ],
           "size": [
             30,
@@ -911,7 +911,7 @@
           "assetId": "goodie2-art",
           "position": [
             322,
-            1074
+            1082
           ],
           "size": [
             28,
@@ -929,7 +929,7 @@
           "assetId": "goodie2-art",
           "position": [
             322,
-            1074
+            1082
           ],
           "size": [
             30,
@@ -1456,8 +1456,8 @@
             2006
           ],
           "size": [
-            146,
-            146
+            130,
+            130
           ],
           "zIndex": 2,
           "components": [],
@@ -1499,8 +1499,8 @@
             2006
           ],
           "size": [
-            124,
-            124
+            108,
+            108
           ],
           "zIndex": 4,
           "components": [],
@@ -1534,8 +1534,8 @@
             2006
           ],
           "size": [
-            124,
-            124
+            108,
+            108
           ],
           "zIndex": 4,
           "components": [],
@@ -1571,8 +1571,8 @@
             -4000
           ],
           "size": [
-            86.8,
-            86.8
+            75.6,
+            75.6
           ],
           "components": [
             "collider",
@@ -1610,8 +1610,8 @@
             2006
           ],
           "size": [
-            134,
-            134
+            118,
+            118
           ],
           "components": [
             "collider",
@@ -1646,7 +1646,7 @@
           "kind": "decoration",
           "position": [
             288,
-            1918
+            1926
           ],
           "size": [
             118,
@@ -1670,7 +1670,7 @@
           "assetId": "goodie1-art",
           "position": [
             254,
-            1918
+            1926
           ],
           "size": [
             28,
@@ -1688,7 +1688,7 @@
           "assetId": "goodie1-art",
           "position": [
             254,
-            1918
+            1926
           ],
           "size": [
             30,
@@ -1706,7 +1706,7 @@
           "assetId": "goodie1-art",
           "position": [
             288,
-            1918
+            1926
           ],
           "size": [
             28,
@@ -1724,7 +1724,7 @@
           "assetId": "goodie1-art",
           "position": [
             288,
-            1918
+            1926
           ],
           "size": [
             30,
@@ -1742,7 +1742,7 @@
           "assetId": "goodie1-art",
           "position": [
             322,
-            1918
+            1926
           ],
           "size": [
             28,
@@ -1760,7 +1760,7 @@
           "assetId": "goodie1-art",
           "position": [
             322,
-            1918
+            1926
           ],
           "size": [
             30,
@@ -2321,8 +2321,8 @@
             1162
           ],
           "size": [
-            146,
-            146
+            130,
+            130
           ],
           "zIndex": 2,
           "components": [],
@@ -2364,8 +2364,8 @@
             1162
           ],
           "size": [
-            124,
-            124
+            108,
+            108
           ],
           "zIndex": 4,
           "components": []
@@ -2379,8 +2379,8 @@
             1162
           ],
           "size": [
-            124,
-            124
+            108,
+            108
           ],
           "zIndex": 4,
           "components": [],
@@ -2407,8 +2407,8 @@
             -4000
           ],
           "size": [
-            86.8,
-            86.8
+            75.6,
+            75.6
           ],
           "components": [
             "collider",
@@ -2446,8 +2446,8 @@
             1162
           ],
           "size": [
-            134,
-            134
+            118,
+            118
           ],
           "components": [
             "collider",
@@ -2482,7 +2482,7 @@
           "kind": "decoration",
           "position": [
             678,
-            1074
+            1082
           ],
           "size": [
             118,
@@ -2506,7 +2506,7 @@
           "assetId": "goodie2-art",
           "position": [
             644,
-            1074
+            1082
           ],
           "size": [
             28,
@@ -2524,7 +2524,7 @@
           "assetId": "goodie2-art",
           "position": [
             644,
-            1074
+            1082
           ],
           "size": [
             30,
@@ -2542,7 +2542,7 @@
           "assetId": "goodie2-art",
           "position": [
             678,
-            1074
+            1082
           ],
           "size": [
             28,
@@ -2560,7 +2560,7 @@
           "assetId": "goodie2-art",
           "position": [
             678,
-            1074
+            1082
           ],
           "size": [
             30,
@@ -2578,7 +2578,7 @@
           "assetId": "goodie2-art",
           "position": [
             712,
-            1074
+            1082
           ],
           "size": [
             28,
@@ -2596,7 +2596,7 @@
           "assetId": "goodie2-art",
           "position": [
             712,
-            1074
+            1082
           ],
           "size": [
             30,
@@ -3180,8 +3180,8 @@
             2372
           ],
           "size": [
-            146,
-            146
+            130,
+            130
           ],
           "zIndex": 2,
           "components": [],
@@ -3223,8 +3223,8 @@
             2372
           ],
           "size": [
-            124,
-            124
+            108,
+            108
           ],
           "zIndex": 4,
           "components": [],
@@ -3258,8 +3258,8 @@
             2372
           ],
           "size": [
-            124,
-            124
+            108,
+            108
           ],
           "zIndex": 4,
           "components": [],
@@ -3295,8 +3295,8 @@
             -4000
           ],
           "size": [
-            86.8,
-            86.8
+            75.6,
+            75.6
           ],
           "components": [
             "collider",
@@ -3334,8 +3334,8 @@
             2372
           ],
           "size": [
-            134,
-            134
+            118,
+            118
           ],
           "components": [
             "collider",
@@ -3370,7 +3370,7 @@
           "kind": "decoration",
           "position": [
             696,
-            2284
+            2292
           ],
           "size": [
             118,
@@ -3394,7 +3394,7 @@
           "assetId": "goodie1-art",
           "position": [
             662,
-            2284
+            2292
           ],
           "size": [
             28,
@@ -3412,7 +3412,7 @@
           "assetId": "goodie1-art",
           "position": [
             662,
-            2284
+            2292
           ],
           "size": [
             30,
@@ -3430,7 +3430,7 @@
           "assetId": "goodie1-art",
           "position": [
             696,
-            2284
+            2292
           ],
           "size": [
             28,
@@ -3448,7 +3448,7 @@
           "assetId": "goodie1-art",
           "position": [
             696,
-            2284
+            2292
           ],
           "size": [
             30,
@@ -3466,7 +3466,7 @@
           "assetId": "goodie1-art",
           "position": [
             730,
-            2284
+            2292
           ],
           "size": [
             28,
@@ -3484,7 +3484,7 @@
           "assetId": "goodie1-art",
           "position": [
             730,
-            2284
+            2292
           ],
           "size": [
             30,

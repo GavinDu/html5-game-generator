@@ -106,7 +106,7 @@ is not faster, a closed way through.
 ]
 ```
 
-`o` is something to get, `O` a big one that counts three times, `x` trouble,
+`o` is something to get, `O` a big one on a golden halo that counts three times, `x` trouble,
 `.` nothing. Rows are 5 wide for falling games, 4 for tapping, 3 for running;
 2 to 4 acts of 5 to 10 rows, at most 44 things. There must be a way through,
 quiet first rows and a last act faster than the first. The goal follows from

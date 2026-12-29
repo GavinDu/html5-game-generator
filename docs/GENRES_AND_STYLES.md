@@ -26,7 +26,7 @@ small: two optional words, `"genre"` and `"style"`.
 |---|---|---|---|
 | `drawn` | the creator's art exactly as drawn | player default | standard |
 | `sticker` | flat bright tones, bold lines, white die-cut border | `#fff4d6` | rich |
-| `pixel` | big square pixels in the drawing's own colors | `#1d2b53` | standard |
+| `pixel` | square pixels in the drawing's own colors, of one size in everything a game shows | `#1d2b53` | standard |
 | `neon` | dark fill, glowing tubes on the outline and strokes | `#0d0221` | rich |
 | `cozy` | warm, soft colors, as if by lamplight, with a soft shadow under things | `#f6e7d3` | standard |
 

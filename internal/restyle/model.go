@@ -36,7 +36,7 @@ func (m Model) Restyle(ctx context.Context, in Input) (*image.NRGBA, int, error)
 	if err != nil {
 		return nil, 0, fmt.Errorf("restyle model: %w", err)
 	}
-	tol := ToleranceFor(in.Style, src.Bounds())
+	tol := in.tolerance(src.Bounds())
 	return LockToSilhouette(src, styled, 0, tol.Allowance), 0, nil
 }
 

@@ -14,6 +14,8 @@ import (
 const (
 	characterSize = 240.0
 	inkWidth      = 8.0
+	// characterScale draws them at the size of every other sprite.
+	characterScale = SpriteMaxEdge / characterSize
 )
 
 var ink = hexColor("#2b2140")
@@ -24,7 +26,7 @@ func CharacterPNG(name, role string) []byte {
 	h := fnv.New32a()
 	h.Write([]byte(name))
 	sum := h.Sum32()
-	p := newPainter(characterSize, characterSize, 1)
+	p := newPainter(characterSize, characterSize, characterScale)
 	switch role {
 	case "goodie":
 		drawTreasure(p, sum)
@@ -159,7 +161,7 @@ func drawGrump(p *painter, sum uint32) {
 // BonusPNG draws a surprise: the golden star, or the heart that gives a
 // life back.
 func BonusPNG(kind string) []byte {
-	p := newPainter(characterSize, characterSize, 1)
+	p := newPainter(characterSize, characterSize, characterScale)
 	if kind == "heart" {
 		s := union(circle(82, 92, 48), circle(158, 92, 48), polygon(44, 118, 82, 60, 158, 60, 196, 118, 120, 202))
 		p.glow(s, 34, hexColor("#ffd0dc"))

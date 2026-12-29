@@ -39,6 +39,36 @@ type Input struct {
 	// Photo says the sprite is a photo and not a drawing: it keeps its own
 	// shading in every look.
 	Photo bool
+	// Across is how many squares the pixel look makes of the sprite's long
+	// edge, so that every sprite of a game has squares of one size however
+	// large it is shown. 0 is what suits a sprite by itself.
+	Across float64
+	// known is what Apply found out about the sprite already.
+	known *studied
+}
+
+// studied is a sprite and its outline, found once: every style and the guard
+// ask for them again and again.
+type studied struct {
+	img *image.NRGBA
+	// mask is what is opaque, and solid that with the paper showing through
+	// crayon filled in.
+	mask, solid []bool
+	edges       []bool
+}
+
+func study(img *image.NRGBA) *studied {
+	st := &studied{img: img, mask: opaqueMask(img)}
+	st.solid = solidSilhouette(st.mask, img.Bounds().Dx(), img.Bounds().Dy())
+	return st
+}
+
+// lines marks its structural luminance edges.
+func (st *studied) lines() []bool {
+	if st.edges == nil {
+		st.edges = featureEdges(st, false)
+	}
+	return st.edges
 }
 
 // Restyler draws a sprite in a style. pad is how many transparent pixels
@@ -69,12 +99,13 @@ var ErrNoModel = errors.New("restyle: no image model configured")
 // It never returns an error: the worst case is the sprite as drawn.
 func Apply(ctx context.Context, r Restyler, in Input) Output {
 	orig := toNRGBA(in.Sprite)
-	tol := ToleranceFor(in.Style, orig.Bounds())
+	tol := in.tolerance(orig.Bounds())
+	in.known = study(orig)
 	out, pad, err := r.Restyle(ctx, in)
 	if err != nil {
 		return Output{Image: orig, Restyler: r.Name(), FellBack: true, Reason: err.Error()}
 	}
-	f := Measure(orig, out, pad, tol)
+	f := in.known.measure(out, pad, tol)
 	if ok, why := f.Passes(tol); !ok {
 		return Output{Image: orig, Restyler: r.Name(), Fidelity: f, FellBack: true, Reason: why}
 	}
@@ -111,16 +142,21 @@ type Tolerance struct {
 // ToleranceFor returns the guard's tolerance for a style on a sprite of
 // this size. Coarser styles (pixel) may move edges by a block.
 func ToleranceFor(style string, b image.Rectangle) Tolerance {
-	t := Tolerance{EdgeRadius: 3, MinCoverage: 0.95, MaxSpill: 0.02, MinEdgeRecall: 0.7}
-	switch style {
+	return Input{Style: style}.tolerance(b)
+}
+
+func (in Input) tolerance(b image.Rectangle) Tolerance {
+	t := Tolerance{EdgeRadius: max(3, max(b.Dx(), b.Dy())/85), MinCoverage: 0.95, MaxSpill: 0.02, MinEdgeRecall: 0.7}
+	switch in.Style {
 	case "sticker":
 		t.Allowance = stickerBorder(b)
 	case "pixel":
-		blk := pixelBlock(b)
-		t.Allowance, t.EdgeRadius = blk, blk
+		blk := in.block(b)
+		// Small squares may still move a stroke as far as it is wide.
+		t.Allowance, t.EdgeRadius = blk, max(blk, max(b.Dx(), b.Dy())/48)
 		t.MinCoverage, t.MinEdgeRecall = 0.88, 0.5
 	case "neon":
-		t.Allowance = 1
+		t.Allowance = neonTube(b)
 	}
 	return t
 }
@@ -155,18 +191,22 @@ func (f Fidelity) Passes(t Tolerance) (bool, string) {
 
 // Measure compares a restyled sprite (offset by pad) with its original.
 func Measure(orig, out *image.NRGBA, pad int, t Tolerance) Fidelity {
-	ob := orig.Bounds()
+	return study(orig).measure(out, pad, t)
+}
+
+func (st *studied) measure(out *image.NRGBA, pad int, t Tolerance) Fidelity {
+	ob := st.img.Bounds()
 	w, h := ob.Dx(), ob.Dy()
 	if w == 0 || h == 0 || out == nil {
 		return Fidelity{}
 	}
-	mask := opaqueMask(orig)
+	mask := st.mask
 	// The silhouette grown by the style's allowance, in the result's
 	// (padded) frame, so a sticker border in the padding is allowed.
 	obb := out.Bounds()
 	dw, dh := obb.Dx(), obb.Dy()
 	placed := make([]bool, dw*dh)
-	for i, in := range solidSilhouette(mask, w, h) {
+	for i, in := range st.solid {
 		x, y := i%w+pad, i/w+pad
 		if in && x < dw && y < dh {
 			placed[y*dw+x] = true
@@ -193,7 +233,7 @@ func Measure(orig, out *image.NRGBA, pad int, t Tolerance) Fidelity {
 			}
 		}
 	}
-	srcEdges := innerStrokes(orig, mask)
+	srcEdges := st.innerStrokes()
 	dstEdges := edges(out)
 	total, hit := 0, 0
 	for i, e := range srcEdges {
@@ -329,16 +369,16 @@ func dilate(m []bool, w, h, r int) []bool {
 
 // innerStrokes marks the drawing's structural edges well inside the
 // silhouette (clear of the outline), which is where its features are.
-func innerStrokes(img *image.NRGBA, mask []bool) []bool {
-	b := img.Bounds()
+func (st *studied) innerStrokes() []bool {
+	b := st.img.Bounds()
 	w, h := b.Dx(), b.Dy()
-	solid := solidSilhouette(mask, w, h)
-	inside := make([]bool, len(mask))
+	solid := st.solid
+	inside := make([]bool, len(solid))
 	for i, in := range solid {
 		inside[i] = !in
 	}
 	outside := dilate(inside, w, h, 2+blurRadius(b))
-	all := lumaEdges(img)
+	all := append([]bool(nil), st.lines()...)
 	for i := range all {
 		all[i] = all[i] && !outside[i] && solid[i]
 	}
@@ -427,20 +467,17 @@ func blurRadius(b image.Rectangle) int { return max(1, max(b.Dx(), b.Dy())/90) }
 // edges marks structural edges: a jump in smoothed luminance (a stroke,
 // a boundary between coloured parts) or the silhouette's own outline,
 // whatever colour the page behind it is.
-func edges(img *image.NRGBA) []bool { return featureEdges(img, true) }
-
-// lumaEdges marks structural luminance edges only.
-func lumaEdges(img *image.NRGBA) []bool { return featureEdges(img, false) }
+func edges(img *image.NRGBA) []bool { return featureEdges(study(img), true) }
 
 // featureEdges finds edges on a cleaned-up copy of the sprite: small gaps
 // in the silhouette (paper showing through crayon) take the luminance of
 // the paint around them and the result is smoothed, so texture is not
 // mistaken for a feature.
-func featureEdges(img *image.NRGBA, withOutline bool) []bool {
+func featureEdges(st *studied, withOutline bool) []bool {
+	img := st.img
 	b := img.Bounds()
 	w, h := b.Dx(), b.Dy()
-	mask := opaqueMask(img)
-	solid := solidSilhouette(mask, w, h)
+	mask, solid := st.mask, st.solid
 	l := make([]float64, w*h)
 	wt := make([]float64, w*h)
 	for y := 0; y < h; y++ {
@@ -471,6 +508,12 @@ func featureEdges(img *image.NRGBA, withOutline bool) []bool {
 		}
 	}
 	sobel := func(ch []float64, x, y int) float64 {
+		if i := y*w + x; x > 0 && y > 0 && x < w-1 && y < h-1 {
+			up, mid, down := ch[i-w-1:i-w+2:i-w+2], ch[i-1:i+2:i+2], ch[i+w-1:i+w+2:i+w+2]
+			gx := up[2] - up[0] + 2*(mid[2]-mid[0]) + down[2] - down[0]
+			gy := down[0] - up[0] + 2*(down[1]-up[1]) + down[2] - up[2]
+			return gx*gx + gy*gy
+		}
 		at := func(x, y int) float64 {
 			x = max(0, min(w-1, x))
 			y = max(0, min(h-1, y))
@@ -512,20 +555,25 @@ func boxBlur(v []float64, w, h, r int) []float64 {
 			}
 		}
 	}
+	// Down the columns a row at a time, which is how the numbers lie.
 	out := make([]float64, len(v))
-	for x := 0; x < w; x++ {
-		sum, n := 0.0, 0
-		for y := -r; y < h+r; y++ {
-			if y+r < h && y+r >= 0 {
-				sum += tmp[(y+r)*w+x]
-				n++
+	sum, n := make([]float64, w), 0
+	for y := -r; y < h; y++ {
+		if in := y + r; in < h {
+			for x, t := range tmp[in*w : in*w+w] {
+				sum[x] += t
 			}
-			if y-r-1 >= 0 && y-r-1 < h {
-				sum -= tmp[(y-r-1)*w+x]
-				n--
+			n++
+		}
+		if gone := y - r - 1; gone >= 0 {
+			for x, t := range tmp[gone*w : gone*w+w] {
+				sum[x] -= t
 			}
-			if y >= 0 && y < h {
-				out[y*w+x] = sum / float64(n)
+			n--
+		}
+		if y >= 0 {
+			for x, t := range sum {
+				out[y*w+x] = t / float64(n)
 			}
 		}
 	}

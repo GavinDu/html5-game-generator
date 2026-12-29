@@ -33,13 +33,13 @@ func LooksLikePhoto(img image.Image) bool {
 }
 
 // photoLook draws a photo in a style. pad is as in Restyler.
-func photoLook(src *image.NRGBA, style string) (out *image.NRGBA, pad int, ok bool) {
-	switch style {
+func photoLook(src *image.NRGBA, in Input) (out *image.NRGBA, pad int, ok bool) {
+	switch in.Style {
 	case "sticker":
 		pad = stickerBorder(src.Bounds())
 		return photoSticker(src, pad), pad, true
 	case "pixel":
-		return photoPixels(src, pixelBlock(src.Bounds())), 0, true
+		return photoPixels(src, in.block(src.Bounds())), 0, true
 	case "neon":
 		return photoNeon(src), 0, true
 	}
@@ -85,11 +85,10 @@ func photoSticker(src *image.NRGBA, pad int) *image.NRGBA {
 
 // photoPixels draws a photo in squares, each the mean of what it covers in
 // steps of brightness, with more contrast than the photo has so that shapes
-// still read. It uses smaller squares than a drawing needs.
+// still read.
 func photoPixels(src *image.NRGBA, blk int) *image.NRGBA {
 	b := src.Bounds()
 	w, h := b.Dx(), b.Dy()
-	blk = max(2, blk*3/4)
 	out := image.NewNRGBA(image.Rect(0, 0, w, h))
 	step := func(v float64) uint8 {
 		v = 128 + (v-128)*1.18
@@ -120,7 +119,8 @@ func photoNeon(src *image.NRGBA) *image.NRGBA {
 	b := src.Bounds()
 	w, h := b.Dx(), b.Dy()
 	mask := opaqueMask(src)
-	glow := dilate(mask, w, h, 2)
+	wide := neonTube(b) + 1
+	glow := dilate(mask, w, h, wide)
 	tube := fromHSV(0.5, 0.75, 1)
 	out := image.NewNRGBA(image.Rect(0, 0, w, h))
 	for i, on := range mask {
@@ -135,7 +135,7 @@ func photoNeon(src *image.NRGBA) *image.NRGBA {
 			continue
 		}
 		edge := false
-		for d := 1; d <= 2 && !edge; d++ {
+		for d := 1; d <= wide && !edge; d++ {
 			edge = x < d || y < d || x >= w-d || y >= h-d || !mask[i-d] || !mask[i+d] || !mask[i-d*w] || !mask[i+d*w]
 		}
 		if edge {

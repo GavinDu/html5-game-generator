@@ -28,7 +28,7 @@ const (
 	heroWalkSize = 84.0
 	findSize     = 46.0
 	coverSize    = 84.0
-	keeperSize   = 124.0
+	keeperSize   = 108.0
 	wheelSize    = 172.0
 	waySize      = 86.0
 	troubleSize  = 60.0

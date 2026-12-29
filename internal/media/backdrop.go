@@ -21,7 +21,14 @@ var Places = []string{"ship", "reef", "kelp", "grotto", "castle", "moon", "meado
 
 const (
 	sceneW, sceneH = 390.0, 844.0
-	sceneScale     = 2.0 // sharp on a phone, 780x1688
+	// SceneScale is how many pixels a place has for one of the game's own:
+	// sharp on every iPhone and iPad, 1092x2363.
+	SceneScale = 2.8
+	// SceneSquare is one square of the pixel look, in the game's own pixels.
+	// Every picture of a game has squares of this size.
+	SceneSquare = 1.5
+	// sceneBlock is how many pixels such a square is made of.
+	sceneBlock = 4
 )
 
 // sceneBase is each scene's own background color: what shows before the
@@ -112,15 +119,15 @@ func BackdropPNG(scene, style string) ([]byte, bool) {
 	if v, ok := backdrops.Load(key); ok {
 		return v.([]byte), true
 	}
-	scale := sceneScale
+	scale := SceneScale
 	if style == "pixel" {
-		scale = 0.2 // big square pixels, enlarged below
+		scale = 1 / float64(SceneSquare) // square pixels, enlarged below
 	}
 	s := &stage{p: newPainter(sceneW, sceneH, scale), style: style}
 	s.p.hard = style == "pixel"
 	paint(s)
 	if style == "pixel" {
-		s.p = enlarge(s.p, 10)
+		s.p = enlarge(s.p, sceneBlock)
 	}
 	out := s.p.png()
 	backdrops.Store(key, out)

@@ -24,6 +24,7 @@ import (
 	"doodlequest/internal/media"
 	"doodlequest/internal/model"
 	"doodlequest/internal/restyle"
+	"doodlequest/internal/rules"
 	"doodlequest/internal/store"
 	"doodlequest/internal/templates"
 	"doodlequest/internal/validator"
@@ -70,6 +71,8 @@ type Runner struct {
 	designs  DesignOptions
 	// restyleEditor is the image model ART restyles with before the
 	// procedural restylers; nil draws styles procedurally only.
+	// judge is ConfigureJudge's; nil asks nobody.
+	judge          rules.Judge
 	restyleEditor  restyle.ImageEditor
 	restyleTimeout time.Duration
 	// onReady is told about a game that has just become ready, before its
@@ -179,7 +182,7 @@ func (r *Runner) AnalyzeImage(ctx context.Context, images []model.ImageInput, ke
 		return nil, nil, nil, &InputError{err}
 	}
 	jpeg := media.EncodeJPEG(media.OnWhite(media.Downscale(img, media.SourceMaxEdge)), 85)
-	a, usage, err := r.analyzer.Analyze(ctx, jpeg, keywords)
+	a, usage, err := r.analyzer.Analyze(ctx, toRead(jpeg), keywords)
 	if err != nil {
 		return nil, nil, usage, err
 	}
@@ -602,6 +605,7 @@ func (r *Runner) runRemaining(jobID string) {
 				markRemixLineage(canonicalIR, parent)
 			}
 		}
+		r.keepRules(job.GameID, canonicalIR, compiled)
 		// The package names every capability the game uses, derived
 		// from its content, so a host lacking one refuses it up front.
 		gameir.DeclareRequiredCapabilities(canonicalIR)
