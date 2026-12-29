@@ -55,6 +55,9 @@ func contentProblem(k *model.ContentKit) string {
 		if a.Role == "place" && !hasImage {
 			return fmt.Sprintf("assets[%d]: only a picture can be the place", n)
 		}
+		if err := media.ValidPersonCut(a.Figure); err != nil {
+			return fmt.Sprintf("assets[%d].%s", n, err)
+		}
 		if a.Role != "" {
 			if !slices.Contains(creative.ContentRoles, a.Role) {
 				return fmt.Sprintf("assets[%d].role must be one of %s", n, strings.Join(creative.ContentRoles, ", "))
@@ -135,7 +138,7 @@ type decodedContent struct {
 func decodeContent(k *model.ContentKit) (*decodedContent, error) {
 	out := &decodedContent{input: &pipeline.ContentInput{Story: k.Story, Title: k.Title, Mood: k.Mood}, pictures: map[string][]byte{}}
 	for i, a := range k.Assets {
-		piece := pipeline.ContentPiece{Caption: a.Caption, Text: a.Text, Role: a.Role}
+		piece := pipeline.ContentPiece{Caption: a.Caption, Text: a.Text, Role: a.Role, Figure: a.Figure}
 		if a.Image != nil && strings.TrimSpace(a.Image.DataURL) != "" {
 			img, err := media.DecodeDataURL(a.Image.DataURL)
 			if err != nil {

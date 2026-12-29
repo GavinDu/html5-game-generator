@@ -1,10 +1,8 @@
 package media
 
 import (
-	"bytes"
 	"image"
 	"image/color"
-	"image/png"
 	"math"
 )
 
@@ -22,26 +20,18 @@ const (
 	maxFace   = 74.0
 )
 
-// FacePNG draws a face on a sprite with a see-through background. It returns
-// the sprite as it was when there is no part wide enough for one, or when it
-// can't be read.
-func FacePNG(sprite []byte) []byte {
-	src, err := png.Decode(bytes.NewReader(sprite))
-	if err != nil {
-		return sprite
-	}
-	x, y, r := roomiest(src)
-	r = math.Min(r*faceShare, maxFace)
-	if r < minFace {
-		return sprite
-	}
+// withFace draws a face on a picture with a see-through background. It
+// returns the picture itself when no part is wide enough for one.
+func withFace(src *image.NRGBA) *image.NRGBA {
 	b := src.Bounds()
-	p := newPainter(float64(b.Dx()), float64(b.Dy()), 1)
-	for py := 0; py < b.Dy(); py++ {
-		for px := 0; px < b.Dx(); px++ {
-			p.img.Set(px, py, src.At(b.Min.X+px, b.Min.Y+py))
-		}
+	k := math.Max(1, float64(max(b.Dx(), b.Dy()))/SpriteMaxEdge)
+	x, y, r := roomiest(src)
+	r = math.Min(r*faceShare, maxFace*k)
+	if r < minFace*k {
+		return src
 	}
+	p := newPainter(float64(b.Dx()), float64(b.Dy()), 1)
+	copy(p.img.Pix, src.Pix)
 	ink, white, blush := color.NRGBA{38, 32, 48, 255}, color.NRGBA{255, 255, 255, 255}, color.NRGBA{255, 122, 140, 150}
 	for _, side := range []float64{-1, 1} {
 		ex, ey := x+side*r*0.42, y-r*0.16
@@ -67,7 +57,7 @@ func FacePNG(sprite []byte) []byte {
 	}
 	p.fill(smile(r*0.2), white)
 	p.fill(smile(r*0.11), ink)
-	return p.png()
+	return p.img
 }
 
 // roomiest is the middle and the radius of the largest circle that fits on

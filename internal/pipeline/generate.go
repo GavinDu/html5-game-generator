@@ -271,9 +271,9 @@ func (r *Runner) renderPlannedArt(gameID string, doc *model.DesignDoc, cut map[s
 	}
 	boxes := map[string]*[4]float64{}
 	refs := map[string]string{}
-	faces := map[string]bool{}
+	finish := map[string]media.Finish{}
 	for _, e := range doc.Elements {
-		faces[e.ID] = e.Face && e.ID == doc.Recipe.Hero.Sprite
+		finish[e.ID] = media.Finish{Person: e.Figure, Name: e.Label, Scene: doc.Recipe.Scene, Face: e.Face && e.ID == doc.Recipe.Hero.Sprite}
 		boxes[e.ID] = e.Box
 		refs[e.ID] = e.SourceRef
 	}
@@ -296,11 +296,16 @@ func (r *Runner) renderPlannedArt(gameID string, doc *model.DesignDoc, cut map[s
 				continue
 			}
 		} else if src != nil {
-			if data, err := media.Cutout(src, *boxes[ref.ElementID]); err == nil {
-				if faces[ref.ElementID] {
-					data = media.FacePNG(data)
+			// Whatever the photo cut off is finished here: no game shows half
+			// of somebody.
+			if data, how, err := media.WholeSprite(src, *boxes[ref.ElementID], finish[ref.ElementID]); err == nil {
+				if from := refs[ref.ElementID]; how != media.FinishedWhole && contentRefPattern.MatchString(from) {
+					if whole := media.WholePicture(src, finish[ref.ElementID]); whole != nil {
+						out.put(ContentWholeArtifact(from), whole, "image/png")
+					}
 				}
-				out.put(ref.URI, r.restyleSprite(data, style, ref.Alt, gameID), "image/png")
+				photo := media.IsCutout(src) || media.IsPhoto(src)
+				out.put(ref.URI, r.restyleSprite(data, style, ref.Alt, gameID, photo), "image/png")
 				cut[ref.AssetID] = true
 				continue
 			}
@@ -354,13 +359,13 @@ func (r *Runner) renderProceduralSprite(gameID string, ref spriteRef, style stri
 	if ref.Procedure == "bonus" {
 		data = media.BonusPNG(ref.Kind)
 	}
-	out.put(ref.URI, r.restyleSprite(data, style, ref.Alt, gameID), "image/png")
+	out.put(ref.URI, r.restyleSprite(data, style, ref.Alt, gameID, false), "image/png")
 }
 
 // restyleSprite draws one sprite PNG in a style. "drawn" (every genre's
 // default) returns the bytes untouched; any failure returns them as well,
-// so restyling can never cost a game its art.
-func (r *Runner) restyleSprite(data []byte, style, label, gameID string) []byte {
+// so restyling can never cost a game its art. A photo keeps its shading.
+func (r *Runner) restyleSprite(data []byte, style, label, gameID string, photo bool) []byte {
 	if style == "" || style == "drawn" {
 		return data
 	}
@@ -369,7 +374,7 @@ func (r *Runner) restyleSprite(data []byte, style, label, gameID string) []byte 
 		return data
 	}
 	ctx := context.Background()
-	in := restyle.Input{Sprite: img, Style: style, Label: label}
+	in := restyle.Input{Sprite: img, Style: style, Label: label, Photo: photo && restyle.LooksLikePhoto(img)}
 	var out restyle.Output
 	if r.restyleEditor != nil {
 		timeout := r.restyleTimeout

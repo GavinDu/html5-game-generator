@@ -36,6 +36,9 @@ type Element struct {
 	// Face draws a small face on the picture: a photo of a thing (a cup, a
 	// motorcycle) that plays the hero.
 	Face bool `json:"face,omitempty"`
+	// Figure is how much of a person the picture shows before its edge cuts
+	// them off (media.PersonCuts), so the rest of them can be drawn.
+	Figure string `json:"figure,omitempty"`
 }
 
 type ImageInput struct {
@@ -119,6 +122,9 @@ type ContentAsset struct {
 	Text    string      `json:"text,omitempty"`
 	Caption string      `json:"caption,omitempty"`
 	Role    string      `json:"role,omitempty"`
+	// Figure says that the picture is of a person whom its edge cuts off, and
+	// how much of them it shows: head, chest, waist or knees.
+	Figure string `json:"figure,omitempty"`
 }
 
 // Gist is the part of a creator's content a generated game must keep.

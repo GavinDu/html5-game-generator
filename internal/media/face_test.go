@@ -1,14 +1,12 @@
 package media
 
 import (
-	"bytes"
 	"image"
 	"image/color"
-	"image/png"
 	"testing"
 )
 
-func disc(w, h int, r float64) []byte {
+func disc(w, h int, r float64) *image.NRGBA {
 	img := image.NewNRGBA(image.Rect(0, 0, w, h))
 	for y := 0; y < h; y++ {
 		for x := 0; x < w; x++ {
@@ -17,21 +15,18 @@ func disc(w, h int, r float64) []byte {
 			}
 		}
 	}
-	var b bytes.Buffer
-	_ = png.Encode(&b, img)
-	return b.Bytes()
+	return img
 }
 
 func TestAFaceIsDrawnWhereThereIsRoom(t *testing.T) {
 	cup := disc(240, 240, 90)
-	got := FacePNG(cup)
-	if bytes.Equal(got, cup) {
+	after := withFace(cup)
+	if after == cup {
 		t.Fatal("no face")
 	}
-	before, _ := png.Decode(bytes.NewReader(cup))
-	after, err := png.Decode(bytes.NewReader(got))
-	if err != nil || after.Bounds() != before.Bounds() {
-		t.Fatal(err, after.Bounds())
+	before := cup
+	if after.Bounds() != before.Bounds() {
+		t.Fatal(after.Bounds())
 	}
 	changed := 0
 	for y := 0; y < 240; y++ {
@@ -50,10 +45,7 @@ func TestAFaceIsDrawnWhereThereIsRoom(t *testing.T) {
 		t.Errorf("only %d pixels changed", changed)
 	}
 	thin := disc(240, 240, 14)
-	if !bytes.Equal(FacePNG(thin), thin) {
+	if withFace(thin) != thin {
 		t.Error("a face was drawn on something too small for one")
-	}
-	if junk := []byte("no picture"); !bytes.Equal(FacePNG(junk), junk) {
-		t.Error("what can't be read stays as it is")
 	}
 }

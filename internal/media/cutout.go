@@ -112,32 +112,25 @@ func Downscale(img image.Image, maxEdge int) *image.RGBA {
 const CutoutMaxEdge = 2 * SpriteMaxEdge
 
 // IsCutout reports a picture whose subject was already cut out before it
-// was sent: at least a tenth of it is see-through, and so is most of its
-// edge.
+// was sent: at least a twelfth of it is see-through. A subject that fills its
+// photo touches most of the picture's edge and is a cut-out all the same.
 func IsCutout(img image.Image) bool {
 	if o, ok := img.(interface{ Opaque() bool }); ok && o.Opaque() {
 		return false
 	}
 	b := img.Bounds()
 	step := max(1, max(b.Dx(), b.Dy())/200)
-	clear, n, edgeClear, edge := 0, 0, 0, 0
+	clear, n := 0, 0
 	for y := b.Min.Y; y < b.Max.Y; y += step {
 		for x := b.Min.X; x < b.Max.X; x += step {
 			_, _, _, a := img.At(x, y).RGBA()
 			n++
-			atEdge := x == b.Min.X || y == b.Min.Y || x+step >= b.Max.X || y+step >= b.Max.Y
-			if atEdge {
-				edge++
-			}
 			if a < 0x4000 {
 				clear++
-				if atEdge {
-					edgeClear++
-				}
 			}
 		}
 	}
-	return clear*10 >= n && edgeClear*2 > edge
+	return clear*12 >= n
 }
 
 // OnWhite puts a cut-out picture on white, for whoever reads only JPEG.
@@ -160,21 +153,12 @@ func EncodeJPEG(img image.Image, quality int) []byte {
 // remaining artwork and returns a transparent PNG whose long edge is at most
 // SpriteMaxEdge. It fails when the box is degenerate or nothing remains.
 func Cutout(src image.Image, box [4]float64) ([]byte, error) {
-	b := src.Bounds()
-	for _, v := range box {
-		if math.IsNaN(v) || v < 0 || v > 1 {
-			return nil, fmt.Errorf("box %v must be normalized to 0..1", box)
-		}
+	r, err := boxIn(src, box)
+	if err != nil {
+		return nil, err
 	}
-	x0 := b.Min.X + int(math.Floor(box[0]*float64(b.Dx())))
-	y0 := b.Min.Y + int(math.Floor(box[1]*float64(b.Dy())))
-	x1 := b.Min.X + int(math.Ceil(box[2]*float64(b.Dx())))
-	y1 := b.Min.Y + int(math.Ceil(box[3]*float64(b.Dy())))
-	if x1-x0 < 8 || y1-y0 < 8 {
-		return nil, fmt.Errorf("box %v is too small to cut out", box)
-	}
-	crop := image.NewRGBA(image.Rect(0, 0, x1-x0, y1-y0))
-	draw.Draw(crop, crop.Bounds(), src, image.Pt(x0, y0), draw.Src)
+	crop := image.NewRGBA(image.Rect(0, 0, r.Dx(), r.Dy()))
+	draw.Draw(crop, crop.Bounds(), src, r.Min, draw.Src)
 
 	// A subject that came cut out keeps its own outline: looking for a
 	// background again would eat into anything pale.
@@ -191,6 +175,35 @@ func Cutout(src image.Image, box [4]float64) ([]byte, error) {
 		return nil, err
 	}
 	return buf.Bytes(), nil
+}
+
+// boxIn is a normalized box in a picture's own pixels.
+func boxIn(src image.Image, box [4]float64) (image.Rectangle, error) {
+	b := src.Bounds()
+	for _, v := range box {
+		if math.IsNaN(v) || v < 0 || v > 1 {
+			return image.Rectangle{}, fmt.Errorf("box %v must be normalized to 0..1", box)
+		}
+	}
+	x0 := b.Min.X + int(math.Floor(box[0]*float64(b.Dx())))
+	y0 := b.Min.Y + int(math.Floor(box[1]*float64(b.Dy())))
+	x1 := b.Min.X + int(math.Ceil(box[2]*float64(b.Dx())))
+	y1 := b.Min.Y + int(math.Ceil(box[3]*float64(b.Dy())))
+	if x1-x0 < 8 || y1-y0 < 8 {
+		return image.Rectangle{}, fmt.Errorf("box %v is too small to cut out", box)
+	}
+	return image.Rect(x0, y0, x1, y1), nil
+}
+
+// boxed crops a picture that came cut out to a box.
+func boxed(src image.Image, box [4]float64) (*image.NRGBA, error) {
+	r, err := boxIn(src, box)
+	if err != nil {
+		return nil, err
+	}
+	out := image.NewNRGBA(image.Rect(0, 0, r.Dx(), r.Dy()))
+	draw.Draw(out, out.Bounds(), src, r.Min, draw.Src)
+	return out, nil
 }
 
 // removeBorderBackground estimates the background colour from the crop's

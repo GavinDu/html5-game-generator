@@ -36,6 +36,9 @@ type Input struct {
 	// restyler must keep. Procedural restylers keep meaning by keeping
 	// the strokes and do not read it.
 	Label string
+	// Photo says the sprite is a photo and not a drawing: it keeps its own
+	// shading in every look.
+	Photo bool
 }
 
 // Restyler draws a sprite in a style. pad is how many transparent pixels

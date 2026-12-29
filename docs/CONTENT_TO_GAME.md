@@ -61,6 +61,7 @@ game: `intent`, `keywords`, `genre`, `style`, `auto_confirm`.
 | `caption` | up to 80 characters; says what a picture is |
 | `text` | up to 280 characters |
 | `role` | `hero`, `goodie`, `hazard`, `scenery`, `friend` or `place`; one hero, at most 4 goodies, 2 hazards and 4 places. A `friend` is met on an adventure and looks on in any other game. A `place` is a picture that becomes the scene behind play |
+| `figure` | `head`, `chest`, `waist` or `knees`: the picture is of a person whom the photo cuts off, and this is how much of them it shows. `GET /v1/templates` says `limits.figures` when it is understood |
 | `story` | up to 6 beats of up to 120 characters |
 | `title` | up to 60 characters |
 | `mood` | `adventurous`, `calm`, `spooky` or `playful` |
@@ -83,6 +84,33 @@ once, one for each thing in the pool. What has no role stands in the row, or
 one to three in each place of an adventure.
 `TestEveryPictureOfAFullKitIsInTheGame` makes a full kit in every way to
 play and looks for every picture.
+
+### Nobody is half cut off
+
+A photo often ends in the middle of its subject. The app keeps a margin around
+a cut-out wherever the photo has one, so solid pixels on the picture's own edge
+mean that the photo ended there. `media.WholeSprite` finishes every such
+picture, and the first of these that fits is used:
+
+| What is missing | What the game shows |
+| --- | --- |
+| a tip: an ear, a paw, the top of somebody's hair | the end rounded off |
+| part of something round (a flower, a ball) or the same on both sides (a butterfly) | the missing part, taken from the part that shows |
+| a person below the head, chest, waist or knees (`figure`) | a drawn body in the color of their clothes. The photo itself is not changed, and no photo-like body is ever made up |
+| anything else cut off below | it sits in something drawn that suits the scene: a basket, a boat, a car or a cloud |
+| a side, or several | a round badge whose rim is the photo's edge |
+
+A photo that arrives without a cut-out becomes a badge as well. Telling a
+subject from its background takes a model, which the phone has and this server
+does not; wiping the background's color away works for a drawing on paper and
+tears a photo up. `media.IsPhoto` tells the two apart by how plain the
+picture's edge is.
+
+A finished picture is square, since the player draws every picture in a square,
+and a photo keeps its shading in every look (`restyle.Input.Photo`). A comic
+shows the finished picture too (`source/asset_<n>.whole.png`, as private as the
+original). `TestNoGameShowsHalfOfSomebody` makes a game in every way to play
+from cut-off pictures and looks for cut edges.
 
 ### Pictures of places
 

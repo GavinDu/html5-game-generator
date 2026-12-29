@@ -142,6 +142,9 @@ type contentLimits struct {
 	// Cutouts says a picture may arrive with its subject already cut out,
 	// as a PNG with a see-through background.
 	Cutouts bool `json:"cutouts"`
+	// Figures says a picture of a person may say how much of them it shows
+	// (figure), and the game draws the rest.
+	Figures bool `json:"figures"`
 }
 
 // packStyle is a style with the background its games have ("" keeps the
@@ -162,7 +165,7 @@ func artPath(dir, item string) string {
 func (s *Server) handleTemplates(w http.ResponseWriter, r *http.Request) {
 	v := templatesView{
 		Limits: contentLimits{Pictures: creative.MaxContentImages, Pieces: creative.MaxContentAssets,
-			Goodies: recipe.MaxGoodies, Hazards: recipe.MaxHazards, Friends: templates.MaxMeet, Places: recipe.MaxPhotos, Cutouts: true},
+			Goodies: recipe.MaxGoodies, Hazards: recipe.MaxHazards, Friends: templates.MaxMeet, Places: recipe.MaxPhotos, Cutouts: true, Figures: true},
 		Leanings: s.leaningsFor(r),
 	}
 	for _, id := range templates.Plays {

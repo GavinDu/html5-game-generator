@@ -18,6 +18,11 @@ func (Procedural) Name() string { return "procedural" }
 
 func (Procedural) Restyle(_ context.Context, in Input) (*image.NRGBA, int, error) {
 	src := toNRGBA(in.Sprite)
+	if in.Photo {
+		if out, pad, ok := photoLook(src, in.Style); ok {
+			return out, pad, nil
+		}
+	}
 	switch in.Style {
 	case "", "drawn":
 		return src, 0, nil
