@@ -7,8 +7,11 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"strings"
+	"syscall"
+	"time"
 
 	"doodlequest/internal/api"
 	"doodlequest/internal/designer"
@@ -42,7 +45,7 @@ func Run() {
 	if storePath == "" {
 		storePath = filepath.Join("telemetry", "store-state.json")
 	}
-	st, err := openPersistentStore(storePath)
+	st, live, err := openLiveStore(storePath)
 	if err != nil {
 		log.Fatalf("refusing to serve without durable game store: %v", err)
 	}
@@ -54,6 +57,7 @@ func Run() {
 	if err != nil {
 		log.Fatalf("inventory: %v", err)
 	}
+	addRestoredGames(st)
 	// Persisted goroutines cannot resume across restarts. Retire orphaned
 	// queued/running work before accepting creator requests; awaiting-confirm
 	// questionnaires and completed releases remain intact.
@@ -122,8 +126,25 @@ func Run() {
 		port = "8080"
 	}
 	addr := ":" + port
-	log.Printf("doodlequest listening on %s", addr)
-	if err := http.ListenAndServe(addr, srv.Routes()); err != nil {
-		log.Fatal(err)
+	if err := live.settle(); err != nil {
+		log.Fatalf("refusing to serve: the games could not be saved in the database: %v", err)
 	}
+	live.followOthers(st)
+	// A publish stops this server with SIGTERM. Finish the requests in hand
+	// and save what still waits.
+	stopping, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	server := &http.Server{Addr: addr, Handler: srv.Routes()}
+	served := make(chan error, 1)
+	go func() { served <- server.ListenAndServe() }()
+	log.Printf("doodlequest listening on %s", addr)
+	select {
+	case err := <-served:
+		log.Fatal(err)
+	case <-stopping.Done():
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+	defer cancel()
+	_ = server.Shutdown(ctx)
+	live.close()
 }

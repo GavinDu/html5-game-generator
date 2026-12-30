@@ -99,6 +99,9 @@ type MemoryStore struct {
 	persistenceTargetPath string
 	persistenceConfigured bool
 	persistenceErr        string
+	// sink, when set, keeps every record that changes in place of the
+	// snapshot file (AttachSink).
+	sink Sink
 	// batches is how many Batch calls are running; saves wait for them.
 	batches int
 }
@@ -180,7 +183,20 @@ func (s *MemoryStore) EnablePersistence(path string) error {
 func (s *MemoryStore) PersistenceStatus() (enabled bool, healthy bool) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
+	if s.sink != nil {
+		h, ok := s.sink.(interface{ Healthy() bool })
+		return true, s.persistenceErr == "" && (!ok || h.Healthy())
+	}
 	return s.persistenceConfigured, s.persistenceErr == ""
+}
+
+// SurvivesRepublish reports whether saved games outlive the server's own
+// disk. A published Replit app starts each publish on a fresh disk, so games
+// kept only in the snapshot file last until the next publish.
+func (s *MemoryStore) SurvivesRepublish() bool {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.sink != nil
 }
 
 func (s *MemoryStore) setPersistenceError(err error) {
@@ -348,6 +364,7 @@ func (s *MemoryStore) CreateIngest(r *model.IngestResult) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.ingests[r.IngestID] = clone(r)
+	s.changedLocked(KindIngest, r.IngestID)
 	s.persistLocked()
 }
 
@@ -362,6 +379,7 @@ func (s *MemoryStore) CreateGame(g *model.Game) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.games[g.ID] = clone(g)
+	s.changedLocked(KindGame, g.ID)
 	s.persistLocked()
 }
 
@@ -376,6 +394,7 @@ func (s *MemoryStore) UpdateGame(g *model.Game) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.games[g.ID] = clone(g)
+	s.changedLocked(KindGame, g.ID)
 	s.persistLocked()
 }
 
@@ -411,6 +430,8 @@ func (s *MemoryStore) CreateJob(j *model.Job) {
 	defer s.mu.Unlock()
 	s.jobs[j.ID] = clone(j)
 	s.jobsByGame[j.GameID] = j.ID
+	s.changedLocked(KindJob, j.ID)
+	s.changedLocked(KindJobIndex, j.GameID)
 	s.persistLocked()
 }
 
@@ -438,6 +459,7 @@ func (s *MemoryStore) UpdateJob(j *model.Job) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.jobs[j.ID] = clone(j)
+	s.changedLocked(KindJob, j.ID)
 	s.persistLocked()
 }
 
@@ -456,6 +478,7 @@ func (s *MemoryStore) CreateGroup(gr *model.Group) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.groups[gr.ID] = clone(gr)
+	s.changedLocked(KindGroup, gr.ID)
 	s.persistLocked()
 }
 
@@ -470,6 +493,7 @@ func (s *MemoryStore) UpdateGroup(gr *model.Group) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.groups[gr.ID] = clone(gr)
+	s.changedLocked(KindGroup, gr.ID)
 	s.persistLocked()
 }
 
@@ -498,7 +522,12 @@ func (s *MemoryStore) PutArtifacts(gameID string, files map[string]Artifact) {
 		s.artifacts[gameID] = make(map[string]Artifact)
 	}
 	for name, f := range files {
+		old, had := s.artifacts[gameID][name]
 		s.artifacts[gameID][name] = f
+		// Shipped games are loaded again at every start, mostly unchanged.
+		if !had || !old.same(f) {
+			s.artifactChangedLocked(gameID, name)
+		}
 	}
 	s.persistLocked()
 }

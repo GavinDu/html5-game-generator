@@ -174,6 +174,7 @@ func persistSocialEvent(ev socialEvent) {
 	}
 	_, _ = f.Write(append(data, '\n'))
 	_ = f.Close()
+	copyLine(liveSocialEvents, data)
 }
 
 func (s *Server) loadSocialState() {
@@ -297,7 +298,11 @@ func (s *Server) persistSocialStateLocked() error {
 	if err := os.WriteFile(tmp, data, 0o600); err != nil {
 		return err
 	}
-	return os.Rename(tmp, path)
+	if err := os.Rename(tmp, path); err != nil {
+		return err
+	}
+	copyDocument(liveSocialState, data)
+	return nil
 }
 
 func (s *Server) registerSocialRoutes(mux *http.ServeMux) {
