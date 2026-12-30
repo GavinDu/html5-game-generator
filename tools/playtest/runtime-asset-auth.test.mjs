@@ -72,7 +72,7 @@ test('actual installed private asset policy denies redirects while preserving so
 });
 
 test('neither private image nor WebAudio transfer can silently follow HTTP redirects', () => {
-  const imageStart = source.indexOf('async function loadTexture(asset) {');
+  const imageStart = source.indexOf('async function loadTexture(asset, id) {');
   const audioStart = source.indexOf('play(url, assetId, preloadOnly = false) {');
   assert.ok(imageStart > 0 && audioStart > 0);
   const image = source.slice(imageStart, source.indexOf('const objectURL = URL.createObjectURL(imageBlob)', imageStart));
