@@ -23,7 +23,6 @@ import (
 	"doodlequest/internal/media"
 	"doodlequest/internal/model"
 	"doodlequest/internal/recipe"
-	"doodlequest/internal/templates"
 )
 
 // remixTitleRunes is the recipe title limit.
@@ -167,14 +166,19 @@ func (r *Runner) renderRemixArt(gameID string, parent *model.Game, doc *model.De
 	for _, e := range doc.Elements {
 		refs[e.ID] = e.SourceRef
 	}
+	art := r.easel(gameID, style, doc, out)
 	for _, ref := range planArt(doc, gameID) {
-		if data, ok := templates.SpriteFor(refs[ref.ElementID], style); ok {
-			out.put(ref.URI, data, "image/png")
+		if art.readyMade(ref, refs[ref.ElementID]) {
+			continue
+		}
+		if ref.Procedure == "prize" {
+			art.prize(ref)
+			cut[ref.AssetID] = cut[ref.Of]
 			continue
 		}
 		if ref.Procedure == "backdrop" || ref.Procedure == "stock" {
 			// Drawn for the remix's own look, never restyled.
-			r.renderProceduralSprite(gameID, ref, style, out)
+			art.procedural(ref)
 			continue
 		}
 		if data, ct, ok := r.store.GetArtifact(parent.ID, ref.URI); ok {
@@ -185,15 +189,16 @@ func (r *Runner) renderRemixArt(gameID string, parent *model.Game, doc *model.De
 			}
 			character := ref.Procedure != "photo" && ref.Procedure != "band" && ref.Procedure != "arch" && ref.Procedure != "path"
 			if character && style != parentStyle {
-				data = r.restyleSprite(data, style, ref.Alt, gameID, drawn[ref.AssetID])
+				art.sprite(ref, data, drawn[ref.AssetID])
+			} else {
+				out.put(ref.URI, data, ct)
 			}
-			out.put(ref.URI, data, ct)
 			if drawn[ref.AssetID] {
 				cut[ref.AssetID] = true
 			}
 			continue
 		}
-		r.renderProceduralSprite(gameID, ref, style, out)
+		art.procedural(ref)
 	}
 }
 

@@ -68,8 +68,11 @@ game: `intent`, `keywords`, `genre`, `style`, `auto_confirm`.
 
 Pictures are decoded and downscaled in the request (a bad one is 400
 `invalid_image`), then kept privately on the game as
-`source/asset_<n>.jpg`. The whole request is at most 16 MiB; ten pictures
-at 1024 pixels are about 3 MiB. `GET /v1/templates` tells a client the
+`source/asset_<n>.jpg`, at most 1600 pixels on the longer side. A `place` with
+more than that is kept as `source/asset_<n>.place.jpg` too, up to 2560: only an
+upright strip of a wide photo fills a screen, so send a place as large as
+there is room for. Anything else is read at 1024. The whole request is at most
+16 MiB; ten pictures at 1600 pixels are about 6 MiB. `GET /v1/templates` tells a client the
 limits (`limits`). Like the single source drawing they are never
 declared in Game IR, so no game delivery endpoint serves them; only a comic
 their creator chose can show them ([COMIC.md](COMIC.md)). Creator words are

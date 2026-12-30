@@ -56,6 +56,9 @@ var runtimeReplayPackageGuardJS string
 //go:embed web/runtime-movement-plane.mjs
 var runtimeMovementPlaneJS string
 
+//go:embed web/runtime-picture.mjs
+var runtimePictureJS string
+
 //go:embed web/runtime-places.mjs
 var runtimePlacesJS string
 
@@ -215,6 +218,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /web/runtime-semantic-state-reducer.mjs", s.handleRuntimeSemanticStateReducer)
 	mux.HandleFunc("GET /web/runtime-replay-package-guard.mjs", s.handleRuntimeReplayPackageGuard)
 	mux.HandleFunc("GET /web/runtime-movement-plane.mjs", s.handleRuntimeMovementPlane)
+	mux.HandleFunc("GET /web/runtime-picture.mjs", s.handleRuntimePicture)
 	mux.HandleFunc("GET /web/runtime-places.mjs", s.handleRuntimePlaces)
 	mux.HandleFunc("GET /web/runtime-rule-predicates.mjs", s.handleRuntimeRulePredicates)
 	mux.HandleFunc("GET /web/runtime-semantic-fingerprint.mjs", s.handleRuntimeSemanticFingerprint)
@@ -513,6 +517,15 @@ func (s *Server) handleRuntimeMovementPlane(w http.ResponseWriter, r *http.Reque
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write([]byte(runtimeMovementPlaneJS))
+}
+
+// GET /web/runtime-picture.mjs — how pictures meet the screen: resolution and
+// shape, never supplied by game content.
+func (s *Server) handleRuntimePicture(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte(runtimePictureJS))
 }
 
 // GET /web/runtime-places.mjs — bundled journey semantics for games that

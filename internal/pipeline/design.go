@@ -20,9 +20,10 @@ type spriteRef struct {
 	URI       string
 	Alt       string
 	ElementID string // source element to cut out ("" = procedural)
-	Procedure string // character | photo | stock | bonus | backdrop | band | arch | path (renderer when not cut out)
+	Procedure string // character | photo | stock | bonus | backdrop | band | arch | path | prize (renderer when not cut out)
 	Kind      string // the character's role, the surprise, or the scene
 	Band      int    // rainbow band index for Procedure band
+	Of        string // the asset a prize is made from
 }
 
 // sceneryFor picks the drawn elements shown as still scenery (see
@@ -96,6 +97,8 @@ func planArt(doc *model.DesignDoc, gameID string) []spriteRef {
 			}
 		case s.Role == "photo":
 			ref.Procedure, ref.Kind, ref.ElementID = "photo", doc.Recipe.Scene, s.AssetID
+		case s.Role == "prize":
+			ref.Procedure, ref.Of = "prize", s.Of
 		case s.Role == "bonus":
 			ref.Procedure, ref.Kind = "bonus", doc.Recipe.Bonus
 		case s.FromDrawing:

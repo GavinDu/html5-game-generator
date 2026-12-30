@@ -329,6 +329,8 @@ type Sprite struct {
 	// A "prop" or "keeper" sprite that is not FromDrawing is ready-made art
 	// called Name.
 	Scene string `json:"scene,omitempty"`
+	// Of is the sprite a "prize" sprite is drawn from (media.Prize).
+	Of string `json:"of,omitempty"`
 }
 
 // Result is the compiled game: canonical IR plus the art it references.
@@ -368,8 +370,8 @@ const (
 	bonusSize   = 54.0
 	heroY       = 720.0
 	respawnY    = -40.0
-	scenerySize = 52.0
-	sceneryY    = 808.0
+	scenerySize = 68.0
+	sceneryY    = 804.0
 	progressVar = "caught"
 	storyVar    = "chapter"
 	themeAsset  = "theme"
@@ -533,6 +535,8 @@ type compiler struct {
 	// heroArt and hazardArt are the first hero and hazard asset IDs,
 	// reused by the path progress picture.
 	heroArt, hazardArt string
+	// prizes is the picture of a thing worth more, by the thing's.
+	prizes map[string]string
 }
 
 // sprite registers an actor's art once and returns its asset ID.
@@ -562,6 +566,34 @@ func (c *compiler) sprite(a Actor, fallback, role string) string {
 		ID: id, Kind: "image", URI: "sprites/" + id + ".png", MIMEType: "image/png", Source: source, AltText: a.Name,
 	})
 	c.sprites = append(c.sprites, Sprite{AssetID: id, Name: a.Name, Role: role, FromDrawing: a.Sprite != ""})
+	return id
+}
+
+// prize registers the picture of a thing worth BigCounts of it: the same
+// picture on a halo, drawn from it.
+func (c *compiler) prize(of, name string) string {
+	id := of + "-prize"
+	if p, ok := c.prizes[of]; ok {
+		return p
+	}
+	for c.assets[id] {
+		id += "x"
+	}
+	if c.prizes == nil {
+		c.prizes = map[string]string{}
+	}
+	c.assets[id], c.prizes[of] = true, id
+	source := "generated"
+	switch {
+	case c.opts.Drawn[of]:
+		source = "user_drawing"
+	case c.opts.Platform[of]:
+		source = "platform"
+	}
+	c.assetIDs = append(c.assetIDs, gameir.Asset{
+		ID: id, Kind: "image", URI: "sprites/" + id + ".png", MIMEType: "image/png", Source: source, AltText: "golden " + name,
+	})
+	c.sprites = append(c.sprites, Sprite{AssetID: id, Name: "golden " + name, Role: "prize", Of: of})
 	return id
 }
 

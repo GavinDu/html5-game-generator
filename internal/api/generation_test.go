@@ -11,6 +11,7 @@ import (
 	"image/png"
 	"net/http"
 	"os"
+	"strings"
 	"testing"
 
 	"doodlequest/internal/creative"
@@ -130,7 +131,7 @@ func TestPhotoToPlayableGameUsesCreatorDrawing(t *testing.T) {
 	decode(t, rec, &pkg)
 	fromDrawing := 0
 	for _, a := range pkg.IR.Assets {
-		if a.Source == "user_drawing" {
+		if a.Source == "user_drawing" && !strings.HasSuffix(a.ID, "-prize") { // a prize is one of them, on a halo
 			fromDrawing++
 		}
 	}

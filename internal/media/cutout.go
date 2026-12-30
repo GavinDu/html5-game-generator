@@ -24,10 +24,19 @@ const (
 	// MaxSourcePixels bounds decoded upload size before any allocation of
 	// the full raster (a 12 MP phone photo is ~12e6).
 	MaxSourcePixels = 40_000_000
-	// SourceMaxEdge is the long edge of the stored/analysed source copy.
-	SourceMaxEdge = 1024
-	// SpriteMaxEdge is the long edge of a generated sprite.
-	SpriteMaxEdge = 256
+	// ReadMaxEdge is the long edge a source is read at: what is in it, and
+	// where, is found as well as in a larger one, and much faster.
+	ReadMaxEdge = 1024
+	// SourceMaxEdge is the long edge of the stored source copy, which a comic
+	// shows: sharp across an iPhone.
+	SourceMaxEdge = 1600
+	// PlaceMaxEdge is the long edge kept of a picture that becomes the place
+	// behind play. A screen shows only an upright strip of a wide photo, so
+	// it takes this many pixels to fill one.
+	PlaceMaxEdge = 2560
+	// SpriteMaxEdge is the long edge of a generated sprite: sharp up to 135
+	// of a game's own pixels on the largest iPad (rules.ScreenDensity).
+	SpriteMaxEdge = 384
 )
 
 // DecodeDataURL decodes a base64 data URL ("data:image/jpeg;base64,...")
@@ -108,8 +117,8 @@ func Downscale(img image.Image, maxEdge int) *image.RGBA {
 }
 
 // CutoutMaxEdge is the long edge kept of a picture that arrives already cut
-// out: twice what its sprite needs.
-const CutoutMaxEdge = 2 * SpriteMaxEdge
+// out: a third more than its sprite needs, for what is drawn on to it.
+const CutoutMaxEdge = 512
 
 // IsCutout reports a picture whose subject was already cut out before it
 // was sent: at least a twelfth of it is see-through. A subject that fills its
@@ -143,6 +152,11 @@ func OnWhite(img image.Image) *image.RGBA {
 
 // EncodeJPEG encodes img as JPEG at the given quality.
 func EncodeJPEG(img image.Image, quality int) []byte {
+	// With nothing to see through both kinds hold the same bytes, and the
+	// encoder reads one of them many times faster.
+	if p, ok := img.(*image.NRGBA); ok && p.Opaque() {
+		img = &image.RGBA{Pix: p.Pix, Stride: p.Stride, Rect: p.Rect}
+	}
 	var buf bytes.Buffer
 	_ = jpeg.Encode(&buf, img, &jpeg.Options{Quality: quality})
 	return buf.Bytes()
@@ -501,4 +515,13 @@ func AverageColor(img image.Image) color.RGBA {
 		return color.RGBA{128, 128, 128, 255}
 	}
 	return color.RGBA{uint8(r / n), uint8(g / n), uint8(bl / n), 255}
+}
+
+// Pixels returns a picture as straight-alpha pixels starting at 0, 0. It is
+// the picture itself where it is that already.
+func Pixels(img image.Image) *image.NRGBA {
+	if p, ok := img.(*image.NRGBA); ok && p.Rect.Min == (image.Point{}) {
+		return p
+	}
+	return toNRGBA(img)
 }

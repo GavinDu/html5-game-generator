@@ -5,6 +5,7 @@ import (
 	"context"
 	"embed"
 	"image/png"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -27,13 +28,16 @@ func IsArt(sourceRef string) bool { return strings.HasPrefix(sourceRef, refPrefi
 
 // SpriteFor returns the PNG of an element that came from a pack, drawn in
 // a style. ok is false for any other element.
-func SpriteFor(sourceRef, style string) ([]byte, bool) {
+func SpriteFor(sourceRef, style string) ([]byte, bool) { return SpriteForAcross(sourceRef, style, 0) }
+
+// SpriteForAcross is SpriteFor in so many squares (SpriteAcross).
+func SpriteForAcross(sourceRef, style string, across int) ([]byte, bool) {
 	ref, found := strings.CutPrefix(sourceRef, refPrefix)
 	pack, item, two := strings.Cut(ref, "/")
 	if !found || !two {
 		return nil, false
 	}
-	return Sprite(pack, item, style)
+	return SpriteAcross(pack, item, style, across)
 }
 
 var styled sync.Map // "style/pack/item" -> []byte
@@ -42,7 +46,14 @@ var styled sync.Map // "style/pack/item" -> []byte
 // drawn). Styles are drawn procedurally, never by a paid model, so what a
 // creator sees while picking is exactly what their game shows. Only items
 // of the catalog are drawn, so the cache is bounded by packs times styles.
-func Sprite(pack, item, style string) ([]byte, bool) {
+func Sprite(pack, item, style string) ([]byte, bool) { return SpriteAcross(pack, item, style, 0) }
+
+// SpriteAcross is Sprite with the pixel look made of so many squares from
+// side to side (restyle.Input.Across).
+func SpriteAcross(pack, item, style string, across int) ([]byte, bool) {
+	if style != "pixel" {
+		across = 0
+	}
 	if _, known := byRef[pack+"/"+item]; !known {
 		return nil, false
 	}
@@ -56,13 +67,14 @@ func Sprite(pack, item, style string) ([]byte, bool) {
 	if _, ok := recipe.LookupStyle(style); !ok {
 		return nil, false
 	}
-	key := style + "/" + pack + "/" + item
+	across = max(0, min(across, 96)) // which also bounds the cache
+	key := style + strconv.Itoa(across) + "/" + pack + "/" + item
 	if v, ok := styled.Load(key); ok {
 		return v.([]byte), true
 	}
 	if out, err := art.ReadFile("art/" + pack + "/" + item + "." + style + ".png"); err == nil {
 		data = out
-	} else if out, ok := draw(data, style, item); ok {
+	} else if out, ok := draw(data, style, item, across); ok {
 		data = out
 	}
 	styled.Store(key, data)
@@ -71,12 +83,12 @@ func Sprite(pack, item, style string) ([]byte, bool) {
 
 // draw restyles one item. ok is false when the style would lose the art's
 // features, and the art is then used as drawn.
-func draw(data []byte, style, label string) ([]byte, bool) {
+func draw(data []byte, style, label string, across int) ([]byte, bool) {
 	img, err := png.Decode(bytes.NewReader(data))
 	if err != nil {
 		return nil, false
 	}
-	out := restyle.Apply(context.Background(), restyle.Procedural{}, restyle.Input{Sprite: img, Style: style, Label: label})
+	out := restyle.Apply(context.Background(), restyle.Procedural{}, restyle.Input{Sprite: img, Style: style, Label: label, Across: float64(across)})
 	if out.FellBack {
 		return nil, false
 	}

@@ -17,9 +17,12 @@ type Procedural struct{}
 func (Procedural) Name() string { return "procedural" }
 
 func (Procedural) Restyle(_ context.Context, in Input) (*image.NRGBA, int, error) {
-	src := toNRGBA(in.Sprite)
+	if in.known == nil {
+		in.known = study(toNRGBA(in.Sprite))
+	}
+	src, known := in.known.img, in.known
 	if in.Photo {
-		if out, pad, ok := photoLook(src, in.Style); ok {
+		if out, pad, ok := photoLook(src, in); ok {
 			return out, pad, nil
 		}
 	}
@@ -28,13 +31,13 @@ func (Procedural) Restyle(_ context.Context, in Input) (*image.NRGBA, int, error
 		return src, 0, nil
 	case "sticker":
 		pad := stickerBorder(src.Bounds())
-		return sticker(src, pad), pad, nil
+		return sticker(known, pad), pad, nil
 	case "pixel":
-		return pixelate(src, pixelBlock(src.Bounds())), 0, nil
+		return pixelate(known, in.block(src.Bounds())), 0, nil
 	case "neon":
-		return neon(src), 0, nil
+		return neon(known), 0, nil
 	case "cozy":
-		return cozy(src), 0, nil
+		return cozy(known), 0, nil
 	}
 	return nil, 0, fmt.Errorf("restyle: unknown style %q", in.Style)
 }
@@ -42,8 +45,19 @@ func (Procedural) Restyle(_ context.Context, in Input) (*image.NRGBA, int, error
 // stickerBorder is the die-cut white border's width: thin on small sprites.
 func stickerBorder(b image.Rectangle) int { return max(3, max(b.Dx(), b.Dy())/48) }
 
-// pixelBlock is the size of one big pixel: about 56 across the sprite.
-func pixelBlock(b image.Rectangle) int { return max(2, max(b.Dx(), b.Dy())/56) }
+// block is the size of one big pixel: about 56 across a drawing and 75 across
+// a photo, whose shapes need more, unless the input says.
+func (in Input) block(b image.Rectangle) int {
+	long := max(b.Dx(), b.Dy())
+	if in.Across > 0 {
+		return max(2, int(math.Round(float64(long)/in.Across)))
+	}
+	blk := max(2, long/56)
+	if in.Photo {
+		blk = max(2, blk*3/4)
+	}
+	return blk
+}
 
 // simplified is a sprite reduced to a few flat colour regions plus its
 // structural lines: the shared first step of every procedural style.
@@ -58,12 +72,11 @@ type simplified struct {
 // simplify smooths away crayon texture and paper grain, clusters the
 // sprite's colours into k flat tones (deterministic k-means) and finds the
 // lines that carry its shape: strokes and boundaries between parts.
-func simplify(src *image.NRGBA, k int) simplified {
+func simplify(st *studied, k int) simplified {
+	src := st.img
 	b := src.Bounds()
 	w, h := b.Dx(), b.Dy()
-	sm := simplified{w: w, h: h, mask: opaqueMask(src), region: make([]int, w*h)}
-	// Paper showing through crayon is filled with the colour around it.
-	sm.mask = solidSilhouette(sm.mask, w, h)
+	sm := simplified{w: w, h: h, mask: st.solid, region: make([]int, w*h)}
 	r := blurRadius(b)
 	ch := [3][]float64{make([]float64, w*h), make([]float64, w*h), make([]float64, w*h)}
 	wt := make([]float64, w*h)
@@ -140,18 +153,21 @@ func simplify(src *image.NRGBA, k int) simplified {
 		}
 	}
 	k = len(centres)
-	assign := make([]int, len(pts))
+	nearest := func(p [3]float64) int {
+		best, bestD := 0, math.MaxFloat64
+		for c, q := range centres {
+			d := (p[0]-q[0])*(p[0]-q[0]) + (p[1]-q[1])*(p[1]-q[1]) + (p[2]-q[2])*(p[2]-q[2])
+			if d < bestD {
+				best, bestD = c, d
+			}
+		}
+		return best
+	}
+	// The sample settles the tones; then every pixel takes its nearest.
 	for iter := 0; iter < 8; iter++ {
 		var sum = make([][4]float64, k)
-		for i, p := range pts {
-			best, bestD := 0, math.MaxFloat64
-			for c, q := range centres {
-				d := (p[0]-q[0])*(p[0]-q[0]) + (p[1]-q[1])*(p[1]-q[1]) + (p[2]-q[2])*(p[2]-q[2])
-				if d < bestD {
-					best, bestD = c, d
-				}
-			}
-			assign[i] = best
+		for _, p := range sample {
+			best := nearest(p)
 			sum[best][0] += p[0]
 			sum[best][1] += p[1]
 			sum[best][2] += p[2]
@@ -167,11 +183,11 @@ func simplify(src *image.NRGBA, k int) simplified {
 		sm.palette = append(sm.palette, color.NRGBA{uint8(centres[c][0]), uint8(centres[c][1]), uint8(centres[c][2]), 255})
 	}
 	for n, i := range idx {
-		sm.region[i] = assign[n]
+		sm.region[i] = nearest(pts[n])
 	}
 	// Lines are the structural edges, kept on their darker side only so a
 	// stroke is drawn as thin as the creator drew it, not as a band.
-	sm.lines = lumaEdges(src)
+	sm.lines = append([]bool(nil), st.lines()...)
 	l := make([]float64, w*h)
 	for y := 0; y < h; y++ {
 		for x := 0; x < w; x++ {
@@ -188,7 +204,7 @@ func simplify(src *image.NRGBA, k int) simplified {
 // sticker flattens the drawing to a few bright tones, draws its strokes
 // and part boundaries as bold darker lines and adds a white die-cut border
 // around the silhouette.
-func sticker(src *image.NRGBA, pad int) *image.NRGBA {
+func sticker(src *studied, pad int) *image.NRGBA {
 	sm := simplify(src, 6)
 	w, h := sm.w, sm.h
 	pw := w + 2*pad
@@ -228,7 +244,7 @@ func sticker(src *image.NRGBA, pad int) *image.NRGBA {
 // colours (so a brown bear stays brown). Each block takes its most common
 // flat tone; a block a line runs through takes the tone on the line that
 // stands out most, so eyes and a smile survive the coarser grid. A block is opaque when a quarter of it was.
-func pixelate(src *image.NRGBA, blk int) *image.NRGBA {
+func pixelate(src *studied, blk int) *image.NRGBA {
 	sm := simplify(src, 8)
 	w, h := sm.w, sm.h
 	out := image.NewNRGBA(image.Rect(0, 0, w, h))
@@ -294,10 +310,11 @@ func fill(img *image.NRGBA, x0, y0, blk, w, h int, c color.NRGBA) {
 // cozy repaints the drawing in warm, chalky pastels: every colour keeps
 // its hue and place, grey and black turn to warm brown, the light falls
 // softly from the top left, and strokes stay as thin brown lines.
-func cozy(src *image.NRGBA) *image.NRGBA {
+func cozy(st *studied) *image.NRGBA {
+	src := st.img
 	b := src.Bounds()
 	w, h := b.Dx(), b.Dy()
-	mask, lines := solidSilhouette(opaqueMask(src), w, h), lumaEdges(src)
+	mask, lines := st.solid, st.lines()
 	out := image.NewNRGBA(image.Rect(0, 0, w, h))
 	for y := 0; y < h; y++ {
 		for x := 0; x < w; x++ {
@@ -343,7 +360,7 @@ func scaleTone(c color.NRGBA, k float64) color.NRGBA {
 // strokes and the part boundaries as bright tubes in that part's own hue
 // (cyan for grey parts), with a soft glow just outside the outline (kept
 // below the opaque threshold, so it is light, not shape).
-func neon(src *image.NRGBA) *image.NRGBA {
+func neon(src *studied) *image.NRGBA {
 	sm := simplify(src, 6)
 	w, h := sm.w, sm.h
 	fillC := make([]color.NRGBA, len(sm.palette))
@@ -367,8 +384,9 @@ func neon(src *image.NRGBA) *image.NRGBA {
 				!sm.mask[i-1] || !sm.mask[i+1] || !sm.mask[i-w] || !sm.mask[i+w]
 		}
 	}
-	outline = dilate(outline, w, h, 1)
-	glow := dilate(sm.mask, w, h, 2)
+	tubeWidth := neonTube(src.img.Bounds())
+	outline = dilate(outline, w, h, tubeWidth)
+	glow := dilate(sm.mask, w, h, 2*tubeWidth)
 	out := image.NewNRGBA(image.Rect(0, 0, w, h))
 	for i, rg := range sm.region {
 		x, y := i%w, i/w
@@ -386,6 +404,12 @@ func neon(src *image.NRGBA) *image.NRGBA {
 		}
 	}
 	return out
+}
+
+// neonTube is how much is added to each side of a tube, so that it is as
+// thick on the screen whatever the size of the sprite.
+func neonTube(b image.Rectangle) int {
+	return max(1, int(math.Round(float64(max(b.Dx(), b.Dy()))/200)))
 }
 
 func toHSV(c color.NRGBA) (h, s, v float64) {

@@ -11,7 +11,7 @@ import (
 // that nothing could be cut out of. The badge's rim is the picture's edge, so
 // there is no cut to see.
 
-const badgeSize = 2 * SpriteMaxEdge
+const badgeSize = 512
 
 // badge draws a disc with a rim and paints the inside with what at says.
 func badge(at func(u, v float64) color.NRGBA, tint color.NRGBA) *image.NRGBA {

@@ -67,7 +67,7 @@ func TestRemixCopiesOnlyParentAssets(t *testing.T) {
 	if done := waitPipelineStatus(t, st, childJob.ID, model.JobDone); done.Status != model.JobDone {
 		t.Fatalf("remix job %s %q", done.Status, done.Error)
 	}
-	want := map[string]bool{"game-ir.json": true}
+	want := map[string]bool{"game-ir.json": true, RulesArtifact: true} // the latter is never served
 	for _, a := range published.GameIR.Assets {
 		want[a.URI] = true
 	}
@@ -77,7 +77,7 @@ func TestRemixCopiesOnlyParentAssets(t *testing.T) {
 		}
 	}
 	for uri := range want {
-		if uri == "game-ir.json" {
+		if uri == "game-ir.json" || uri == RulesArtifact {
 			continue
 		}
 		if _, _, ok := st.GetArtifact(child.ID, uri); !ok {

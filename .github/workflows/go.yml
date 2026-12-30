@@ -120,9 +120,10 @@ jobs:
       - name: Run tests
         run: go test ./...
       - name: Run tests with the race detector
-        # internal/api alone takes 7 to 8 minutes under -race, and a slow
-        # runner went past Go's 10-minute default with every test passing.
-        run: go test -race -timeout 20m ./internal/...
+        # internal/api alone takes 14 minutes under -race: it makes forty
+        # games from full kits, with places of a whole screen's pixels. A slow
+        # runner needs half as long again.
+        run: go test -race -timeout 30m ./internal/...
       - name: Static analysis
         run: go vet ./...
 

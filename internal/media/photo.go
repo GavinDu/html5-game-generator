@@ -7,56 +7,74 @@ import (
 )
 
 // PhotoScene turns a creator's picture of a place into the scene behind
-// play: cut to the screen's shape, softened so the things on top of it
-// stay easy to see, and tinted the way the look tints a painted scene.
-// It returns a JPEG.
+// play: cut to the screen's shape, with as many pixels as the screen has,
+// quieter in its colors so the things on top of it stay easy to see, and
+// tinted the way the look tints a painted scene. It returns a JPEG.
 
-const (
-	photoW, photoH = 585, 1266 // 1.5 times the world, soft on purpose
-	photoSoftness  = 2
-)
+// fewPixels is how many pixels of its own a photo has for one of the scene's
+// below which it is shown as a painting: enlarged, it would only be blurred.
+const fewPixels = 0.55
 
 // PhotoScene makes the scene for a style ("" and "drawn" keep the photo's
 // own colors). It returns nil for a picture with no area.
-func PhotoScene(src image.Image, style string) []byte {
+func PhotoScene(src image.Image, style string) []byte { return photoScene(src, style, false) }
+
+// PaintedScene is PhotoScene for a photo that is out of focus, however many
+// pixels it has.
+func PaintedScene(src image.Image, style string) []byte { return photoScene(src, style, true) }
+
+func photoScene(src image.Image, style string, painted bool) []byte {
 	b := src.Bounds()
 	if b.Dx() < 1 || b.Dy() < 1 {
 		return nil
 	}
-	w, h := photoW, photoH
-	block := 1
+	w, h, block := int(math.Round(sceneW*SceneScale)), int(math.Round(sceneH*SceneScale)), 1
 	if style == "pixel" {
-		// Small enough squares that a tower still looks like that tower.
-		block = 9
-		w, h = photoW/block, photoH/block
+		block = sceneBlock
+		w, h = int(sceneW/SceneSquare), int(math.Ceil(sceneH/SceneSquare))
 	}
-	// Close to the size it is drawn at, so every square is the mean of what
+	// Close to the size it is drawn at, so every pixel is the mean of what
 	// it covers and not one speck of it.
-	small := cover(Downscale(src, min(SourceMaxEdge, 2*h)), w, h)
-	if block == 1 {
-		small = soften(small, photoSoftness)
+	own := math.Min(float64(b.Dx())/float64(w), float64(b.Dy())/float64(h))
+	small := src
+	if own > 1 {
+		small = Downscale(src, int(math.Ceil(float64(max(b.Dx(), b.Dy()))/own)))
+	}
+	scene := toNRGBA(cover(Downscale(small, max(small.Bounds().Dx(), small.Bounds().Dy())), w, h))
+	if block == 1 && (painted || own < fewPixels) {
+		scene = Painted(scene, min(11, max(4, int(math.Round(2.2/math.Min(1, own))))))
 	}
 	// Quieter than the things in front of it: less contrast, around its own
 	// middle tone, so a bright photo stays bright and a dark one dark.
 	var sum [3]float64
-	for i := 0; i < len(small.Pix); i += 4 {
+	for i := 0; i < len(scene.Pix); i += 4 {
 		for c := 0; c < 3; c++ {
-			sum[c] += float64(small.Pix[i+c])
+			sum[c] += float64(scene.Pix[i+c])
 		}
 	}
-	n := float64(len(small.Pix) / 4)
+	n := float64(len(scene.Pix) / 4)
 	mean := [3]float64{sum[0] / n, sum[1] / n, sum[2] / n}
 	night := hexColor(styleBase["neon"])
-	for i := 0; i < len(small.Pix); i += 4 {
-		var v [3]float64
-		for c := range v {
-			v[c] = mean[c] + (float64(small.Pix[i+c])-mean[c])*0.72
-		}
-		switch style {
-		case "sticker":
-			for c := range v {
-				v[c] += (255 - v[c]) * 0.35
+	level := func(v float64) uint8 { return uint8(math.Round(math.Max(0, math.Min(255, v)))) }
+	var quiet [3][256]float64
+	var done [3][256]uint8
+	for c := range quiet {
+		for i := range quiet[c] {
+			v := mean[c] + (float64(i)-mean[c])*0.72
+			if style == "sticker" {
+				v += (255 - v) * 0.35
 			}
+			quiet[c][i], done[c][i] = v, level(v)
+		}
+	}
+	for i := 0; i < len(scene.Pix); i += 4 {
+		p := scene.Pix[i : i+3 : i+3]
+		if style != "cozy" && style != "neon" {
+			p[0], p[1], p[2] = done[0][p[0]], done[1][p[1]], done[2][p[2]]
+			continue
+		}
+		v := [3]float64{quiet[0][p[0]], quiet[1][p[1]], quiet[2][p[2]]}
+		switch style {
 		case "cozy":
 			warm := cozyTone(color.NRGBA{uint8(math.Max(0, v[0])), uint8(math.Max(0, v[1])), uint8(math.Max(0, v[2])), 255})
 			v = [3]float64{float64(warm.R), float64(warm.G), float64(warm.B)}
@@ -66,19 +84,19 @@ func PhotoScene(src image.Image, style string) []byte {
 			v = [3]float64{float64(night.R) + 118*l, float64(night.G) + 60*l, float64(night.B) + 150*l}
 		}
 		for c := range v {
-			small.Pix[i+c] = uint8(math.Round(math.Max(0, math.Min(255, v[c]))))
+			p[c] = level(v[c])
 		}
 	}
 	if block > 1 {
-		big := image.NewRGBA(image.Rect(0, 0, w*block, h*block))
-		for y := 0; y < h*block; y++ {
+		big := image.NewNRGBA(image.Rect(0, 0, w*block, int(math.Round(sceneH/SceneSquare*sceneBlock))))
+		for y := 0; y < big.Rect.Dy(); y++ {
 			for x := 0; x < w*block; x++ {
-				big.SetRGBA(x, y, small.RGBAAt(x/block, y/block))
+				big.SetNRGBA(x, y, scene.NRGBAAt(x/block, y/block))
 			}
 		}
-		small = big
+		scene = big
 	}
-	return EncodeJPEG(small, 82)
+	return EncodeJPEG(scene, 82)
 }
 
 // cover scales a picture to fill w by h and cuts what sticks out, evenly on
@@ -110,37 +128,4 @@ func cover(src *image.RGBA, w, h int) *image.RGBA {
 		}
 	}
 	return out
-}
-
-// soften blurs a picture a little: a box blur of radius r, twice.
-func soften(img *image.RGBA, r int) *image.RGBA {
-	w, h := img.Bounds().Dx(), img.Bounds().Dy()
-	pass := func(src *image.RGBA, dx, dy, along, across int) *image.RGBA {
-		out := image.NewRGBA(src.Bounds())
-		for j := 0; j < across; j++ {
-			var sum [3]int
-			get := func(i, c int) int {
-				i = max(0, min(along-1, i))
-				return int(src.Pix[(i*dy+j*dx)*src.Stride+(i*dx+j*dy)*4+c])
-			}
-			for i := -r; i <= r; i++ {
-				for c := range sum {
-					sum[c] += get(i, c)
-				}
-			}
-			for i := 0; i < along; i++ {
-				o := (i*dy+j*dx)*out.Stride + (i*dx+j*dy)*4
-				for c := range sum {
-					out.Pix[o+c] = uint8(sum[c] / (2*r + 1))
-					sum[c] += get(i+r+1, c) - get(i-r, c)
-				}
-				out.Pix[o+3] = 255
-			}
-		}
-		return out
-	}
-	for k := 0; k < 2; k++ {
-		img = pass(pass(img, 1, 0, w, h), 0, 1, h, w)
-	}
-	return img
 }

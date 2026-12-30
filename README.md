@@ -29,6 +29,8 @@ Rules and ready-made parts design every game from the creator's answers, idea, p
 
 `DQ_LLM_PROVIDER=openai-compatible` with `DQ_LLM_BASE_URL` has any OpenAI-compatible model, a local one or a gateway included, design whole games inside the rules: levels, story and look, several per game, with test players choosing the best. See [`docs/GAME_DESIGNER.md`](docs/GAME_DESIGNER.md).
 
+Every game is held to one list of rules before anybody can play it, among them that nothing in it is stretched, blurred, cut off or out of proportion: plain code checks and corrects nearly all of it, and a model is asked last, if at all. See [`docs/GAME_RULES.md`](docs/GAME_RULES.md).
+
 ## Pipeline
 
 Every stage records latency, tokens, and cost (`StageRecord`) from day one —

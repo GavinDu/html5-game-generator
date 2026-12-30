@@ -77,7 +77,7 @@ func TestArtIsReadyInEveryStyle(t *testing.T) {
 				for _, st := range recipe.Styles() {
 					data, ok := Sprite(dir, id, st.ID)
 					cfg, err := png.DecodeConfig(bytes.NewReader(data))
-					if !ok || err != nil || cfg.Width < 240 || cfg.Width > 280 || cfg.Height != cfg.Width || len(data) > 64<<10 {
+					if !ok || err != nil || cfg.Width < 380 || cfg.Width > 420 || cfg.Height != cfg.Width || len(data) > 96<<10 {
 						t.Errorf("%s/%s in %s: %+v %d bytes %v", p.ID, it.ID, st.ID, cfg, len(data), err)
 					}
 					// A style that lost the art's features returns it as drawn.

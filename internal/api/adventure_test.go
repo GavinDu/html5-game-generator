@@ -70,3 +70,11 @@ func TestThePlayerServesJourneys(t *testing.T) {
 		t.Fatalf("places module: %d %s", rec.Code, rec.Header().Get("Content-Type"))
 	}
 }
+
+func TestThePlayerServesPictureRules(t *testing.T) {
+	srv := newGenServer(fakeCreative{})
+	rec := do(t, srv, "GET", "/web/runtime-picture.mjs", nil, "")
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Header().Get("Content-Type"), "javascript") || !strings.Contains(rec.Body.String(), "renderResolution") {
+		t.Fatalf("picture module: %d %s", rec.Code, rec.Header().Get("Content-Type"))
+	}
+}

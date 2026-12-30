@@ -29,6 +29,7 @@ import * as PIXI from 'pixi.js';
 import { createSimulationWorkBudget, createSemanticInputQueue, createCommittedInputWitness, shouldRunSemanticTicker } from './runtime-work-budget.js';
 import { resolveHorizontalMovement } from './runtime-movement-plane.mjs';
 import { createJourney } from './runtime-places.mjs';
+import { renderResolution, pictureSize, coverScreen, sideRoom, sharpnessBudget } from './runtime-picture.mjs';
 import RAPIER from '@dimforge/rapier2d-compat';
 import { createSeededRandom } from './runtime-seeded-rng.mjs';
 import { createFixedStepClock } from './runtime-fixed-step-clock.mjs';
@@ -620,6 +621,7 @@ function drawShellHero(texture) {
       const k = Math.min(canvas.width / w, canvas.height / h);
       const g = canvas.getContext('2d');
       g.clearRect(0, 0, canvas.width, canvas.height);
+      g.imageSmoothingQuality = 'high';
       g.drawImage(source, (canvas.width - w * k) / 2, (canvas.height - h * k) / 2, w * k, h * k);
       canvas.hidden = false;
     } catch { /* no picture to show: the card works without one */ }
@@ -1372,12 +1374,20 @@ async function run(id) {
   const journey = createJourney(ir, scene, { w: W, h: H });
 
   // --- Pixi stage -----------------------------------------------------
+  // As many pixels as the stage has on this screen, and no more: measured, so
+  // a picture is not scaled a second time by the page. Captures are compared
+  // with each other and keep one size.
+  const sharpness = sharpnessBudget();
+  const sharpResolution = () => (deterministicCapture
+    ? Math.min(window.devicePixelRatio || 1, 2)
+    : renderResolution({ width: $('stage')?.getBoundingClientRect().width, dpr: window.devicePixelRatio, world: W,
+      low: qualityMode === 'low', most: sharpness.most }));
   const app = new PIXI.Application();
   try {
     await awaitActive(app.init({
       width: W, height: H,
       antialias: qualityMode !== 'low',
-      resolution: qualityMode === 'low' ? 1 : Math.min(window.devicePixelRatio || 1, 2),
+      resolution: sharpResolution(),
       autoDensity: true,
       background: scene.backgroundColor ? parseColor(scene.backgroundColor, 0x16204a) : 0x16204a,
     }));
@@ -1419,6 +1429,17 @@ async function run(id) {
   let resumeTickerIfSafe = () => {};
   if (deterministicCapture) app.ticker.stop();
   log('RT', 'pixi stage ready');
+  const fitResolution = () => {
+    const next = sharpResolution();
+    if (contextLost || Math.abs(next - app.renderer.resolution) < 0.05) return;
+    try { app.renderer.resize(W, H, next); app.render(); } catch { /* the size it has still works */ }
+  };
+  // Rotation and split view change the stage after the event does.
+  let fitting = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(fitting);
+    fitting = setTimeout(() => { if (!abort.signal.aborted) fitResolution(); }, 180);
+  }, { signal: abort.signal });
 
   // Backgrounding freezes semantics and cancels pending user commands.
   // A visibility change must never restart a terminal or failed run.
@@ -1440,6 +1461,7 @@ async function run(id) {
   // Context events are session-owned and removed by abort on teardown.
   app.canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
+    sharpness.lost();
     contextLost = true;
     if (!replayTrace) releaseHeldInputs();
     try { app.ticker.stop(); } catch { /* ignore */ }
@@ -1451,6 +1473,7 @@ async function run(id) {
     if (!contextLost) return;
     contextLost = false;
     log('RT', 'WEBGL CONTEXT RESTORED');
+    fitResolution();
     recordEvent('context_restored', '');
     resumeTickerIfSafe();
   }, { signal: abort.signal });
@@ -1653,6 +1676,10 @@ async function run(id) {
         imageLoadStats.flattenedGIFs++;
       }
       const texture = PIXI.Texture.from(source);
+      // A picture shown much smaller than its file sparkles as it moves
+      // unless it has smaller copies to be drawn from. A place fills the
+      // screen and needs none.
+      if (texture.source && Math.max(width, height) <= 1024) texture.source.autoGenerateMipmaps = true;
       decodedImagePixels += pixels;
       return texture;
     } finally {
@@ -1714,8 +1741,11 @@ async function run(id) {
 
 
   if (scene.backgroundAssetId && textures.has(scene.backgroundAssetId)) {
-    const bg = new PIXI.Sprite(textures.get(scene.backgroundAssetId));
-    bg.width = W; bg.height = H; bg.zIndex = -1000;
+    const place = textures.get(scene.backgroundAssetId);
+    const bg = new PIXI.Sprite(place);
+    const [x, y, width, height] = coverScreen({ w: place.width, h: place.height }, W, H);
+    bg.position.set(x, y);
+    bg.width = width; bg.height = height; bg.zIndex = -1000;
     worldLayer.addChild(bg);
   }
   const layers = [];
@@ -1751,6 +1781,8 @@ async function run(id) {
 
   const KIND_COLORS = { player: 0x22d3ee, pickup: 0xec4899, enemy: 0xef4444, obstacle: 0xf97316, text: 0xffffff };
 
+  const shaped = (texture, w, h, kind) => pictureSize({ w: texture.width, h: texture.height }, w, h, kind);
+
   function makeView(def) {
     const w = Math.max(8, def.size?.[0] ?? 48);
     const h = Math.max(8, def.size?.[1] ?? def.size?.[0] ?? 48);
@@ -1766,7 +1798,7 @@ async function run(id) {
       view = new PIXI.AnimatedSprite(frameNames.map((f) => textures.get(f)));
       // Game-rule-bearing one-shot animations cannot advance on the render clock.
       view.autoUpdate = false;
-      view.width = w; view.height = h;
+      [view.width, view.height] = shaped(view.texture, w, h, def.kind);
       view.animationSpeed = (r.animation.fps ?? 8) / 60;
       view.loop = r.animation.loop ?? true;
       if (r.animation.autoplay ?? true) view.play(); else view.stop();
@@ -1797,7 +1829,7 @@ async function run(id) {
       }});
     } else if (def.assetId && textures.has(def.assetId)) {
       view = new PIXI.Sprite(textures.get(def.assetId));
-      view.width = w; view.height = h;
+      [view.width, view.height] = shaped(view.texture, w, h, def.kind);
     } else {
       view = new PIXI.Graphics();
       view.roundRect(-w / 2, -h / 2, w, h, def.kind === 'pickup' ? 20 : 10)
@@ -2504,7 +2536,19 @@ async function run(id) {
             warnOnce('asset-' + action.assetId, 'RULE', `set_asset: texture '${action.assetId}' unavailable — skipped`);
             break;
           }
-          if (ent.view instanceof PIXI.Sprite) { ent.view.texture = textures.get(action.assetId); ent.currentAssetId = action.assetId; }
+          if (ent.view instanceof PIXI.Sprite) {
+            // The next picture takes the place of the last one, whatever
+            // size its file is.
+            const last = ent.view.texture, next = textures.get(action.assetId);
+            const sx = ent.def.render?.scale?.[0] ?? 1, sy = ent.def.render?.scale?.[1] ?? 1;
+            const place = [Math.max(8, ent.def.size?.[0] ?? 48), Math.max(8, ent.def.size?.[1] ?? ent.def.size?.[0] ?? 48)];
+            ent.view.texture = next; ent.currentAssetId = action.assetId;
+            if (last && next !== last && (last.width !== next.width || last.height !== next.height)) {
+              const [width, height] = shaped(next, place[0], place[1], ent.def.kind);
+              ent.baseScaleX = Math.sign(ent.baseScaleX || 1) * Math.abs(sx) * width / next.width;
+              ent.baseScaleY = Math.sign(ent.baseScaleY || 1) * Math.abs(sy) * height / next.height;
+            }
+          }
           else warnOnce('asset-view-' + ent.defId, 'RULE', `set_asset on non-sprite '${ent.defId}' skipped`);
           break;
         case 'emit_particles': {
@@ -3095,6 +3139,7 @@ async function run(id) {
     play.visibleMs += ticker.deltaMS;
     play.frameSamples.push(ticker.deltaMS);
     if (ticker.deltaMS > play.longestFrameMs) play.longestFrameMs = ticker.deltaMS;
+    if (sharpness.frame(ticker.deltaMS)) fitResolution();
     if (play.visibleMs - perfWindowStart >= 5000) {
       perfWindowStart = play.visibleMs;
       flushPerfWindow();
@@ -3257,10 +3302,7 @@ async function run(id) {
       // Clamping only by the collision body allowed a normal right-edge
       // tap to cut off the character. Reserve its visible half-width plus
       // a small safe margin without enlarging the physical hitbox.
-      const artScaleX = Math.abs(playerEnt.def.render?.scale?.[0] ?? 1);
-      const visualHalfWidth = artScaleX > 1
-        ? Math.min(worldW / 2 - 1, playerEnt.w * artScaleX / 2 + 12)
-        : playerEnt.w / 2;
+      const visualHalfWidth = sideRoom(playerEnt, worldW);
       playerTarget.x = clamp(playerTarget.x, visualHalfWidth, worldW - visualHalfWidth);
       playerTarget.y = clamp(playerTarget.y, playerEnt.h / 2, worldH - playerEnt.h / 2);
       if (playerEnt.bodyKind === 'kinematic_velocity' || playerEnt.bodyKind === 'dynamic') {

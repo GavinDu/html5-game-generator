@@ -73,8 +73,9 @@ known character or brand: five for each world, and fifty-three more in
 `more/`: thirty-five characters and things that go with any world, and
 eighteen drawn for adventures, twelve of them furniture (a ship's wheel, a
 treasure chest, the ways on) that no question offers. Each is an SVG in `internal/templates/art/<pack>/`;
-`tools/template-art/render.py` renders the PNG games use and its neon
-version. Sticker and pixel are drawn from the PNG by `internal/restyle`, on
+`tools/template-art/render.py` renders the PNG games use (384 pixels, trimmed
+to the drawing, so that its size in a game is the size it was given) and its
+neon version. Sticker and pixel are drawn from the PNG by `internal/restyle`, on
 the server, never by a paid image model.
 
 Behind them is a scene painted in Go for each world and look

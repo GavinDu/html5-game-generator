@@ -20,6 +20,7 @@ import (
 	"strings"
 
 	"doodlequest/internal/gameir"
+	"doodlequest/internal/media"
 )
 
 const (
@@ -29,8 +30,13 @@ const (
 	// AdvanceSeconds moves things that fall or fly in from off screen far
 	// enough that the poster shows play, not an empty sky.
 	AdvanceSeconds = 1.6
-	// MaxEdge bounds the poster's long side (the preview limit is 4096).
-	MaxEdge = 1600
+	// Density is how many pixels a poster has for one of the game's own: a
+	// feed card fills the screen, so as many as the largest iPhone shows.
+	Density = 2.7
+	// MaxEdge bounds the poster's long side (the preview limit is 4096), and
+	// maxPixels all of it: a journey's map is several screens.
+	MaxEdge   = 3400
+	maxPixels = 3_000_000
 	// maxAssetBytes skips an asset too large to be a sprite.
 	maxAssetBytes = 8 << 20
 	jpegQuality   = 85
@@ -69,7 +75,7 @@ func Render(doc *gameir.Document, load AssetLoader) (*Result, error) {
 	if len(scene.WorldSize) == 2 && scene.WorldSize[0] >= 1 && scene.WorldSize[1] >= 1 {
 		worldW, worldH = scene.WorldSize[0], scene.WorldSize[1]
 	}
-	scale := math.Min(2, MaxEdge/math.Max(worldW, worldH))
+	scale := math.Min(Density, math.Min(MaxEdge/math.Max(worldW, worldH), math.Sqrt(maxPixels/(worldW*worldH))))
 	w, h := int(math.Round(worldW*scale)), int(math.Round(worldH*scale))
 	if w < 1 || h < 1 {
 		return nil, errors.New("poster scene has no size")
@@ -98,8 +104,8 @@ func Render(doc *gameir.Document, load AssetLoader) (*Result, error) {
 	}
 
 	// Background: the scene colour as a soft top-to-bottom gradient, then
-	// any background picture and layers stretched over the world, as the
-	// runtime does.
+	// any background picture, covering the world in its own shape, and layers
+	// stretched over it, as the runtime does.
 	bg := parseColor(scene.BackgroundColor, parseColor(DefaultBackground, color.NRGBA{22, 32, 74, 255}))
 	for y := 0; y < h; y++ {
 		t := float64(y) / float64(h)
@@ -110,7 +116,7 @@ func Render(doc *gameir.Document, load AssetLoader) (*Result, error) {
 	}
 	full := image.Rect(0, 0, w, h)
 	if img := sprite(scene.BackgroundAssetID); img != nil {
-		drawScaled(canvas, img, full, 1, false, false)
+		drawScaled(canvas, img, coverRect(img.Bounds(), full), 1, false, false)
 	}
 	layers := append([]gameir.Layer(nil), scene.Layers...)
 	sort.SliceStable(layers, func(i, j int) bool { return layers[i].ZIndex < layers[j].ZIndex })
@@ -147,6 +153,9 @@ func Render(doc *gameir.Document, load AssetLoader) (*Result, error) {
 		}
 		if len(e.Size) == 2 {
 			ew, eh = math.Max(8, e.Size[0]), math.Max(8, e.Size[1])
+			if img != nil {
+				ew, eh = pictureSize(img.Bounds(), ew, eh, e.Kind)
+			}
 		}
 		ax, ay, alpha := 0.5, 0.5, 1.0
 		flipX, flipY := false, false
@@ -262,7 +271,38 @@ func blend(dst *image.NRGBA, x, y int, c color.NRGBA, a float64) {
 	p[3] = 255
 }
 
-// drawScaled stretches src over rect with bilinear sampling.
+// pictureSize is the size a picture is drawn at in a w by h place: a character
+// or a thing keeps its own shape, a ground or a sign fills its place. It is
+// pictureSize of the player (web/runtime-picture.mjs), and both are held to
+// the same table by their tests.
+func pictureSize(b image.Rectangle, w, h float64, kind string) (float64, float64) {
+	pw, ph := float64(b.Dx()), float64(b.Dy())
+	switch kind {
+	case "player", "pickup", "enemy", "obstacle":
+	default:
+		return w, h
+	}
+	if place := w / h; pw < 1 || ph < 1 || place > 2 || place < 0.5 || math.Abs(pw/ph/place-1) <= 0.02 {
+		return w, h
+	}
+	k := math.Min(math.Sqrt(w*h/(pw*ph)), 1.25*math.Min(w/pw, h/ph))
+	return pw * k, ph * k
+}
+
+// coverRect is where a picture of a place goes to cover full in its own shape.
+func coverRect(b, full image.Rectangle) image.Rectangle {
+	pw, ph, w, h := float64(b.Dx()), float64(b.Dy()), float64(full.Dx()), float64(full.Dy())
+	if pw < 1 || ph < 1 || math.Abs(pw/ph/(w/h)-1) <= 0.02 {
+		return full
+	}
+	k := math.Max(w/pw, h/ph)
+	x, y := int(math.Round((w-pw*k)/2)), int(math.Round((h-ph*k)/2))
+	return image.Rect(x, y, x+int(math.Round(pw*k)), y+int(math.Round(ph*k)))
+}
+
+// drawScaled stretches src over rect with bilinear sampling, after shrinking
+// one with many more pixels than rect to near its size, so that every pixel
+// counts.
 func drawScaled(dst *image.NRGBA, src image.Image, rect image.Rectangle, alpha float64, flipX, flipY bool) {
 	sb := src.Bounds()
 	sw, sh := sb.Dx(), sb.Dy()
@@ -275,6 +315,11 @@ func drawScaled(dst *image.NRGBA, src image.Image, rect image.Rectangle, alpha f
 		img = image.NewNRGBA(image.Rect(0, 0, sw, sh))
 		draw.Draw(img, img.Bounds(), src, sb.Min, draw.Src)
 		sb = img.Bounds()
+	}
+	if k := math.Max(float64(rect.Dx())/float64(sw), float64(rect.Dy())/float64(sh)); k < 0.7 && max(sw, sh) <= 1024 {
+		img = media.Shrink(media.Pixels(img), max(1, int(math.Ceil(k*float64(max(sw, sh))))))
+		sb = img.Bounds()
+		sw, sh = sb.Dx(), sb.Dy()
 	}
 	at := func(x, y int) color.NRGBA {
 		x = max(0, min(sw-1, x))

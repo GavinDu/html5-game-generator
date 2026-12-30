@@ -12,19 +12,19 @@ import (
 // widest solid part, and nothing else of the picture changes.
 
 const (
-	// minFace is the smallest radius, in pixels of the sprite, that a face
-	// can still be read at.
-	minFace = 26.0
+	// minFace is the smallest radius, in pixels of a full-size sprite, that a
+	// face can still be read at.
+	minFace = 39.0
 	// faceShare is how much of the widest round part the face takes.
 	faceShare = 0.78
-	maxFace   = 74.0
+	maxFace   = 111.0
 )
 
 // withFace draws a face on a picture with a see-through background. It
 // returns the picture itself when no part is wide enough for one.
 func withFace(src *image.NRGBA) *image.NRGBA {
 	b := src.Bounds()
-	k := math.Max(1, float64(max(b.Dx(), b.Dy()))/SpriteMaxEdge)
+	k := math.Max(256, float64(max(b.Dx(), b.Dy()))) / SpriteMaxEdge
 	x, y, r := roomiest(src)
 	r = math.Min(r*faceShare, maxFace*k)
 	if r < minFace*k {

@@ -81,7 +81,7 @@ func waitPipelineStatus(t *testing.T, st store.Store, jobID string, want model.J
 	t.Helper()
 	// Long enough to paint a scene under the race detector on a busy runner;
 	// a job that is stuck still fails here.
-	deadline := time.Now().Add(30 * time.Second)
+	deadline := time.Now().Add(2 * time.Minute)
 	for time.Now().Before(deadline) {
 		job, found := st.GetJob(jobID)
 		if found && job.Status == want {

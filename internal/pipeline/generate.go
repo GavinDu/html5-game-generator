@@ -8,8 +8,10 @@ import (
 	"image"
 	"image/png"
 	"log"
+	"maps"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"doodlequest/internal/creative"
@@ -75,6 +77,7 @@ func (r *Runner) design(specifier creative.Specifier, gameID string, req creativ
 	}
 	var problems []string
 	for _, d := range []*model.DesignDoc{filled, doc} {
+		fairLevel(d, req, gameID)
 		dressCast(d)
 		creative.Describe(d)
 		if problems = append(DesignProblems(d, gameID), creative.GistProblems(d)...); len(problems) == 0 {
@@ -256,18 +259,36 @@ func (f artFiles) putSounds(doc *model.DesignDoc, gameID string) {
 func (r *Runner) renderPlannedArt(gameID string, doc *model.DesignDoc, cut map[string]bool, out artFiles) {
 	style := recipe.StyleOf(doc.Recipe)
 	sources := map[string]image.Image{}
-	source := func(path string) image.Image {
-		if img, ok := sources[path]; ok {
+	// open decodes a stored picture once, at most so large.
+	open := func(path string, edge int) image.Image {
+		key := fmt.Sprint(path, edge)
+		if img, ok := sources[key]; ok {
 			return img
 		}
 		var img image.Image
 		if raw, _, ok := r.store.GetArtifact(gameID, path); ok {
 			if decoded, err := media.DecodeBounded(raw); err == nil {
 				img = decoded
+				if b := img.Bounds(); max(b.Dx(), b.Dy()) > edge {
+					img = media.Downscale(img, edge)
+				}
 			}
 		}
-		sources[path] = img
+		sources[key] = img
 		return img
+	}
+	// A thing is cut out of the size it was found in; a place takes all there
+	// is.
+	source := func(ref spriteRef, from string) image.Image {
+		if ref.Procedure != "photo" {
+			return open(sourceArtifactFor(from), media.ReadMaxEdge)
+		}
+		if contentRefPattern.MatchString(from) {
+			if img := open(ContentPlaceArtifact(from), media.PlaceMaxEdge); img != nil {
+				return img
+			}
+		}
+		return open(sourceArtifactFor(from), media.PlaceMaxEdge)
 	}
 	boxes := map[string]*[4]float64{}
 	refs := map[string]string{}
@@ -277,24 +298,48 @@ func (r *Runner) renderPlannedArt(gameID string, doc *model.DesignDoc, cut map[s
 		boxes[e.ID] = e.Box
 		refs[e.ID] = e.SourceRef
 	}
+	art := r.easel(gameID, style, doc, out)
+	var places sync.WaitGroup
+	var placed sync.Mutex
+	scenes := artFiles{}
+	defer func() {
+		places.Wait()
+		maps.Copy(out, scenes)
+	}()
+	// A place is the most work, and nothing waits for it: it is painted while
+	// the rest is drawn.
+	place := func(uri, contentType string, paint func() []byte) {
+		places.Go(func() {
+			data := paint()
+			placed.Lock()
+			defer placed.Unlock()
+			scenes.put(uri, data, contentType)
+		})
+	}
 	for _, ref := range planArt(doc, gameID) {
-		if data, ok := templates.SpriteFor(refs[ref.ElementID], style); ok {
+		if art.readyMade(ref, refs[ref.ElementID]) {
 			// Ready-made art comes in every style already.
-			out.put(ref.URI, data, "image/png")
+			continue
+		}
+		if ref.Procedure == "prize" {
+			art.prize(ref)
+			cut[ref.AssetID] = cut[ref.Of]
+			continue
+		}
+		if ref.Procedure == "backdrop" && media.HasBackdrop(ref.Kind, style) {
+			place(ref.URI, "image/png", func() []byte { data, _ := media.BackdropPNG(ref.Kind, style); return data })
 			continue
 		}
 		var src image.Image
 		if ref.ElementID != "" && boxes[ref.ElementID] != nil {
 			// A kit picture's element is cut from its own picture; every
 			// other element from the one source drawing.
-			src = source(sourceArtifactFor(refs[ref.ElementID]))
+			src = source(ref, refs[ref.ElementID])
 		}
 		if src != nil && ref.Procedure == "photo" {
-			if data := media.PhotoScene(src, style); data != nil {
-				out.put(ref.URI, data, "image/jpeg")
-				cut[ref.AssetID] = true
-				continue
-			}
+			place(ref.URI, "image/jpeg", func() []byte { return media.PhotoScene(src, style) })
+			cut[ref.AssetID] = true
+			continue
 		} else if src != nil {
 			// Whatever the photo cut off is finished here: no game shows half
 			// of somebody.
@@ -305,17 +350,18 @@ func (r *Runner) renderPlannedArt(gameID string, doc *model.DesignDoc, cut map[s
 					}
 				}
 				photo := media.IsCutout(src) || media.IsPhoto(src)
-				out.put(ref.URI, r.restyleSprite(data, style, ref.Alt, gameID, photo), "image/png")
+				art.sprite(ref, data, photo)
 				cut[ref.AssetID] = true
 				continue
 			}
 		}
-		r.renderProceduralSprite(gameID, ref, style, out)
+		art.procedural(ref)
 	}
 }
 
-// renderProceduralSprite draws one planned sprite with no source art.
-func (r *Runner) renderProceduralSprite(gameID string, ref spriteRef, style string, out artFiles) {
+// procedural draws one planned sprite with no source art.
+func (e *easel) procedural(ref spriteRef) {
+	style, out := e.style, e.out
 	// Progress bands and backdrops are platform art, not the creator's
 	// characters: bands keep their colors, and a scene is painted in every
 	// style already.
@@ -324,8 +370,9 @@ func (r *Runner) renderProceduralSprite(gameID string, ref spriteRef, style stri
 		// Ready-made art by name; a place that asks for something nobody
 		// drew yet still gets a character.
 		if art, ok := templates.ArtFor(ref.Alt); ok {
-			if data, ok := templates.Sprite(art.Dir, art.ID, style); ok {
-				out.put(ref.URI, data, "image/png")
+			if data, ok := templates.SpriteAcross(art.Dir, art.ID, style, e.across(ref.AssetID)); ok {
+				drawn, _ := templates.Sprite(art.Dir, art.ID, "drawn")
+				e.stock(ref, data, drawn)
 				return
 			}
 		}
@@ -359,13 +406,14 @@ func (r *Runner) renderProceduralSprite(gameID string, ref spriteRef, style stri
 	if ref.Procedure == "bonus" {
 		data = media.BonusPNG(ref.Kind)
 	}
-	out.put(ref.URI, r.restyleSprite(data, style, ref.Alt, gameID, false), "image/png")
+	e.sprite(ref, data, false)
 }
 
 // restyleSprite draws one sprite PNG in a style. "drawn" (every genre's
 // default) returns the bytes untouched; any failure returns them as well,
-// so restyling can never cost a game its art. A photo keeps its shading.
-func (r *Runner) restyleSprite(data []byte, style, label, gameID string, photo bool) []byte {
+// so restyling can never cost a game its art. A photo keeps its shading, and
+// across is restyle.Input.Across.
+func (r *Runner) restyleSprite(data []byte, style, label, gameID string, photo bool, across int) []byte {
 	if style == "" || style == "drawn" {
 		return data
 	}
@@ -374,7 +422,7 @@ func (r *Runner) restyleSprite(data []byte, style, label, gameID string, photo b
 		return data
 	}
 	ctx := context.Background()
-	in := restyle.Input{Sprite: img, Style: style, Label: label, Photo: photo && restyle.LooksLikePhoto(img)}
+	in := restyle.Input{Sprite: img, Style: style, Label: label, Photo: photo && restyle.LooksLikePhoto(img), Across: float64(across)}
 	var out restyle.Output
 	if r.restyleEditor != nil {
 		timeout := r.restyleTimeout

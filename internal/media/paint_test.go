@@ -28,14 +28,15 @@ func TestEverySceneIsPaintedInEveryLook(t *testing.T) {
 				if !ok {
 					t.Fatalf("%s in %s is not painted", scene, style)
 				}
-				height := 1688
+				// One pixel for every one of the largest screen's.
+				width, height := 1092, 2363
 				if style == "pixel" {
-					height = 1690 // whole 10-pixel squares
+					width, height = 1040, 2252 // whole squares of 4 pixels
 				}
-				img := pngSize(t, scene+"/"+style, data, 780, height, 900<<10)
+				img := pngSize(t, scene+"/"+style, data, width, height, 900<<10)
 				colors := map[[3]uint32]bool{}
-				for y := 0; y < 1688; y += 97 {
-					for x := 0; x < 780; x += 31 {
+				for y := 0; y < height; y += 97 {
+					for x := 0; x < width; x += 31 {
 						r, g, b, a := img.At(x, y).RGBA()
 						if a != 0xffff {
 							t.Fatalf("%s/%s is see-through at %d,%d", scene, style, x, y)
@@ -68,11 +69,11 @@ func TestEverySceneIsPaintedInEveryLook(t *testing.T) {
 func TestCharactersAreDrawnFromTheirNames(t *testing.T) {
 	for _, role := range []string{"hero", "goodie", "hazard"} {
 		zog, mim := CharacterPNG("Zog", role), CharacterPNG("Mim", role)
-		img := pngSize(t, role, zog, characterSize, characterSize, 64<<10)
+		img := pngSize(t, role, zog, SpriteMaxEdge, SpriteMaxEdge, 96<<10)
 		if _, _, _, a := img.At(0, 0).RGBA(); a != 0 {
 			t.Errorf("%s has a filled corner", role)
 		}
-		if _, _, _, a := img.At(120, 130).RGBA(); a == 0 {
+		if _, _, _, a := img.At(SpriteMaxEdge/2, SpriteMaxEdge/2).RGBA(); a == 0 {
 			t.Errorf("%s has an empty middle", role)
 		}
 		if bytes.Equal(zog, mim) || !bytes.Equal(zog, CharacterPNG("Zog", role)) {
@@ -80,6 +81,6 @@ func TestCharactersAreDrawnFromTheirNames(t *testing.T) {
 		}
 	}
 	for _, kind := range []string{"golden", "heart"} {
-		pngSize(t, kind, BonusPNG(kind), characterSize, characterSize, 64<<10)
+		pngSize(t, kind, BonusPNG(kind), SpriteMaxEdge, SpriteMaxEdge, 96<<10)
 	}
 }
