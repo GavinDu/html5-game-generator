@@ -91,7 +91,11 @@ func persistModerationAudit(ev moderationAuditEvent) error {
 	if writeErr != nil {
 		return writeErr
 	}
-	return closeErr
+	if closeErr != nil {
+		return closeErr
+	}
+	copyLine(liveModerationAudit, data)
+	return settleLiveCopy()
 }
 
 // GET /v1/moderation/audit — authenticated operator view of append-only

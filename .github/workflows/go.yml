@@ -778,3 +778,10 @@ jobs:
           cache: true
       - name: Test shared graph behavior across database clients
         run: go test -race ./internal/socialgraph ./internal/attestation -count=1
+      - name: Test that games made on the live app survive a republish
+        env:
+          DQ_SOCIAL_DATABASE_URL: ""
+          DQ_TEST_DATABASE_URL: postgres://socialgraph_test:socialgraph_test@localhost:5432/socialgraph_test?sslmode=disable
+        run: go test ./internal/durable/... ./internal/app -count=1
+      - name: Test the check to run before and after a publish
+        run: python3 tools/republish-check/test_check.py

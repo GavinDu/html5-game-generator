@@ -2,6 +2,10 @@
 
 This runbook is for the current low-traffic, single-backend deployment. It is **not** a multi-replica guarantee: JSON snapshots and JSONL logs are local files, some indexes are process-local, and there is no cross-file transaction. Do not run multiple backend replicas against the same files.
 
+> With a database attached, the server keeps the live data there and these files
+> are only its working copy: see [LIVE_DATA.md](LIVE_DATA.md). On a published
+> Replit app the files alone do not outlive a publish.
+
 ## State files to preserve
 
 Resolve each path from the deployment environment before operating. Defaults are relative to the service working directory:

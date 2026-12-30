@@ -422,6 +422,11 @@ func (s *Server) handleReadiness(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	// Whether games made here outlive the next publish; the check to run
+	// before publishing reads it (docs/LIVE_DATA.md).
+	if kept, ok := s.store.(interface{ SurvivesRepublish() bool }); ok {
+		status["games_survive_republish"] = kept.SurvivesRepublish()
+	}
 	writeJSON(w, http.StatusOK, status)
 }
 

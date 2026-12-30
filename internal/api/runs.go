@@ -292,7 +292,11 @@ func (s *Server) appendRunFile(rec RunRecord) error {
 	if _, err := f.Write(append(raw, '\n')); err != nil {
 		return err
 	}
-	return f.Sync()
+	if err := f.Sync(); err != nil {
+		return err
+	}
+	copyLine(liveRuns, raw)
+	return nil
 }
 
 var nameBlocklist = []string{
