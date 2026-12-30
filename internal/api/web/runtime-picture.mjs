@@ -97,3 +97,70 @@ export function sideRoom(entity, worldW) {
   if (seen > 0 && seen <= 1) return Math.min(worldW / 2 - 1, Math.max(entity.w / 2, entity.w * scale * seen / 2));
   return scale > 1 ? Math.min(worldW / 2 - 1, entity.w * scale / 2 + 12) : entity.w / 2;
 }
+
+/** Pictures a thing uses for more than its own looks: tiles, a map to bend by. */
+function otherPictures(def) {
+  const found = [];
+  const walk = (value) => {
+    if (!value || typeof value !== 'object') return;
+    for (const [key, inside] of Object.entries(value)) {
+      if (key === 'assetId' && value !== def) found.push(inside);
+      else walk(inside);
+    }
+  };
+  walk(def);
+  return found;
+}
+
+/**
+ * The most a picture is drawn at, along its longer side and in the game's own
+ * pixels, for every picture that only things of the game wear. A picture that
+ * also fills the screen, a tile or a layer isn't listed and stays as it is.
+ */
+export function largestShown(ir) {
+  const grown = new Map();   // entity -> the largest it is ever scaled to
+  const wears = new Map();   // entity -> pictures a rule gives it
+  for (const rule of ir.rules || []) {
+    for (const action of rule.actions || []) {
+      if (action?.type === 'scale_entity' && Number.isFinite(action.value)) {
+        grown.set(action.target, Math.max(grown.get(action.target) ?? 1, action.value));
+      } else if (action?.type === 'set_asset' && action.assetId) {
+        wears.set(action.target, [...(wears.get(action.target) || []), action.assetId]);
+      }
+    }
+  }
+  const shown = new Map(), never = new Set();
+  const known = new Set();
+  for (const scene of ir.scenes || []) {
+    never.add(scene.backgroundAssetId);
+    for (const layer of scene.layers || []) never.add(layer.assetId);
+    for (const def of [...(scene.entities || []), ...(scene.templates || [])]) {
+      for (const id of otherPictures(def)) never.add(id);
+      known.add(def.id);
+      const pictures = [def.assetId, ...(wears.get(def.id) || [])].filter(Boolean);
+      const [w, h] = def.size || [];
+      if (!(w > 0) || !(h > 0)) { for (const id of pictures) never.add(id); continue; }
+      const [sx = 1, sy = 1] = def.render?.scale || [];
+      // It swells a little as it moves, and may stick out of its place.
+      const units = Math.max(w * Math.abs(sx), h * Math.abs(sy)) * (grown.get(def.id) ?? 1) * REACH;
+      for (const id of pictures) shown.set(id, Math.max(shown.get(id) ?? 0, units));
+    }
+  }
+  // A rule may name a tag and not a thing: then who wears it isn't known.
+  for (const [target, pictures] of wears) if (!known.has(target)) for (const id of pictures) never.add(id);
+  if ([...grown.keys()].some((target) => !known.has(target))) return new Map();
+  for (const id of never) shown.delete(id);
+  return shown;
+}
+
+/**
+ * How many pixels to keep along the longer side of a picture shown that large.
+ * A picture with far more pixels than it is drawn with loses some on the way
+ * to the screen: its lines sparkle, or go soft when it is drawn from smaller
+ * copies. So it is made the right size once, with care, before it is used.
+ */
+export function pixelsToKeep(edge, units, { density = 3, least = 0 } = {}) {
+  if (!(units > 0)) return edge;
+  const want = Math.max(least, Math.ceil(units * density));
+  return edge > want * 1.15 ? want : edge;
+}

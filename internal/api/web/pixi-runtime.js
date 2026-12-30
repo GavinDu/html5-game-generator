@@ -29,7 +29,7 @@ import * as PIXI from 'pixi.js';
 import { createSimulationWorkBudget, createSemanticInputQueue, createCommittedInputWitness, shouldRunSemanticTicker } from './runtime-work-budget.js';
 import { resolveHorizontalMovement } from './runtime-movement-plane.mjs';
 import { createJourney } from './runtime-places.mjs';
-import { renderResolution, pictureSize, coverScreen, sideRoom, sharpnessBudget } from './runtime-picture.mjs';
+import { renderResolution, pictureSize, coverScreen, sideRoom, sharpnessBudget, largestShown, pixelsToKeep } from './runtime-picture.mjs';
 import RAPIER from '@dimforge/rapier2d-compat';
 import { createSeededRandom } from './runtime-seeded-rng.mjs';
 import { createFixedStepClock } from './runtime-fixed-step-clock.mjs';
@@ -1578,7 +1578,12 @@ async function run(id) {
     return new Blob(chunks, { type: response.headers.get('content-type') || '' });
   }
 
-  async function loadTexture(asset) {
+  // Things are drawn from pictures of the size they are shown at: larger ones
+  // sparkle as they move, and look soft from the GPU's own smaller copies.
+  const shownAt = largestShown(ir);
+  const heroPicture = scene.entities?.find((e) => e.kind === 'player')?.assetId;
+  const SHELL_HERO_EDGE = 312;   // the start card shows the hero this large
+  async function loadTexture(asset, id) {
     if (!asset?.url) throw new Error('image asset has no URL');
     const assetURL = new URL(asset.url, location.href);
     if (assetURL.origin !== location.origin) {
@@ -1675,15 +1680,36 @@ async function run(id) {
         source = canvas;
         imageLoadStats.flattenedGIFs++;
       }
+      const least = id === heroPicture ? SHELL_HERO_EDGE : 0;
+      source = rightSize(source, width, height, pixelsToKeep(Math.max(width, height), shownAt.get(id), { least }));
       const texture = PIXI.Texture.from(source);
-      // A picture shown much smaller than its file sparkles as it moves
-      // unless it has smaller copies to be drawn from. A place fills the
-      // screen and needs none.
-      if (texture.source && Math.max(width, height) <= 1024) texture.source.autoGenerateMipmaps = true;
       decodedImagePixels += pixels;
       return texture;
     } finally {
       URL.revokeObjectURL(objectURL);
+    }
+  }
+
+  // The same picture with fewer pixels, made by halves so none is skipped.
+  function rightSize(source, width, height, edge) {
+    const k = edge / Math.max(width, height);
+    if (!(k < 1)) return source;
+    try {
+      const w = Math.max(1, Math.round(width * k)), h = Math.max(1, Math.round(height * k));
+      let from = source, fw = width, fh = height;
+      while (fw > w || fh > h) {
+        const tw = Math.max(w, Math.ceil(fw / 2)), th = Math.max(h, Math.ceil(fh / 2));
+        const canvas = document.createElement('canvas');
+        canvas.width = tw; canvas.height = th;
+        const context = canvas.getContext('2d');
+        context.imageSmoothingEnabled = true;
+        context.imageSmoothingQuality = 'high';
+        context.drawImage(from, 0, 0, fw, fh, 0, 0, tw, th);
+        from = canvas; fw = tw; fh = th;
+      }
+      return from;
+    } catch {
+      return source; // as it came
     }
   }
 
@@ -1701,7 +1727,7 @@ async function run(id) {
         if (index >= imageAssets.length) return;
         const asset = imageAssets[index];
         try {
-          const texture = await loadTexture(assetURL.get(asset.id));
+          const texture = await loadTexture(assetURL.get(asset.id), asset.id);
           try { attempt.assertActive(); } catch (error) {
             try { texture.destroy(true); } catch { /* already released */ }
             throw error;
