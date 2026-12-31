@@ -1006,6 +1006,9 @@ func openingLine(r *recipe.Recipe, hero string) string {
 
 // heuristicTitle and heuristicPitch name a Heuristic game from its roles.
 func heuristicTitle(r *recipe.Recipe, name string) string {
+	if t := adventureTitle(r, name); t != "" {
+		return t
+	}
 	first := func(actors []recipe.Actor, unnamed string) string {
 		if len(actors) == 0 {
 			return "Stars"

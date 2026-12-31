@@ -13,6 +13,7 @@ list the way to play.
 | Page | Question | Answers | Default | What the answer changes |
 |---|---|---|---|---|
 | play | How do you play? (`play`) | adventure, gentle adventure, then under Advanced: catch and dodge, catch, dodge, tap, tap with care, run the lanes, eat and grow, sort it | adventure | the controls, which roles the game has, how it is won and lost |
+| play | What kind of adventure? (`adventure`, adventures only) | nine kinds, the most popular first; a gentle adventure has the four that need no trouble | great escape, or whodunit when gentle | what there is to do in each place, the title, the lines and the ending |
 | world | Where does it happen? (`pack`) | space, ocean, garden, snacks, spooky night, snow day | space | the painted scene behind play, the music, the story's words, and the cast nobody picked |
 | cast | Who is the hero? (`hero`) | 22 characters | the world's own | who you play as, and the game's name |
 | cast | What do you collect? (`catch`, up to 4) | 26 things | the world's own two | what is found, falls or drifts, and the story. Every pick is in the game |

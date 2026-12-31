@@ -20,7 +20,7 @@ the page that says so and the day that was checked.
 | Access | Meaning | Sources |
 |---|---|---|
 | `api` | offers its figures to programs; `gather` reads it | Wikipedia readership |
-| `person` | public articles, read one at a time and written down in our own words with `add` | AppMagic, GameDev Reports, PocketGamer.biz, PC Gamer, How To Market A Game, GameRefinery, The News International, FastPlayGames |
+| `person` | public articles, read one at a time and written down in our own words with `add` | AppMagic, GameDev Reports, PocketGamer.biz, PC Gamer, How To Market A Game, GameRefinery, The News International, FastPlayGames, AppBrain Game Stats, ROLearn, Statroblox, Playgama |
 | `no` | its terms bar collecting, or do not say it is allowed | Poki, CrazyGames, itch.io |
 
 A program refuses any address that is not on an `api` source, and nothing
@@ -63,6 +63,10 @@ then scored and listed under "needs a new kind of game", and never proposed.
 
 Each source counts once, and a study two sites report counts once
 (`origin`). Independent sources add up as `1 - (1-a)(1-b)…`, never past 1.
+
+Kinds of adventure are traits too (`adventure:*`). They are not proposed as
+ideas: their scores decide the order they are offered in
+([Adventures](ADVENTURE.md)).
 
 An idea is a way to play in a theme that suits it and a look:
 `0.5 × play + 0.3 × theme + 0.2 × look`. A round proposes at most 12, three

@@ -86,8 +86,16 @@ func main() {
 				continue
 			}
 			if name := "ready-" + play + "-" + style; strings.Contains(name, *only) {
-				add(func() *outcome { return make1(name, play, style, nil, "", *out) })
+				add(func() *outcome { return make1(name, templates.Pick{Play: play}, style, nil, "", *out) })
 			}
+		}
+	}
+	for i, a := range recipe.Adventures() {
+		genre, _, _ := recipe.LookupMechanic("quest")
+		if name := "ready-adventure-" + a.ID; strings.Contains(name, *only) {
+			add(func() *outcome {
+				return make1(name, templates.Pick{Play: "quest", Adventure: a.ID, Pack: templates.Packs()[i%len(templates.Packs())].ID}, genre.Styles[i%len(genre.Styles)], nil, "", *out)
+			})
 		}
 	}
 	if *photos != "" {
@@ -105,7 +113,7 @@ func main() {
 				genre, _, _ := recipe.LookupMechanic(play)
 				style := genre.Styles[(i+k)%len(genre.Styles)]
 				if name := s.Name + "-" + play + "-" + style; strings.Contains(name, *only) {
-					add(func() *outcome { return make1(name, play, style, s.Pics, *photos, *out) })
+					add(func() *outcome { return make1(name, templates.Pick{Play: play}, style, s.Pics, *photos, *out) })
 				}
 			}
 		}
@@ -154,7 +162,7 @@ func main() {
 	}
 }
 
-func make1(name, play, style string, pics []pic, dir, out string) *outcome {
+func make1(name string, pick templates.Pick, style string, pics []pic, dir, out string) *outcome {
 	o := &outcome{Name: name, Photos: pics != nil}
 	st := store.NewMemoryStore()
 	id := strings.ReplaceAll(name, " ", "-")
@@ -164,7 +172,10 @@ func make1(name, play, style string, pics []pic, dir, out string) *outcome {
 	var elements []model.Element
 	intent := ""
 	if pics == nil {
-		pick, genre, problem := templates.Resolve(templates.Pick{Pack: templates.Packs()[len(name)%len(templates.Packs())].ID, Play: play}, "")
+		if pick.Pack == "" {
+			pick.Pack = templates.Packs()[len(name)%len(templates.Packs())].ID
+		}
+		pick, genre, problem := templates.Resolve(pick, "")
 		if problem != "" {
 			o.Error = problem
 			return o
@@ -187,8 +198,8 @@ func make1(name, play, style string, pics []pic, dir, out string) *outcome {
 			in.Assets = append(in.Assets, pipeline.ContentPiece{Caption: p.Caption, Role: p.Role, Figure: p.Figure,
 				Source: pipeline.ContentSourceArtifact(pipeline.ContentSourceRef(k))})
 		}
-		genre, _, _ := recipe.LookupMechanic(play)
-		opts.Content, opts.Template, opts.Genre, intent = in, templates.Pick{Play: play}, genre.ID, in.Title
+		genre, _, _ := recipe.LookupMechanic(pick.Play)
+		opts.Content, opts.Template, opts.Genre, intent = in, pick, genre.ID, in.Title
 	}
 	start := time.Now()
 	job := pipeline.NewRunner(st).CreateAndStartWith(game, elements, intent, nil, opts)

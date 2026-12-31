@@ -338,3 +338,36 @@ func TestGather(t *testing.T) {
 		t.Errorf("%v, %d observations", err, len(l.Observations))
 	}
 }
+
+// The kinds of adventure are offered as popular as they are: in the order of
+// their scores on the day they were last looked up. Those that nobody ranks
+// come after, and the gentle one last.
+func TestAdventuresAreInOrderOfPopularity(t *testing.T) {
+	l, err := Embedded()
+	if err != nil {
+		t.Fatal(err)
+	}
+	read := Date{}
+	for _, o := range l.Observations {
+		if strings.HasPrefix(o.Trait, KindAdventure+":") && o.Read.After(read.Time) {
+			read = o.Read
+		}
+	}
+	var want []string
+	for _, s := range l.Scored(KindAdventure, read.Time) {
+		t.Logf("%.3f %s", s.Score, s.ID)
+		want = append(want, strings.TrimPrefix(s.ID, KindAdventure+":"))
+	}
+	if len(want) < 6 {
+		t.Fatalf("only %v have sources", want)
+	}
+	got := recipe.AdventureIDs
+	if !slices.Equal(got[:len(want)], want) || got[len(got)-1] != recipe.Friends {
+		t.Errorf("offered as %v, but popular as %v", got, want)
+	}
+	for _, id := range got {
+		if _, ok := l.trait(KindAdventure + ":" + id); !ok {
+			t.Errorf("nothing says why %s is offered", id)
+		}
+	}
+}

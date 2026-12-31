@@ -174,5 +174,10 @@ func keepSpareElements(doc *model.DesignDoc, spare Spare) {
 
 // PitchFor is the one-line pitch of a recipe, read from its roles.
 func PitchFor(r *recipe.Recipe) string {
+	if r.Genre == recipe.GenreAdventure {
+		if p := unshaped(r).AdventurePitch(); p != "" {
+			return clipText(p, 200)
+		}
+	}
 	return clipText(heuristicPitch(r, spoken(r.Hero.Name)), 200)
 }

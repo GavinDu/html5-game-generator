@@ -26,12 +26,12 @@ const LOOK = 3; // frames between looks at the game
 // Who plays. see and act are in frames: how old what they react to is, and
 // how often they decide. aim is how far off a finger lands, lapse how often
 // they do nothing at all. want and fear weigh getting things against
-// staying out of trouble.
+// staying out of trouble, and fool is how often they misremember a clue.
 export const PLAYERS = {
   good: { see: 9, act: 6, aim: 4, lapse: 0, want: 1, fear: 1.6 },
-  typical: { see: 18, act: 15, aim: 14, lapse: 0.05, want: 1, fear: 1.4 },
-  beginner: { see: 33, act: 30, aim: 30, lapse: 0.2, want: 1, fear: 0.7 },
-  greedy: { see: 18, act: 15, aim: 14, lapse: 0.05, want: 1, fear: 0 },
+  typical: { see: 18, act: 15, aim: 14, lapse: 0.05, want: 1, fear: 1.4, fool: 0.1 },
+  beginner: { see: 33, act: 30, aim: 30, lapse: 0.2, want: 1, fear: 0.7, fool: 0.35 },
+  greedy: { see: 18, act: 15, aim: 14, lapse: 0.05, want: 1, fear: 0, fool: 0.6 },
   timid: { see: 18, act: 15, aim: 14, lapse: 0.05, want: 0, fear: 2 },
   idle: null,
 };
@@ -102,6 +102,9 @@ export async function playOnce(ir, name, seed, { seconds = Math.min(150, Math.ma
   const run = { name, seed, gains: [], hits: [], arrivals: [], quiet: 0, lives: start.health };
   const met = new Map();
   let finger = null, goal = null, nextAct = 0;
+  // What somebody makes of a thing they are not sure about stays the same.
+  const guesses = new Map();
+  const guess = (id) => { if (!guesses.has(id)) guesses.set(id, rng()); return guesses.get(id); };
   const limit = seconds * HZ;
   let frame = 0;
   for (; frame < limit && !s.ended && !s.failed; frame++) {
@@ -132,7 +135,12 @@ export async function playOnce(ir, name, seed, { seconds = Math.min(150, Math.ma
             game.press(to.x + off(), y + off());
           }
         } else if (s.place) {
-          goal = journeyTarget(old, seed % 2);
+          // The kinds of adventure where trouble is a part of the play need
+          // somebody who looks out for it.
+          const minds = ir.metadata?.tags?.some((t) => t.startsWith('adventure:'));
+          goal = journeyTarget(minds ? { ...old, player: s.player, place: s.place, t: old.t } : old, seed % 2, minds ? {
+            fear: who.fear, was: older, luck: guess, fool: who.fool ?? 0,
+            area: ir.scenes[0].places.find((p) => p.id === s.place.id)?.area } : {});
           if (goal) game.drag(goal.x + off(), goal.y + off());
         } else if (scheme === 'drag_free') {
           const view = who.fear === 0 ? { ...old, entities: old.entities.filter((e) => e.kind !== 'obstacle') } : old;

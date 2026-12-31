@@ -2,6 +2,7 @@ package creative
 
 import (
 	"slices"
+	"strings"
 
 	"doodlequest/internal/model"
 	"doodlequest/internal/recipe"
@@ -12,6 +13,8 @@ import (
 type Journey struct {
 	// Trail are recipe.PlaceIDs in the order they were picked.
 	Trail []string
+	// Adventure is one of recipe.AdventureIDs.
+	Adventure string
 	// Friends are the elements met on the way, first place first.
 	Friends []model.Element
 }
@@ -39,7 +42,7 @@ func PinJourney(doc *model.DesignDoc, j Journey, length string) {
 		length = "regular" // what an open length means, however many places
 	}
 	if n, ok := finds[length]; ok {
-		r.Goal = n * recipe.FindStops(r.Trail)
+		r.Goal = n * r.Counted()
 	}
 	pinnedScenery := map[string]bool{}
 	var friends []model.Element
@@ -104,4 +107,87 @@ func PinJourney(doc *model.DesignDoc, j Journey, length string) {
 		}
 		meet(p)
 	}
+}
+
+// PinAdventure says what there is to do on an adventure: what the creator
+// picked, else what their own words are about, else the most popular kind
+// that suits the cast. The game is then named and told accordingly, but for a
+// title of the creator's own. Any other game is left alone.
+func PinAdventure(doc *model.DesignDoc, req SpecRequest) {
+	if doc == nil || doc.Recipe == nil || doc.Recipe.Genre != recipe.GenreAdventure {
+		return
+	}
+	r := doc.Recipe
+	hazards := len(r.Hazards) > 0
+	r.Adventure = req.Journey.Adventure
+	if a, ok := recipe.LookupAdventure(r.Adventure); r.Adventure == "" || !ok || !a.Suits(hazards) {
+		text := append([]string{req.Intent, req.Title}, req.Keywords...)
+		if doc.Gist != nil {
+			text = append(append(text, doc.Gist.Title), doc.Gist.Story...)
+		}
+		r.Adventure = AdventureFor(hazards, text...)
+	}
+	if r.Adventure == recipe.Friends {
+		return
+	}
+	if req.Title == "" && (doc.Gist == nil || doc.Gist.Title == "") {
+		r.Title = heuristicTitle(r, called(r.Hero.Name))
+	}
+	r.Hint, r.Pitch = "", PitchFor(r)
+	r.WinText, r.LoseText = r.AdventureEnds()
+}
+
+// AdventureFor is the kind of adventure somebody's words are about, or the
+// most popular one that suits a game with or without trouble.
+func AdventureFor(hazards bool, text ...string) string {
+	said := " " + strings.Join(strings.Fields(strings.Join(ideaWords(strings.Join(text, " . ")), " ")), " ") + " "
+	best, most := "", 0
+	for _, a := range recipe.Adventures() {
+		if !a.Suits(hazards) {
+			continue
+		}
+		if best == "" {
+			best = a.ID
+		}
+		n := 0
+		for _, w := range a.Words {
+			if strings.Contains(said, " "+w+" ") || strings.Contains(said, " "+w+"s ") {
+				n++
+			}
+		}
+		if n > most {
+			best, most = a.ID, n
+		}
+	}
+	return best
+}
+
+// adventureTitle names a kind of adventure around its cast, "" for one that
+// has no name of its own.
+func adventureTitle(r *recipe.Recipe, hero string) string {
+	a, ok := recipe.LookupAdventure(r.Adventure)
+	if !ok || a.ID == recipe.Friends || r.Genre != recipe.GenreAdventure {
+		return ""
+	}
+	if hero == unnamedHero {
+		return "The " + titleWords(a.Name)
+	}
+	return unshaped(r).AdventureTitle()
+}
+
+// unshaped is a recipe whose cast has names that can be said: "gray friend"
+// is none.
+func unshaped(r *recipe.Recipe) *recipe.Recipe {
+	out := r.Clone()
+	for i := range out.Goodies {
+		if shapeName(out.Goodies[i].Name) {
+			out.Goodies[i].Name = "treasure"
+		}
+	}
+	for i := range out.Hazards {
+		if shapeName(out.Hazards[i].Name) {
+			out.Hazards[i].Name = "monster"
+		}
+	}
+	return out
 }

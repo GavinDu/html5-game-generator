@@ -516,6 +516,10 @@ type TemplatePick struct {
 	// on the way (ready-made art, like Hero).
 	Trail []string `json:"trail,omitempty"`
 	Meet  []string `json:"meet,omitempty"`
+	// Adventure is what there is to do in an adventure: escape, chase,
+	// treasure and so on (recipe.AdventureIDs). Left out, the creator's own
+	// words decide, or else the most popular one that suits.
+	Adventure string `json:"adventure,omitempty"`
 	// Title is the creator's own name for the game.
 	Title string `json:"title,omitempty"`
 	// HeroKind and PlaceKind are what the hero is and where a picture was

@@ -27,6 +27,7 @@ func made(t *testing.T, p Pick, style string) *recipe.Recipe {
 		t.Fatal(err)
 	}
 	creative.PinFeel(doc, Feel(p))
+	creative.PinAdventure(doc, creative.SpecRequest{Title: p.Title, Journey: Journey(p)})
 	creative.PinJourney(doc, Journey(p), p.Length)
 	if problems := creative.ValidateDesign(doc); len(problems) > 0 {
 		t.Fatalf("%+v: %v", p, problems)
@@ -50,6 +51,8 @@ func answer(p Pick, question, id string) (Pick, string) {
 		p.Catch = []string{id}
 	case "dodge":
 		p.Dodge = []string{id}
+	case "adventure":
+		p.Adventure = id
 	case "trail":
 		p.Trail = []string{id}
 	case "meet":
@@ -104,7 +107,7 @@ func TestEveryAnswerChangesTheGame(t *testing.T) {
 func TestDefaultsAreWhatSkippingMeans(t *testing.T) {
 	for _, play := range Plays {
 		base, _ := json.Marshal(made(t, Pick{Play: play, Pack: "space"}, ""))
-		for _, id := range []string{"level", "length", "surprise", "progress"} {
+		for _, id := range []string{"level", "length", "surprise", "progress", "adventure"} {
 			pick, _ := answer(Pick{Play: play, Pack: "space"}, id, Default(id, play))
 			if got, _ := json.Marshal(made(t, pick, "")); string(got) != string(base) {
 				t.Errorf("%s: %s=%s is not the default game", play, id, Default(id, play))
@@ -159,7 +162,7 @@ func TestArtForMatchesWholeWords(t *testing.T) {
 // game that goes nowhere.
 func TestAJourneyGoesWhereItWasPicked(t *testing.T) {
 	r := made(t, Pick{Play: "quest", Pack: "ocean", Hero: "more/explorer", Length: "quick",
-		Trail: []string{"ship", "reef", "kelp", "grotto", "castle"}, Meet: []string{"more/explorer", "more/octopus", "more/dragon"}}, "")
+		Trail: []string{"ship", "reef", "kelp", "grotto", "castle"}, Meet: []string{"more/explorer", "more/octopus", "more/dragon"}, Adventure: "friends"}, "")
 	var got []string
 	for _, p := range r.Trail {
 		stop := p.Scene

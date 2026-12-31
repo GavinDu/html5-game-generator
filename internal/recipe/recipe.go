@@ -92,6 +92,8 @@ type Recipe struct {
 	// Trail is where an adventure goes, place by place (places.go). Empty
 	// is the default journey for the scene.
 	Trail []Place `json:"trail,omitempty"`
+	// Adventure is the kind of adventure (AdventureIDs). Empty is Friends.
+	Adventure string `json:"adventure,omitempty"`
 	// Photos are the creator's own pictures of places, by sprite ID. They
 	// stand in for the painted scene, the first where play starts and the
 	// others as the goal fills, or place by place on an adventure.
@@ -252,6 +254,13 @@ func (r *Recipe) Check() []string {
 	}
 	if r.Bonus != "" && !contains(Bonuses, r.Bonus) {
 		add("bonus must be one of %s", strings.Join(Bonuses, ", "))
+	}
+	if a, ok := LookupAdventure(r.Adventure); !ok {
+		add("adventure must be one of %s", strings.Join(AdventureIDs, ", "))
+	} else if r.Adventure != "" && genreOK && genre.ID != GenreAdventure {
+		add("adventure is only for the %s genre", GenreAdventure)
+	} else if !a.Suits(len(r.Hazards) > 0) {
+		add("a %s adventure needs at least one hazard", a.ID)
 	}
 	if genreOK {
 		r.checkTrail(genre, add, checkActor)
@@ -537,6 +546,8 @@ type compiler struct {
 	heroArt, hazardArt string
 	// prizes is the picture of a thing worth more, by the thing's.
 	prizes map[string]string
+	// waysTo are the ways into each place of a journey.
+	waysTo map[string][]string
 }
 
 // sprite registers an actor's art once and returns its asset ID.
@@ -712,6 +723,9 @@ func (c *compiler) compile() *Result {
 		Metadata: gameir.Metadata{Tags: []string{
 			"generated", "recipe:v" + Version, "genre:" + n.genre.ID, "style:" + n.style.ID, "mechanic:" + n.mechanic,
 		}},
+	}
+	if k := n.kind(); n.Genre == GenreAdventure && k.ID != Friends {
+		doc.Metadata.Tags = append(doc.Metadata.Tags, "adventure:"+k.ID)
 	}
 	gameir.DeclareRequiredCapabilities(doc)
 	return &Result{IR: doc, Sprites: c.sprites, Sounds: c.sounds, Genre: n.genre.ID, Style: n.style.ID}

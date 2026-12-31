@@ -19,7 +19,7 @@ func TestPicksMakeAnAdventure(t *testing.T) {
 	srv := New(st, pipeline.NewRunner(st))
 	game, job := makeFrom(t, srv, st, map[string]any{"style": "sticker", "template": map[string]any{
 		"play": "quest", "pack": "ocean", "hero": "more/explorer", "catch": []string{"more/pearl"}, "dodge": "more/crab", "level": "easy",
-		"trail": []string{"ship", "reef", "kelp", "grotto", "castle"}, "meet": []string{"more/octopus"}, "title": "The Way to Shell Castle"}})
+		"trail": []string{"ship", "reef", "kelp", "grotto", "castle"}, "meet": []string{"more/octopus"}, "title": "The Way to Shell Castle", "adventure": "friends"}})
 	if game.Title != "The Way to Shell Castle" || game.Recipe.Mechanic() != "quest" || len(game.Recipe.Trail) != 4 {
 		t.Fatalf("%q plays %s through %+v", game.Title, game.Recipe.Mechanic(), game.Recipe.Trail)
 	}
@@ -49,6 +49,15 @@ func TestPicksMakeAnAdventure(t *testing.T) {
 	clam, _ := templates.Sprite("more", "clam", "sticker")
 	if inGame, _, _ := st.GetArtifact(game.ID, "sprites/art-clam.png"); !bytes.Equal(clam, inGame) {
 		t.Error("the clam is not in the game's look")
+	}
+
+	// Another kind of adventure is another game, with a name of its own.
+	hunt, _ := makeFrom(t, srv, st, map[string]any{"template": map[string]any{"play": "wander", "pack": "ocean", "adventure": "treasure"}})
+	if hunt.Recipe.Adventure != "treasure" || !strings.Contains(hunt.Title, "Treasure") || len(hunt.Recipe.Hazards) != 0 {
+		t.Errorf("a treasure hunt became %q (%s)", hunt.Title, hunt.Recipe.Adventure)
+	}
+	if rec := do(t, srv, "POST", "/v1/games", map[string]any{"template": map[string]any{"play": "quest", "pack": "ocean", "adventure": "sudoku"}}, ""); rec.Code != http.StatusBadRequest {
+		t.Errorf("an unknown kind of adventure: %d", rec.Code)
 	}
 
 	// A remix into another genre leaves the journey behind, and one into

@@ -203,6 +203,16 @@ func FindStops(trail []Place) int {
 	return n
 }
 
+// Counted is how many stops of its trail an adventure spreads its goal over:
+// where there is something to find. In the kinds of adventure other than
+// Friends that is every one.
+func (r *Recipe) Counted() int {
+	if r.Adventure != "" && r.Adventure != Friends {
+		return len(r.Trail)
+	}
+	return FindStops(r.Trail)
+}
+
 // FillTrail gives an adventure that names no trail the default one for its
 // scene, so whatever reads the recipe sees where it goes. Any other recipe
 // is left alone.

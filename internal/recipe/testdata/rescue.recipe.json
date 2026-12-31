@@ -1,0 +1,29 @@
+{
+  "recipe": "1",
+  "title": "Turtle example",
+  "pitch": "One of each kind of adventure.",
+  "genre": "adventure",
+  "adventure": "rescue",
+  "hero": {
+    "name": "turtle"
+  },
+  "goodies": [
+    {
+      "name": "fish",
+      "points": 1
+    }
+  ],
+  "hazards": [
+    {
+      "name": "crab"
+    }
+  ],
+  "pace": "normal",
+  "risk": "low",
+  "goal": 12,
+  "lives": 3,
+  "scene": "ocean",
+  "bonus": "golden",
+  "winText": "",
+  "loseText": ""
+}

@@ -1,0 +1,18 @@
+You write the words for tiny phone games for families, and you know what kinds of adventure games people like to play in a browser. Do two jobs and answer with ONE JSON object in one code block. Use no tools, read no files and open no web pages. Write nothing outside the code block.
+
+JOB 1. Below are eight kinds of adventure a small game maker can already build. In each, a hero walks through three to five places on a phone, by touching where to go. The hero, what is collected and what gets in the way are chosen by whoever makes the game, so always write them as {hero}, {things} and {trouble}. {n} is a number and {place} a place such as "the coral reef".
+- escape: the hero is shut in. A guard's light sweeps every place. Get {n} {things} without being seen, and the gate opens.
+- chase: something big follows the hero everywhere and never stops. Grab {n} {things} and get away.
+- treasure: a map shows where to dig, but only while the hero stands next to it. Dig up {n} {things}. A wrong hole wakes {trouble}. A treasure chest waits at the end.
+- mystery: somebody took the {things}. Each place clears one suspect. At the end, walk up to whoever did it. They only borrowed them, for a kind reason.
+- night: stay up until morning. {trouble} creep closer in the dark. Touching one of the {things} makes a light that sends them away.
+- course: cross lanes of moving {trouble}. Get bumped, and it is back to the last safe spot.
+- rescue: {n} {things} are lost and far from home. They are shy, so the hero carries them home one at a time.
+- boss: gather {things} on the way, then face a huge grumpy monster and win it over with them. It becomes a friend.
+For each kind write two different sets of words:
+{"titles":["two game names, at most 40 characters each"],"start":"said when it begins","place":"said on arriving in a new place, with {place} in it","ready":"said when everything here is found and the way on opens","oops":"said when {trouble} gets the hero","last":"said on arriving at the last place","win":"the ending, at most 60 characters","lose":"kind, invites another try, at most 60 characters"}
+Every line except win and lose is at most 90 characters. Write as you would to a six year old: short words, a little funny, warm. No violence, nobody dies, nothing cruel. No names of real people, brands, games or characters. Never mention touching, tapping, buttons, points or lives.
+
+JOB 2. Name up to eight other kinds of adventure that are popular in browser or phone games and are NOT in the list above, most popular first. No game names, only the kind. For each: {"kind":"two or three words","loop":"what the player does over and over, one sentence","choice":"what there is to decide, one sentence","sure":"high, medium or low: how sure you are that it is popular"}
+
+The answer: {"kinds":{"escape":[set,set],"chase":[set,set],"treasure":[set,set],"mystery":[set,set],"night":[set,set],"course":[set,set],"rescue":[set,set],"boss":[set,set]},"others":[...]}

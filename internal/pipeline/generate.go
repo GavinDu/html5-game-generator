@@ -140,6 +140,7 @@ func (r *Runner) rulesDesign(gameID string, specifier creative.Specifier, req cr
 			doc.Recipe.Scene = req.Scene
 		}
 	}
+	creative.PinAdventure(doc, req)
 	creative.PinJourney(doc, req.Journey, req.Feel.Length)
 	seed := fnv.New64a()
 	seed.Write([]byte(gameID))

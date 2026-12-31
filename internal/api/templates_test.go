@@ -74,7 +74,7 @@ func TestTemplatesServesTheShortQuestions(t *testing.T) {
 			t.Errorf("%s: default %q is not one of its answers", q.ID, q.Default)
 		}
 	}
-	if len(v.Questions) != 12 || len(steps) != 5 {
+	if len(v.Questions) != 13 || len(steps) != 5 {
 		t.Fatalf("%d questions on %d pages", len(v.Questions), len(steps))
 	}
 	art := v.Packs[0].Hero.Art
@@ -125,8 +125,8 @@ func TestPicksAloneMakeAGame(t *testing.T) {
 
 	// A world alone plays the default way; a name is the creator's own.
 	game, _ = makeFrom(t, srv, st, map[string]any{"template": map[string]any{"pack": "ocean", "title": "  Sheldon's   Swim "}})
-	if game.Recipe.Mechanic() != "quest" || game.Title != "Sheldon's Swim" {
-		t.Fatalf("%s / %q", game.Recipe.Mechanic(), game.Title)
+	if game.Recipe.Mechanic() != "quest" || game.Recipe.Adventure != "escape" || game.Title != "Sheldon's Swim" {
+		t.Fatalf("%s %s / %q", game.Recipe.Mechanic(), game.Recipe.Adventure, game.Title)
 	}
 
 	// Every other question reaches the game too.

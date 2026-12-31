@@ -1,0 +1,29 @@
+{
+  "recipe": "1",
+  "title": "Bunny example",
+  "pitch": "One of each kind of adventure.",
+  "genre": "adventure",
+  "adventure": "mystery",
+  "hero": {
+    "name": "bunny"
+  },
+  "goodies": [
+    {
+      "name": "carrot",
+      "points": 1
+    }
+  ],
+  "hazards": [
+    {
+      "name": "rain cloud"
+    }
+  ],
+  "pace": "normal",
+  "risk": "low",
+  "goal": 12,
+  "lives": 3,
+  "scene": "garden",
+  "bonus": "golden",
+  "winText": "",
+  "loseText": ""
+}

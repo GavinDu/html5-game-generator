@@ -1,0 +1,29 @@
+{
+  "recipe": "1",
+  "title": "Rocket example",
+  "pitch": "One of each kind of adventure.",
+  "genre": "adventure",
+  "adventure": "escape",
+  "hero": {
+    "name": "rocket"
+  },
+  "goodies": [
+    {
+      "name": "star",
+      "points": 1
+    }
+  ],
+  "hazards": [
+    {
+      "name": "asteroid"
+    }
+  ],
+  "pace": "normal",
+  "risk": "low",
+  "goal": 12,
+  "lives": 3,
+  "scene": "space",
+  "bonus": "golden",
+  "winText": "",
+  "loseText": ""
+}

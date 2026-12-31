@@ -80,8 +80,17 @@ func Questions() []Question {
 		g, _, _ := recipe.LookupMechanic(m.ID)
 		return g.ID == recipe.GenreAdventure
 	})
+	var kinds []Answer
+	for _, a := range recipe.Adventures() {
+		k := Answer{Choice: creative.Choice{ID: a.ID, Name: a.Name, Blurb: a.Blurb}, Art: adventureArt[a.ID], Words: a.Words}
+		if a.Hazards {
+			k.Plays = with(func(m recipe.GenreMechanic) bool { return m.Hazards && slices.Contains(exploring, m.ID) })
+		}
+		kinds = append(kinds, k)
+	}
 	return []Question{
 		{ID: "play", Step: "play", Prompt: "How do you play?", Default: Plays[0], Choices: plays, Max: 1},
+		{ID: "adventure", Step: "play", Prompt: "What kind of adventure?", Default: recipe.AdventureIDs[0], Choices: kinds, Plays: exploring, Max: 1},
 		{ID: "pack", Step: "world", Prompt: "Where does it happen?", Default: packs[0].ID, Choices: worlds, Max: 1},
 		{ID: "hero", Step: "cast", Prompt: "Who is the hero?", Choices: castAnswers("hero"), Max: 1},
 		{ID: "catch", Step: "cast", Prompt: "What do you collect?", Choices: castAnswers("goodie"), Plays: catching, Max: 2, Most: recipe.MaxGoodies},
@@ -95,6 +104,13 @@ func Questions() []Question {
 			Plays: progress, Max: 1},
 		{ID: "style", Step: "look", Prompt: "How does it look?", Default: recipe.StyleIDs[0], Choices: looks, Max: 1},
 	}
+}
+
+// adventureArt is the picture that shows each kind of adventure.
+var adventureArt = map[string]string{
+	recipe.Escape: "more/shut-gate", recipe.Chase: "more/monster", recipe.Mystery: "more/open-clam", recipe.Course: "more/cone",
+	recipe.Night: "spooky/lantern", recipe.Treasure: "more/treasure-map", recipe.Rescue: "more/heart", recipe.Boss: "more/dragon",
+	recipe.Friends: "more/bear",
 }
 
 // PlaceArt is the art directory of the places an adventure goes through,
