@@ -336,7 +336,7 @@ func compileAdventure(c *compiler) genrePlay {
 				opened = append(append(opened, done...), v.ways(next)...)
 				if next == nil {
 					opened = append(opened, v.finale(friends)...)
-				} else if j == 0 && n.Lives > 0 && n.Risk != "normal" {
+				} else if j == 0 && n.Lives > 0 {
 					// As with a friend helped (open): a place done gives a heart.
 					opened = append(opened, gameir.Action{Type: "change_health", Value: 1})
 				}
