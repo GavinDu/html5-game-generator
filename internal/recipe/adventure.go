@@ -99,6 +99,7 @@ func layoutFor(k PlaceKind) layout {
 type stop struct {
 	places []spot
 	finds  int // things to find in each of its places
+	deeds  int // what else there is to do there: 0 or 1
 	base   int // progress on arriving
 }
 
@@ -112,6 +113,9 @@ type spot struct {
 	below  bool // arrived at from above
 	// finds are the things to find here, by goodie, one for each.
 	finds []int
+	// oops and board belong to the kinds of adventure other than Friends.
+	oops  string
+	board board
 	photo int // which of the creator's pictures it is, from 1; 0 is none
 }
 
@@ -122,9 +126,10 @@ func (s spot) at(p [2]float64) []float64 { return []float64{s.x + p[0], s.y + p[
 // the right, and the next place where both lead: the four corners of a
 // square, so the camera always moves straight.
 func (n normalized) plan() []stop {
+	kind := n.kind()
 	places := 0
 	for _, p := range n.Trail {
-		if k, _ := LookupPlace(p.Scene); k.Task != "turn" {
+		if k, _ := LookupPlace(p.Scene); k.Task != "turn" || kind.ID != Friends {
 			places++
 		}
 	}
@@ -136,16 +141,16 @@ func (n normalized) plan() []stop {
 	x, y := 0.0, 0.0
 	put := func(i int, letter string, p Place, x, y float64, below bool) spot {
 		k, _ := LookupPlace(p.Scene)
-		if k.Thing && p.Keeper != nil {
+		if k.Thing && p.Keeper != nil && kind.ID == Friends {
 			// Someone stands where the thing was.
 			k.Enter, k.Ask, k.Done = "Look who is here! It is {keeper}.", "Can you find my {n} {things}?", "Thank you, {hero}! Off you go!"
 		}
 		return spot{id: fmt.Sprintf("p%d%s", i+1, letter), kind: k, lay: layoutFor(k), x: x, y: y, keeper: p.Keeper, below: below}
 	}
 	for i, p := range n.Trail {
-		s := stop{base: base}
-		if k, _ := LookupPlace(p.Scene); k.Task != "turn" {
-			s.finds = finds
+		s := stop{base: base, deeds: kind.deeds(i == len(n.Trail)-1)}
+		if k, _ := LookupPlace(p.Scene); k.Task != "turn" || kind.ID != Friends {
+			s.finds = kind.count(finds, i == len(n.Trail)-1)
 		}
 		switch {
 		case i == 0:
@@ -167,7 +172,7 @@ func (n normalized) plan() []stop {
 			}
 			s.places = []spot{put(i, "a", p, x, y, below)}
 		}
-		base += s.finds + 1
+		base += s.finds + s.deeds
 		out = append(out, s)
 	}
 	n.share(out)
@@ -248,8 +253,11 @@ func compileAdventure(c *compiler) genrePlay {
 			at++
 		}
 	}
+	kind := n.kind()
+	n.dress(stops)
 	first, last := stops[0].places[0], stops[len(stops)-1].places[0]
-	goal := stops[len(stops)-1].base + stops[len(stops)-1].finds + 2 // the last deed, and the gate
+	end := stops[len(stops)-1]
+	goal := end.base + end.finds + end.deeds + 1 // and the gate
 	c.entities = append(c.entities, gameir.Entity{
 		ID: "hero", Kind: "player", AssetID: hero, Position: first.at(first.lay.left), Size: []float64{heroWalkSize, heroWalkSize}, ZIndex: 20,
 		Components: []string{"movement", "collider", "score", "physics_body"},
@@ -288,6 +296,7 @@ func compileAdventure(c *compiler) genrePlay {
 			if k := spots + seen; k < len(n.Photos) {
 				v.later = n.Photos[k]
 			}
+			v.order = seen
 			seen++
 			for _, k := range sp.finds {
 				v.goodies, v.arts = append(v.goodies, n.Goodies[k]), append(v.arts, goodieArt[k])
@@ -307,6 +316,27 @@ func compileAdventure(c *compiler) genrePlay {
 				Bounds: []float64{v.x, v.y, worldW, worldH},
 				Area:   []float64{v.x + v.lay.area[0], v.y + v.lay.area[1], v.lay.area[2], v.lay.area[3]}, Entry: at})
 			world[0], world[1] = math.Max(world[0], v.x+worldW), math.Max(world[1], v.y+worldH)
+			if kind.ID != Friends {
+				v.setHazards(kind, hazardArt)
+				v.ground()
+				if j == 0 && i < len(stops)-1 {
+					friends = append(friends, v.met())
+				}
+				done := kind.place(&v)
+				if told[i].done != "" {
+					v.kind.Done = told[i].done
+				}
+				opened = append(opened, gameir.Action{Type: "show_text", Value: c.say(v.kind.Done, v.spot)})
+				opened = append(append(opened, done...), v.ways(next)...)
+				if next == nil {
+					opened = append(opened, v.finale(friends)...)
+				} else if j == 0 && n.Lives > 0 && n.Risk != "normal" {
+					// As with a friend helped (open): a place done gives a heart.
+					opened = append(opened, gameir.Action{Type: "change_health", Value: 1})
+				}
+				c.arriving(v)
+				continue
+			}
 			art := v.scenery()
 			if j == 0 && i < len(stops)-1 && v.kind.Task != "turn" {
 				friends = append(friends, art)
@@ -327,10 +357,10 @@ func compileAdventure(c *compiler) genrePlay {
 				opened = append(opened, v.finale(friends)...)
 			}
 		}
-		if s.finds > 0 {
+		if s.finds > 0 && kind.ID == Friends {
 			c.at(fmt.Sprintf("s%d-ready", i+1), s.base+s.finds, append([]gameir.Action{{Type: "play_sound", AssetID: c.sound(sfxChime)}}, ready...))
 		}
-		c.at(fmt.Sprintf("s%d-open", i+1), s.base+s.finds+1, append([]gameir.Action{{Type: "play_sound", AssetID: c.sound(sfxChime)}}, opened...))
+		c.at(fmt.Sprintf("s%d-open", i+1), s.base+s.finds+s.deeds, append([]gameir.Action{{Type: "play_sound", AssetID: c.sound(sfxChime)}}, opened...))
 	}
 	if enter := first.kind.Enter; c.rules[0].ID == "start-theme" {
 		if line := told[0].enter; line != "" {
@@ -359,6 +389,10 @@ func compileAdventure(c *compiler) genrePlay {
 	for _, s := range stops {
 		secs += 6 + 3*s.finds
 	}
+	if kind.ID != Friends {
+		secs = kind.seconds(stops)
+		exp.Objective.Label = clip(n.adventureWords(kind.Label), maxTitle)
+	}
 	exp.Pacing.TargetSessionSec = clampInt(secs, 10, 1200)
 	exp.Pacing.FirstRewardWithinSec = 8
 	c.failure(exp)
@@ -367,7 +401,11 @@ func compileAdventure(c *compiler) genrePlay {
 		// a bump, so that one meeting costs one life.
 		exp.Failure.InvulnerableMs = journeyGraceMs
 	}
-	c.hint(exp, "Touch where to go. A golden ring shows what is next")
+	if kind.ID == Friends {
+		c.hint(exp, "Touch where to go. A golden ring shows what is next")
+	} else {
+		c.hint(exp, kind.Hint)
+	}
 	c.exp = exp
 	return genrePlay{hero: hero, goodieArt: goodieArt, bindings: []bindingSpec{{"move", "drag"}, {"move", "tap"}},
 		world: world, places: places, ground: media.SceneColor(first.kind.ID, n.style.ID)}
@@ -482,6 +520,9 @@ func (c *compiler) at(id string, count int, actions []gameir.Action) {
 		k := min(len(actions), 16)
 		rule := gameir.Rule{ID: id, When: gameir.Condition{Event: "variable_changed"},
 			Conditions: []gameir.Predicate{{Variable: progressVar, Operator: "eq", Value: count}}, Actions: actions[:k:k]}
+		if kind := c.n.kind().ID; kind == Night || kind == Rescue {
+			rule.Conditions = append(rule.Conditions, gameir.Predicate{Variable: countedVar, Operator: "lt", Value: count})
+		}
 		if part > 0 {
 			rule.ID = fmt.Sprintf("%s-%d", id, part+1)
 		}
@@ -570,6 +611,15 @@ type visit struct {
 	c           *compiler
 	stop        *stop
 	step, stops int
+	// order is which place of the journey this is, both of a choice counted.
+	order int
+	// hazards are the pictures of what gets in the way here, foeArt the one
+	// that chases or waits in the lair, and menaces what is in the way. Only
+	// the kinds of adventure other than Friends have them.
+	hazards  []string
+	foeArt   string
+	menaces  []string
+	arriving []gameir.Action
 	// goodies are the things to find here, one for each, and arts their
 	// pictures.
 	goodies []Actor
@@ -596,28 +646,7 @@ func hop() []gameir.Tween {
 // with a bubble that shows what is wanted. It returns the keeper's art.
 func (v *visit) scenery() string {
 	c := v.c
-	art := "backdrop-" + v.kind.ID
-	if v.photo != "" {
-		art = c.photo(v.photo)
-	} else if !c.assets[art] {
-		c.assets[art] = true
-		c.assetIDs = append(c.assetIDs, gameir.Asset{ID: art, Kind: "image", URI: "sprites/" + art + ".png", MIMEType: "image/png", Source: "generated", AltText: v.kind.Name})
-		c.sprites = append(c.sprites, Sprite{AssetID: art, Name: v.kind.Name, Role: "backdrop", Scene: v.kind.ID})
-	}
-	c.entities = append(c.entities, picture(v.name("ground"), art, []float64{v.x + worldW/2, v.y + worldH/2}, worldW, worldH, -100))
-	if v.later != "" {
-		c.entities = append(c.entities, hidden(picture(v.name("later"), c.photo(v.later), []float64{v.x + worldW/2, v.y + worldH/2}, worldW, worldH, -99)))
-	}
-	for i, name := range v.kind.Life {
-		pos := [][2]float64{{110, 236}, {268, 180}}[i%2]
-		if v.kind.ID == "castle" {
-			pos = [][2]float64{{66, 236}, {336, 250}}[i%2]
-		}
-		e := picture(fmt.Sprintf("%s-%d", v.name("life"), i+1), c.stock(name, "prop"), v.at(pos), 50, 50, -50)
-		e.Render = &gameir.Render{Alpha: f64(0.8)}
-		e.Behavior = &gameir.Behavior{Type: "drift", Speed: f64(0.5 + 0.17*float64(i)), Range: f64(30)}
-		c.entities = append(c.entities, e)
-	}
+	v.paint()
 
 	keeper := Actor{Name: v.kind.Keeper}
 	if strings.HasSuffix(strings.ToLower(c.n.Hero.Name), keeper.Name) {
@@ -681,6 +710,34 @@ func (v *visit) scenery() string {
 		c.entities = append(c.entities, faint, hidden(picture(v.got(i), v.arts[i], at, 30, 30, 8)))
 	}
 	return keeperArt
+}
+
+// paint puts down the painted ground, or the creator's own picture, and what
+// lives there.
+func (v *visit) paint() {
+	c := v.c
+	art := "backdrop-" + v.kind.ID
+	if v.photo != "" {
+		art = c.photo(v.photo)
+	} else if !c.assets[art] {
+		c.assets[art] = true
+		c.assetIDs = append(c.assetIDs, gameir.Asset{ID: art, Kind: "image", URI: "sprites/" + art + ".png", MIMEType: "image/png", Source: "generated", AltText: v.kind.Name})
+		c.sprites = append(c.sprites, Sprite{AssetID: art, Name: v.kind.Name, Role: "backdrop", Scene: v.kind.ID})
+	}
+	c.entities = append(c.entities, picture(v.name("ground"), art, []float64{v.x + worldW/2, v.y + worldH/2}, worldW, worldH, -100))
+	if v.later != "" {
+		c.entities = append(c.entities, hidden(picture(v.name("later"), c.photo(v.later), []float64{v.x + worldW/2, v.y + worldH/2}, worldW, worldH, -99)))
+	}
+	for i, name := range v.kind.Life {
+		pos := [][2]float64{{110, 236}, {268, 180}}[i%2]
+		if v.kind.ID == "castle" {
+			pos = [][2]float64{{66, 236}, {336, 250}}[i%2]
+		}
+		e := picture(fmt.Sprintf("%s-%d", v.name("life"), i+1), c.stock(name, "prop"), v.at(pos), 50, 50, -50)
+		e.Render = &gameir.Render{Alpha: f64(0.8)}
+		e.Behavior = &gameir.Behavior{Type: "drift", Speed: f64(0.5 + 0.17*float64(i)), Range: f64(30)}
+		c.entities = append(c.entities, e)
+	}
 }
 
 // things puts down what there is to find, in the open or under covers.
@@ -814,6 +871,12 @@ func (v *visit) open(next *stop) []gameir.Action {
 		thanks = append(thanks, gameir.Action{Type: "change_health", Value: 1})
 	}
 	c.on("region_entered", v.name("ready"), thanks)
+	return v.ways(next)
+}
+
+// ways adds the ways on, and returns what opens them.
+func (v *visit) ways(next *stop) []gameir.Action {
+	c := v.c
 	type way struct {
 		to    *spot
 		at    [2]float64
@@ -856,6 +919,12 @@ func (v *visit) open(next *stop) []gameir.Action {
 			c.entities = append(c.entities, label)
 			opened = append(opened, show(label.ID))
 		}
+		if c.n.kind().ID == Escape {
+			// A gate that is shut until then.
+			gate := picture(id+"-gate", c.stock("shut gate", "prop"), at, waySize, waySize, 3)
+			c.entities = append(c.entities, gate)
+			opened = append(opened, hide(gate.ID))
+		}
 		if w.to == nil {
 			c.on("region_entered", id, []gameir.Action{{Type: "add_variable", Variable: progressVar, Value: 1}})
 			continue
@@ -865,6 +934,10 @@ func (v *visit) open(next *stop) []gameir.Action {
 			{Type: "enter_place", Value: w.to.id},
 			{Type: "show_text", Value: c.arrival(*w.to)},
 		})
+		if c.waysTo == nil {
+			c.waysTo = map[string][]string{}
+		}
+		c.waysTo[w.to.id] = append(c.waysTo[w.to.id], id)
 	}
 	return opened
 }
@@ -892,6 +965,9 @@ func (v *visit) finale(friends []string) []gameir.Action {
 	var out []gameir.Action
 	g := v.lay.gate
 	spots := [][2]float64{{math.Max(g[0]-112, 48), g[1] + 88}, {math.Min(g[0]+20, 342), g[1] + 128}, {math.Max(g[0]-50, 60), g[1] + 140}}
+	if len(v.board.slots) > 0 && g[1] > 700 {
+		spots = [][2]float64{{g[0] - 96, g[1] - 60}, {g[0] - 6, g[1] - 92}, {g[0] - 150, g[1] + 4}}
+	}
 	for i, art := range friends {
 		if i == len(spots) {
 			break
@@ -941,6 +1017,10 @@ func (c *compiler) sceneryAlong(stops []stop) {
 		sp := stops[k%len(stops)].places[0]
 		low := sp.lay.area[1] + sp.lay.area[3] - 30
 		at := [][2]float64{{346, low}, {44, sp.lay.area[1] + 30}, {284, low}}[k/len(stops)]
+		if len(sp.board.rows) > 0 {
+			// Between the columns, where nobody comes in or goes out.
+			at = [][2]float64{{126, low}, {262, sp.lay.area[1] + 24}, {126, sp.board.mid(0.5)}}[k/len(stops)]
+		}
 		k++
 		art := c.sprite(cleanActor(s, false), s.Sprite, "scenery")
 		e := picture(fmt.Sprintf("scenery-%d", k), art, sp.at(at), 58, 58, 1)
