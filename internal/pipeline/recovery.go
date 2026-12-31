@@ -18,10 +18,32 @@ const interruptedJobMessage = "Generation interrupted by backend restart; start 
 // In particular, awaiting_confirm retains the questionnaire and can still be
 // confirmed after the restart.
 func RecoverInterruptedJobs(st store.Store) int {
+	return RecoverJobs(st, func(*model.Job) bool { return true })
+}
+
+// UnfinishedJobs names the jobs that are queued or running.
+func UnfinishedJobs(st store.Store) []string {
+	var ids []string
+	for _, job := range st.ListJobs() {
+		if unfinished(job) {
+			ids = append(ids, job.ID)
+		}
+	}
+	return ids
+}
+
+func unfinished(job *model.Job) bool {
+	return job.Status == model.JobRunning || job.Status == model.JobQueued
+}
+
+// RecoverJobs is RecoverInterruptedJobs for the unfinished jobs that
+// interrupted picks. A server that takes over from one that still runs needs
+// it: some of the jobs it finds are being finished there.
+func RecoverJobs(st store.Store, interrupted func(*model.Job) bool) int {
 	now := time.Now()
 	recovered := 0
 	for _, job := range st.ListJobs() {
-		if job.Status != model.JobRunning && job.Status != model.JobQueued {
+		if !unfinished(job) || !interrupted(job) {
 			continue
 		}
 		job.Status = model.JobFailed

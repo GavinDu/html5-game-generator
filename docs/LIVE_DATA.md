@@ -42,7 +42,8 @@ database is the truth and the snapshot file that comes with a publish is not
 read. Shipped games (`inventory/`) are loaded over it at every start, as before.
 
 The new server starts while the old one still runs. For ten minutes it takes in
-games that the old one finished late. A like or comment left on the old server
+games that the old one finished late, and marks a game as failed only once the
+old one has not touched it for a minute. A like or comment left on the old server
 in those last seconds can be lost.
 
 The tables are in a schema of their own, `live_data`. Replit's publish makes the
