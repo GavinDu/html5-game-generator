@@ -876,8 +876,8 @@ func (v *visit) open(next *stop) []gameir.Action {
 	if v.later != "" {
 		thanks = append(thanks, show(v.name("later")))
 	}
-	if c.n.Lives > 0 && c.n.Risk != "normal" && v.stop.finds > 0 {
-		// A friend helped gives a heart, so a few bumps never end a gentle
+	if c.n.Lives > 0 && v.stop.finds > 0 {
+		// A friend helped gives a heart, so a few bumps never end a
 		// journey near its end.
 		thanks = append(thanks, gameir.Action{Type: "change_health", Value: 1})
 	}
