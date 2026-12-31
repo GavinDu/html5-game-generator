@@ -145,6 +145,9 @@ type contentLimits struct {
 	// Figures says a picture of a person may say how much of them it shows
 	// (figure), and the game draws the rest.
 	Figures bool `json:"figures"`
+	// Plots says a kit may bring a plot the client made (story_from) and say
+	// who waits at the end (at).
+	Plots bool `json:"plots"`
 }
 
 // packStyle is a style with the background its games have ("" keeps the
@@ -165,7 +168,7 @@ func artPath(dir, item string) string {
 func (s *Server) handleTemplates(w http.ResponseWriter, r *http.Request) {
 	v := templatesView{
 		Limits: contentLimits{Pictures: creative.MaxContentImages, Pieces: creative.MaxContentAssets,
-			Goodies: recipe.MaxGoodies, Hazards: recipe.MaxHazards, Friends: templates.MaxMeet, Places: recipe.MaxPhotos, Cutouts: true, Figures: true},
+			Goodies: recipe.MaxGoodies, Hazards: recipe.MaxHazards, Friends: templates.MaxMeet, Places: recipe.MaxPhotos, Cutouts: true, Figures: true, Plots: true},
 		Leanings: s.leaningsFor(r),
 	}
 	for _, id := range templates.Plays {

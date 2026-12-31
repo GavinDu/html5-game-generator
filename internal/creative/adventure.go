@@ -76,6 +76,17 @@ func PinJourney(doc *model.DesignDoc, j Journey, length string) {
 			}
 		}
 	}
+	// Whoever the story is about finding is found last.
+	if doc.Gist != nil && len(r.Trail) > 1 {
+		for _, s := range doc.Gist.Subjects {
+			n := slices.IndexFunc(friends, func(e model.Element) bool { return s.Last && e.ID == s.ElementID })
+			if end := &r.Trail[len(r.Trail)-1]; n >= 0 && end.Keeper == nil {
+				friends[0], friends[n] = friends[n], friends[0]
+				meet(end)
+				break
+			}
+		}
+	}
 	// Someone who lives on the way is met at home.
 	for i := range r.Trail {
 		k, _ := recipe.LookupPlace(r.Trail[i].Scene)

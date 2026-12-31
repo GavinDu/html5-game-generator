@@ -23,8 +23,10 @@ import (
 type ContentInput struct {
 	Assets []ContentPiece
 	Story  []string
-	Title  string
-	Mood   string
+	// StoryFrom is suggested for a story a client made by rule.
+	StoryFrom string
+	Title     string
+	Mood      string
 }
 
 // ContentPiece is one asset of a kit. Source is the private artifact
@@ -34,6 +36,8 @@ type ContentPiece struct {
 	Text    string
 	Role    string
 	Source  string
+	// At is end for a friend who waits in the last place.
+	At string
 	// Figure is how much of a cut-off person shows (media.PersonCuts).
 	Figure string
 }
@@ -133,6 +137,10 @@ func (r *Runner) analyzeContent(gameID string, in *ContentInput, intent string, 
 		assets[i] = a
 	}
 	gist := creative.ExtractGist(assets, in.Story, in.Title, in.Mood, intent)
+	gist.StoryFrom = in.StoryFrom
+	for i, s := range gist.Subjects {
+		gist.Subjects[i].Last = s.Picture && in.Assets[s.Asset].At == "end"
+	}
 	elements, subjectOf := creative.ContentElements(assets, creative.WordSubjects(gist))
 	creative.BindGist(gist, elements, subjectOf)
 	// A subject the creator named is labelled with their name, so every
