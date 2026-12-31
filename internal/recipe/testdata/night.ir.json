@@ -4381,7 +4381,7 @@
         },
         {
           "type": "show_text",
-          "value": "Night falls on the sunny meadow. Keep the lights on!"
+          "value": "It is dark in the sunny meadow too. Keep the lights on!"
         }
       ]
     },
@@ -4938,7 +4938,7 @@
         },
         {
           "type": "show_text",
-          "value": "Night falls on the pumpkin hollow. Keep the lights on!"
+          "value": "It is dark in the pumpkin hollow too. Keep the lights on!"
         }
       ]
     },
@@ -4960,7 +4960,7 @@
         },
         {
           "type": "show_text",
-          "value": "Night falls on the candy hills. Keep the lights on!"
+          "value": "It is dark in the candy hills too. Keep the lights on!"
         }
       ]
     },

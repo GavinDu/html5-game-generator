@@ -109,7 +109,7 @@ func init() {
 			Pitch:  "It is dark, and the {trouble} are awake. {hero} lights up the {things} to keep them away until morning.",
 			Titles: []string{"{Hero} Stays Up All Night", "The Longest Night of {Hero}"}, Label: "Stay up until morning", Hint: "Touch where to go. Light things up before trouble comes close",
 			lines: []adventureLines{{
-				Start: "It is getting dark. The {things} glow, and the {trouble} do not like that!", Place: "Night falls on {place}. Keep the lights on!", Last: "The last night, and the longest. Nearly morning!",
+				Start: "It is getting dark. The {things} glow, and the {trouble} do not like that!", Place: "It is dark in {place} too. Keep the lights on!", Last: "The last night, and the longest. Nearly morning!",
 				Ready: "The sun is up! They all went home to bed.", Oops: "Boo! It gave {hero} a fright.",
 				Win: "Good morning, {hero}! You did it!", Lose: "Yawn! Have a nap and try again."}}},
 		{ID: Treasure, Name: "Treasure hunt", Blurb: "Read the map, remember it, and dig in the right spots.", place: treasurePlace,
@@ -117,7 +117,7 @@ func init() {
 			Pitch:  "An old map shows where to dig, but {hero} has to remember it. Find the {things} and the treasure chest!",
 			Titles: []string{"{Hero} and the Treasure Map", "{Hero} Digs for Treasure"}, Label: "Find the treasure chest", Hint: "Look at the map, remember the crosses, then dig",
 			lines: []adventureLines{{
-				Start: "An old map! The crosses show where {n} {things} are buried.", Place: "The map leads to {place}. Remember the crosses!", Last: "The treasure is somewhere in {place}. One more map!",
+				Start: "An old map! The crosses show where {n} {things} are buried.", Place: "The map leads to {place}. Remember the crosses!", Last: "The treasure is very close now. One more map!",
 				Ready: "That is all of them! On to the next cross.", Oops: "Oops! Somebody was sleeping in there.",
 				Win: "The chest is full of gold! Well dug, {hero}!", Lose: "Wrong spots! Look at the map again?"}}},
 		{ID: Rescue, Name: "Rescue", Blurb: "Bring the lost ones home, one at a time.", place: rescuePlace,
@@ -416,6 +416,9 @@ func (n normalized) dress(stops []stop) {
 func inPlace(name string) string {
 	if name == "here" {
 		return "here"
+	}
+	if name == "the moon" || name == "the tall ship" {
+		return "on " + name
 	}
 	return "in " + name
 }

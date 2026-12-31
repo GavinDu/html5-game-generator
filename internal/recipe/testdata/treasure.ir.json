@@ -6780,7 +6780,7 @@
         },
         {
           "type": "show_text",
-          "value": "The treasure is somewhere in the shell castle. One more map!"
+          "value": "The treasure is very close now. One more map!"
         }
       ]
     },
@@ -7207,7 +7207,7 @@
         },
         {
           "type": "show_text",
-          "value": "The treasure is somewhere in the shell castle. One more map!"
+          "value": "The treasure is very close now. One more map!"
         }
       ]
     },

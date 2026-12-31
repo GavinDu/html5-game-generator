@@ -57,14 +57,6 @@
       "altText": "Sunny meadow"
     },
     {
-      "id": "art-unicorn",
-      "kind": "image",
-      "uri": "sprites/art-unicorn.png",
-      "mimeType": "image/png",
-      "source": "platform",
-      "altText": "unicorn"
-    },
-    {
       "id": "art-present",
       "kind": "image",
       "uri": "sprites/art-present.png",
@@ -103,6 +95,14 @@
       "mimeType": "image/png",
       "source": "platform",
       "altText": "frog"
+    },
+    {
+      "id": "art-unicorn",
+      "kind": "image",
+      "uri": "sprites/art-unicorn.png",
+      "mimeType": "image/png",
+      "source": "platform",
+      "altText": "unicorn"
     },
     {
       "id": "art-dragon",
@@ -161,14 +161,6 @@
       "altText": "Snowfield"
     },
     {
-      "id": "art-penguin",
-      "kind": "image",
-      "uri": "sprites/art-penguin.png",
-      "mimeType": "image/png",
-      "source": "platform",
-      "altText": "penguin"
-    },
-    {
       "id": "art-way-down",
       "kind": "image",
       "uri": "sprites/art-way-down.png",
@@ -183,14 +175,6 @@
       "mimeType": "image/png",
       "source": "generated",
       "altText": "Pumpkin hollow"
-    },
-    {
-      "id": "art-little-ghost",
-      "kind": "image",
-      "uri": "sprites/art-little-ghost.png",
-      "mimeType": "image/png",
-      "source": "platform",
-      "altText": "little ghost"
     },
     {
       "id": "backdrop-sweets",
@@ -3684,122 +3668,6 @@
           ]
         },
         {
-          "id": "p4a-cheer-1",
-          "kind": "decoration",
-          "assetId": "art-unicorn",
-          "position": [
-            1020,
-            1562
-          ],
-          "size": [
-            78,
-            78
-          ],
-          "zIndex": 11,
-          "components": [],
-          "render": {
-            "visible": false
-          },
-          "tweens": [
-            {
-              "property": "offset_y",
-              "from": 0,
-              "to": -16,
-              "durationMs": 260,
-              "repeat": -1,
-              "yoyo": true,
-              "easing": "sine"
-            },
-            {
-              "property": "scale_x",
-              "from": 1,
-              "to": 1.06,
-              "durationMs": 260,
-              "repeat": -1,
-              "yoyo": true,
-              "easing": "sine"
-            }
-          ]
-        },
-        {
-          "id": "p4a-cheer-2",
-          "kind": "decoration",
-          "assetId": "art-penguin",
-          "position": [
-            1110,
-            1530
-          ],
-          "size": [
-            78,
-            78
-          ],
-          "zIndex": 11,
-          "components": [],
-          "render": {
-            "visible": false
-          },
-          "tweens": [
-            {
-              "property": "offset_y",
-              "from": 0,
-              "to": -16,
-              "durationMs": 260,
-              "delayMs": 90,
-              "repeat": -1,
-              "yoyo": true,
-              "easing": "sine"
-            },
-            {
-              "property": "scale_x",
-              "from": 1,
-              "to": 1.06,
-              "durationMs": 260,
-              "repeat": -1,
-              "yoyo": true,
-              "easing": "sine"
-            }
-          ]
-        },
-        {
-          "id": "p4a-cheer-3",
-          "kind": "decoration",
-          "assetId": "art-little-ghost",
-          "position": [
-            966,
-            1626
-          ],
-          "size": [
-            78,
-            78
-          ],
-          "zIndex": 11,
-          "components": [],
-          "render": {
-            "visible": false
-          },
-          "tweens": [
-            {
-              "property": "offset_y",
-              "from": 0,
-              "to": -16,
-              "durationMs": 260,
-              "delayMs": 180,
-              "repeat": -1,
-              "yoyo": true,
-              "easing": "sine"
-            },
-            {
-              "property": "scale_x",
-              "from": 1,
-              "to": 1.06,
-              "durationMs": 260,
-              "repeat": -1,
-              "yoyo": true,
-              "easing": "sine"
-            }
-          ]
-        },
-        {
           "id": "p2a-bonus",
           "kind": "pickup",
           "assetId": "bonus-golden",
@@ -5415,36 +5283,6 @@
           "type": "set_visible",
           "target": "p4a-way-1-ring",
           "value": true
-        },
-        {
-          "type": "set_visible",
-          "target": "p4a-cheer-1",
-          "value": true
-        },
-        {
-          "type": "emit_particles",
-          "target": "p4a-cheer-1",
-          "value": 22
-        },
-        {
-          "type": "set_visible",
-          "target": "p4a-cheer-2",
-          "value": true
-        },
-        {
-          "type": "emit_particles",
-          "target": "p4a-cheer-2",
-          "value": 22
-        },
-        {
-          "type": "set_visible",
-          "target": "p4a-cheer-3",
-          "value": true
-        },
-        {
-          "type": "emit_particles",
-          "target": "p4a-cheer-3",
-          "value": 22
         },
         {
           "type": "camera_shake",

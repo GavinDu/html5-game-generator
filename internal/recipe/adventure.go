@@ -324,7 +324,7 @@ func compileAdventure(c *compiler) genrePlay {
 				v.setHazards(kind, hazardArt)
 				v.from = from
 				v.ground()
-				if j == 0 && i < len(stops)-1 {
+				if j == 0 && i < len(stops)-1 && kind.ID != Mystery { // where everybody stands there anyway
 					friends = append(friends, v.met())
 				}
 				done := kind.place(&v)
