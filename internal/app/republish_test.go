@@ -237,6 +237,12 @@ func TestGamesMadeOnTheLiveAppSurviveARepublish(t *testing.T) {
 	if got := second.feed(); !slices.Equal(got, want) {
 		t.Fatalf("feed after the republish %v, want %v", got, want)
 	}
+	// A game that was made a moment before the new server read the database
+	// reaches it when it next looks for what the old one finished late.
+	second.wait("took in the last game", func() bool {
+		code, _ := second.ask("GET", "/v1/games/"+secret+"/package", "mia", nil)
+		return code == http.StatusOK
+	})
 	for _, p := range pages {
 		if code, got := second.ask("GET", p, "mia", nil); code != 200 || !bytes.Equal(got, before[p]) {
 			t.Errorf("%s changed: %d\n%s\nwas\n%s", p, code, clip(got), clip(before[p]))
