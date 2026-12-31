@@ -79,7 +79,7 @@ func RemixRecipe(parent *recipe.Recipe, parentTitle, genre, style string, ch *mo
 			r.Progress = ""
 		}
 		// A journey is only for an adventure, and starts where its scene does.
-		r.Trail = nil
+		r.Trail, r.Adventure = nil, ""
 		r.FillTrail()
 		// Nor does a level drawn for one way to play fit another.
 		redrawLevel(r)

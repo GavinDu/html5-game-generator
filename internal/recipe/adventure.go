@@ -134,6 +134,9 @@ func (n normalized) plan() []stop {
 		}
 	}
 	finds := clampInt(int(math.Round(float64(n.Goal)/float64(places))), minFinds, maxFinds)
+	if kind.ID == Mystery {
+		places = max(1, places-1) // the last is for pointing at who did it
+	}
 	// Room for one of every kind.
 	finds = max(finds, (len(n.Goodies)+places-1)/places)
 	var out []stop
@@ -280,7 +283,7 @@ func compileAdventure(c *compiler) genrePlay {
 	var places []gameir.Place
 	var friends []string // keepers' art, to cheer at the end
 	world := []float64{0, 0}
-	seen := 0
+	seen, from := 0, 0
 	for i := range stops {
 		s := &stops[i]
 		var next *stop
@@ -288,6 +291,7 @@ func compileAdventure(c *compiler) genrePlay {
 			next = &stops[i+1]
 		}
 		var ready, opened []gameir.Action
+		fewest := math.MaxInt
 		for j, sp := range s.places {
 			v := visit{c: c, stop: s, spot: sp, step: i + 1, stops: len(stops)}
 			if sp.photo > 0 {
@@ -318,11 +322,13 @@ func compileAdventure(c *compiler) genrePlay {
 			world[0], world[1] = math.Max(world[0], v.x+worldW), math.Max(world[1], v.y+worldH)
 			if kind.ID != Friends {
 				v.setHazards(kind, hazardArt)
+				v.from = from
 				v.ground()
 				if j == 0 && i < len(stops)-1 {
 					friends = append(friends, v.met())
 				}
 				done := kind.place(&v)
+				fewest = min(fewest, v.used)
 				if told[i].done != "" {
 					v.kind.Done = told[i].done
 				}
@@ -356,6 +362,9 @@ func compileAdventure(c *compiler) genrePlay {
 				}
 				opened = append(opened, v.finale(friends)...)
 			}
+		}
+		if kind.ID != Friends {
+			from += fewest
 		}
 		if s.finds > 0 && kind.ID == Friends {
 			c.at(fmt.Sprintf("s%d-ready", i+1), s.base+s.finds, append([]gameir.Action{{Type: "play_sound", AssetID: c.sound(sfxChime)}}, ready...))
@@ -616,10 +625,12 @@ type visit struct {
 	// hazards are the pictures of what gets in the way here, foeArt the one
 	// that chases or waits in the lair, and menaces what is in the way. Only
 	// the kinds of adventure other than Friends have them.
-	hazards  []string
-	foeArt   string
-	menaces  []string
-	arriving []gameir.Action
+	// The first one here is number from, and used is how many there are.
+	hazards    []string
+	from, used int
+	foeArt     string
+	menaces    []string
+	arriving   []gameir.Action
 	// goodies are the things to find here, one for each, and arts their
 	// pictures.
 	goodies []Actor

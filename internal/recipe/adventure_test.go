@@ -21,15 +21,16 @@ type walk struct {
 	shown   map[string]bool
 	kind    map[string]string
 	place   gameir.Place
-	count   int
-	hearts  int
+	count   int            // of what the goal is counted on
+	vars    map[string]int // everything else the rules keep
+	depth   int
 	visited []string
 	told    []string
 	done    bool
 }
 
 func newWalk(t *testing.T, doc *gameir.Document) *walk {
-	w := &walk{t: t, doc: doc, at: map[string][]float64{}, shown: map[string]bool{}, kind: map[string]string{}, place: doc.Scenes[0].Places[0]}
+	w := &walk{t: t, doc: doc, at: map[string][]float64{}, shown: map[string]bool{}, vars: map[string]int{}, kind: map[string]string{}, place: doc.Scenes[0].Places[0]}
 	for _, e := range doc.Scenes[0].Entities {
 		w.at[e.ID], w.kind[e.ID] = e.Position, e.Kind
 		w.shown[e.ID] = e.Render == nil || e.Render.Visible == nil || *e.Render.Visible
@@ -46,31 +47,43 @@ func (w *walk) within(id string, half float64) bool {
 	return p != nil && p[0] >= a[0]-half && p[0] <= a[0]+a[2]+half && p[1] >= a[1]-half && p[1] <= a[1]+a[3]+half
 }
 
+// holds reports whether a rule's conditions are met.
+func (w *walk) holds(rule gameir.Rule) bool {
+	ok := true
+	for _, p := range rule.Conditions {
+		is, v := w.count, int(num(p.Value))
+		if p.Variable != w.doc.Experience.Objective.ProgressVariable {
+			is = w.vars[p.Variable]
+		}
+		ok = ok && (p.Operator == "eq" && is == v || p.Operator == "gte" && is >= v || p.Operator == "gt" && is > v || p.Operator == "lt" && is < v)
+	}
+	return ok
+}
+
 func (w *walk) run(event, target string) {
+	if w.depth++; w.depth > 9 {
+		w.t.Fatalf("%s sets off itself in %s at %d", event, w.place.ID, w.count)
+	}
+	defer func() { w.depth-- }()
 	for _, rule := range w.doc.Rules {
 		if rule.When.Event != event || rule.When.Target != "" && rule.When.Target != target {
 			continue
 		}
-		ok := true
-		for _, p := range rule.Conditions {
-			v := 0
-			switch x := p.Value.(type) {
-			case int:
-				v = x
-			case float64:
-				v = int(x)
-			}
-			ok = ok && (p.Operator == "eq" && w.count == v || p.Operator == "gte" && w.count >= v || p.Operator == "gt" && w.count > v)
-		}
-		if !ok || w.done {
+		if w.done || !w.holds(rule) {
 			continue
 		}
-		counted := false
 		for _, a := range rule.Actions {
 			switch a.Type {
 			case "add_variable":
-				w.count++
-				counted = true
+				if a.Variable == w.doc.Experience.Objective.ProgressVariable {
+					w.count++
+				} else {
+					w.vars[a.Variable]++
+				}
+				w.run("variable_changed", "")
+			case "set_variable":
+				w.vars[a.Variable] = int(num(a.Value))
+				w.run("variable_changed", "")
 			case "teleport_entity":
 				xy := a.Value.([]any)
 				w.at[a.Target] = []float64{num(xy[0]), num(xy[1])}
@@ -91,9 +104,6 @@ func (w *walk) run(event, target string) {
 				w.done = true
 			}
 		}
-		if counted {
-			w.run("variable_changed", "")
-		}
 	}
 }
 
@@ -113,19 +123,23 @@ func (w *walk) finish(pick int) {
 		if steps > 400 {
 			w.t.Fatalf("stuck in %s at %d after %v", w.place.ID, w.count, w.visited)
 		}
+		w.run("timer_elapsed", "")
+		if w.done {
+			return
+		}
 		var next string
 		event := "region_entered"
 		ways := []string{}
 		for _, rule := range w.doc.Rules {
 			id := rule.When.Target
-			if rule.When.Source != "hero" || rule.When.Event != "region_entered" && rule.When.Event != "collected" || !strings.HasPrefix(id, w.place.ID+"-") || !w.within(id, 20) {
+			if rule.When.Source != "hero" || rule.When.Event != "region_entered" && rule.When.Event != "collected" || !strings.HasPrefix(id, w.place.ID+"-") || !w.within(id, 20) || !w.holds(rule) {
 				continue
 			}
 			if strings.Contains(id, "-way-") {
 				ways = append(ways, id)
 				continue
 			}
-			if strings.HasSuffix(id, "-hello") || w.kind[id] == "obstacle" {
+			if strings.HasSuffix(id, "-hello") || strings.Contains(id, "-decoy-") || strings.Contains(id, "-suspect-") || w.kind[id] == "obstacle" {
 				continue
 			}
 			next, event = id, rule.When.Event

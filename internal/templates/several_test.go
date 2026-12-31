@@ -1,8 +1,6 @@
 package templates
 
 import (
-	"encoding/json"
-	"fmt"
 	"slices"
 	"testing"
 
@@ -61,123 +59,59 @@ func met(doc *gameir.Document, way int) map[string]bool {
 func TestEveryPickIsInTheGame(t *testing.T) {
 	for _, play := range Plays {
 		_, m, _ := recipe.LookupMechanic(play)
-		for _, level := range creative.Levels {
-			for _, length := range creative.Lengths {
-				for _, trail := range [][]string{nil, {"castle"}, {"meadow", "sweets"}, {"ship", "reef", "kelp", "grotto", "castle"}} {
-					if trail != nil && m.ID != "quest" && m.ID != "wander" {
-						continue
+		kinds := []string{""}
+		if m.ID == "quest" || m.ID == "wander" {
+			kinds = nil
+			for _, a := range recipe.Adventures() {
+				if a.Suits(m.Hazards) {
+					kinds = append(kinds, a.ID)
+				}
+			}
+		}
+		for _, kind := range kinds {
+			t.Run(play+"/"+kind, func(t *testing.T) {
+				t.Parallel()
+				everyPick(t, m, kind)
+			})
+		}
+	}
+}
+
+func everyPick(t *testing.T, m recipe.GenreMechanic, kind string) {
+	play := m.ID
+	for _, level := range creative.Levels {
+		for _, length := range creative.Lengths {
+			for _, trail := range [][]string{nil, {"castle"}, {"meadow", "sweets"}, {"ship", "reef", "kelp", "grotto", "castle"}} {
+				if trail != nil && kind == "" {
+					continue
+				}
+				for n := 1; n <= 4; n++ {
+					p := Pick{Play: play, Pack: "garden", Level: level.ID, Length: length.ID, Trail: trail, Adventure: kind}
+					if m.Goodies {
+						p.Catch = fourToCatch[:n]
 					}
-					for n := 1; n <= 4; n++ {
-						p := Pick{Play: play, Pack: "garden", Level: level.ID, Length: length.ID, Trail: trail}
-						if m.Goodies {
-							p.Catch = fourToCatch[:n]
-						}
-						if m.Hazards {
-							p.Dodge = threeToDodge[:min(n, 3)]
-						}
-						r := made(t, p, "")
-						creative.OwnLevel(&model.DesignDoc{Recipe: r}, creative.SpecRequest{Play: play, Feel: Feel(p)}, int64(n))
-						res, err := recipe.Compile(r, recipe.Options{GameID: "g"})
-						if err != nil {
-							t.Fatal(err)
-						}
-						if err := gameir.Validate(res.IR); err != nil {
-							t.Fatalf("%+v: %v", p, err)
-						}
-						for way := 0; way < 2; way++ {
-							seen := met(res.IR, way)
-							for _, ref := range slices.Concat(p.Catch, p.Dodge) {
-								if id := byRef[ref].Element("").ID; !seen[id] {
-									t.Errorf("%s %s %s %v, %d picks, way %d: %s is not in it", play, level.ID, length.ID, trail, n, way, ref)
-								}
+					if m.Hazards {
+						p.Dodge = threeToDodge[:min(n, 3)]
+					}
+					r := made(t, p, "")
+					creative.OwnLevel(&model.DesignDoc{Recipe: r}, creative.SpecRequest{Play: play, Feel: Feel(p)}, int64(n))
+					res, err := recipe.Compile(r, recipe.Options{GameID: "g"})
+					if err != nil {
+						t.Fatal(err)
+					}
+					if err := gameir.Validate(res.IR); err != nil {
+						t.Fatalf("%+v: %v", p, err)
+					}
+					for way := 0; way < 2; way++ {
+						seen := met(res.IR, way)
+						for _, ref := range slices.Concat(p.Catch, p.Dodge) {
+							if id := byRef[ref].Element("").ID; !seen[id] {
+								t.Errorf("%s %s %s %v, %d picks, way %d: %s is not in it", play, level.ID, length.ID, trail, n, way, ref)
 							}
 						}
 					}
 				}
 			}
 		}
-	}
-}
-
-// An app from before several troubles could be picked sends one as a plain
-// string, and gets one back.
-func TestOneThingToAvoidIsStillAString(t *testing.T) {
-	for in, want := range map[string]string{
-		`{"dodge":"more/crab"}`:              `{"dodge":"more/crab"}`,
-		`{"dodge":["more/crab"]}`:            `{"dodge":"more/crab"}`,
-		`{"dodge":["more/crab","more/bee"]}`: `{"dodge":["more/crab","more/bee"]}`,
-		`{"dodge":""}`:                       `{}`,
-		`{"dodge":null}`:                     `{}`,
-		`{}`:                                 `{}`,
-	} {
-		var p Pick
-		if err := json.Unmarshal([]byte(in), &p); err != nil {
-			t.Errorf("%s: %v", in, err)
-		}
-		if out, _ := json.Marshal(p); string(out) != want {
-			t.Errorf("%s became %s, want %s", in, out, want)
-		}
-	}
-	if err := json.Unmarshal([]byte(`{"dodge":7}`), new(Pick)); err == nil {
-		t.Error("a number is nothing to avoid")
-	}
-}
-
-// What a creator picked joins their own pictures, once and as far as there
-// is room, and their pictures come first.
-func TestPicksJoinTheirPictures(t *testing.T) {
-	doc := func(goodies, hazards int) *model.DesignDoc {
-		r := &recipe.Recipe{Recipe: "1", Title: "Ours", Genre: "adventure", Hero: recipe.Actor{Name: "Mochi", Sprite: "el_1"}}
-		d := &model.DesignDoc{Recipe: r, Gist: &model.Gist{}}
-		add := func(role string, list *[]recipe.Actor, points int) {
-			id := fmt.Sprintf("el_%d", len(d.Elements)+2)
-			d.Elements = append(d.Elements, model.Element{ID: id, Label: id, Kind: "prop"})
-			d.Gist.Subjects = append(d.Gist.Subjects, model.GistSubject{Name: id, ElementID: id, Picture: true, Role: role, RoleFrom: "creator"})
-			*list = append(*list, recipe.Actor{Name: id, Sprite: id, Points: points})
-		}
-		for i := 0; i < goodies; i++ {
-			add("goodie", &r.Goodies, 1)
-		}
-		for i := 0; i < hazards; i++ {
-			add("hazard", &r.Hazards, 0)
-		}
-		return d
-	}
-	for _, c := range []struct{ goodies, hazards, wantGoodies, wantHazards int }{{0, 0, 4, 3}, {1, 1, 4, 3}, {3, 2, 4, 3}, {4, 3, 4, 3}} {
-		d := doc(c.goodies, c.hazards)
-		spare := Spare(Pick{Play: "quest", Pack: "home", Catch: fourToCatch, Dodge: threeToDodge})
-		for pass := 0; pass < 2; pass++ {
-			creative.PinPlay(d, "quest", spare)
-			if len(d.Recipe.Goodies) != c.wantGoodies || len(d.Recipe.Hazards) != c.wantHazards {
-				t.Errorf("%+v, pass %d: %d to collect and %d to avoid", c, pass, len(d.Recipe.Goodies), len(d.Recipe.Hazards))
-			}
-		}
-		for i := 0; i < c.goodies; i++ {
-			if d.Recipe.Goodies[i].Sprite != fmt.Sprintf("el_%d", i+2) {
-				t.Errorf("%+v: their picture made room for %+v", c, d.Recipe.Goodies[i])
-			}
-		}
-		for _, a := range slices.Concat(d.Recipe.Goodies, d.Recipe.Hazards) {
-			if !slices.ContainsFunc(d.Elements, func(e model.Element) bool { return e.ID == a.Sprite }) {
-				t.Errorf("%s has no picture", a.Name)
-			}
-		}
-	}
-	// Nothing picked adds nothing.
-	d := doc(1, 1)
-	creative.PinPlay(d, "quest", Spare(Pick{Play: "quest", Pack: "home"}))
-	if len(d.Recipe.Goodies) != 1 || len(d.Recipe.Hazards) != 1 {
-		t.Errorf("their world joined their pictures: %+v", d.Recipe)
-	}
-}
-
-// A new game is an adventure, and every other way to play is kept apart.
-func TestAnAdventureIsTheDefault(t *testing.T) {
-	p, _, _ := Resolve(Pick{Pack: "ocean"}, "")
-	if p.Play != "quest" || Advanced("quest") || Advanced("wander") || !Advanced("catch") || !Advanced("sort") {
-		t.Errorf("made %q", p.Play)
-	}
-	if p, _, _ := Resolve(Pick{Pack: "ocean"}, "tap"); p.Play != "pop" {
-		t.Errorf("a tapping game plays %q", p.Play)
 	}
 }

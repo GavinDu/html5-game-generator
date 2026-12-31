@@ -212,6 +212,8 @@ func ApplyGapFill(doc *model.DesignDoc, req GapRequest, f *GapFill) *model.Desig
 	r.Story = storyFor(r, hero, line(f.Opening, recipe.MaxStoryLine), line(f.Almost, recipe.MaxStoryLine), req.Beats)
 	if s := line(f.WinText, 60); s != "" {
 		r.WinText = s
+	} else if win, _ := r.AdventureEnds(); renamed && win != "" && r.Genre == recipe.GenreAdventure {
+		r.WinText = win
 	} else if renamed {
 		r.WinText = winLine(hero)
 	}

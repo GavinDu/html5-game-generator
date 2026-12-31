@@ -82,6 +82,42 @@
     "rule": "Public monthly article on its own figures. Same as AppMagic."
   },
   {
+    "id": "appbrain",
+    "name": "AppBrain Game Stats",
+    "host": "gamestats.appbrain.com",
+    "access": "person",
+    "weight": 0.8,
+    "checked": "2026-12-31",
+    "rule": "Public counts of the votes that games get on Poki and other game sites. Public figures or articles, read one page at a time by an assistant; only general findings are kept, in our own words."
+  },
+  {
+    "id": "rolearn",
+    "name": "ROLearn",
+    "host": "rolearn.dev",
+    "access": "person",
+    "weight": 0.7,
+    "checked": "2026-12-31",
+    "rule": "Public reports on what is played on Roblox. Public figures or articles, read one page at a time by an assistant; only general findings are kept, in our own words."
+  },
+  {
+    "id": "statroblox",
+    "name": "Statroblox",
+    "host": "statroblox.com",
+    "access": "person",
+    "weight": 0.7,
+    "checked": "2026-12-31",
+    "rule": "Public counts of players by kind of game on Roblox. Public figures or articles, read one page at a time by an assistant; only general findings are kept, in our own words."
+  },
+  {
+    "id": "playgama",
+    "name": "Playgama",
+    "host": "playgama.com",
+    "access": "person",
+    "weight": 0.4,
+    "checked": "2026-12-31",
+    "rule": "Public blog with its own players' ratings. Public figures or articles, read one page at a time by an assistant; only general findings are kept, in our own words."
+  },
+  {
     "id": "poki",
     "name": "Poki",
     "host": "poki.com",

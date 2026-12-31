@@ -345,7 +345,7 @@ func Feel(p Pick) creative.Feel {
 // Journey is the part of a pick that says where an adventure goes and who
 // is met there. Whoever plays the hero is met by nobody.
 func Journey(p Pick) creative.Journey {
-	j := creative.Journey{Trail: p.Trail}
+	j := creative.Journey{Trail: p.Trail, Adventure: p.Adventure}
 	for _, ref := range p.Meet {
 		if c, ok := byRef[ref]; ok && ref != p.Hero {
 			j.Friends = append(j.Friends, c.Element(c.Name))
@@ -401,6 +401,9 @@ func Resolve(p Pick, genre string) (Pick, string, string) {
 			return p, genre, "trail goes through the same place twice in a row"
 		}
 	}
+	if _, ok := recipe.LookupAdventure(p.Adventure); !ok {
+		return p, genre, "adventure must be one of " + strings.Join(recipe.AdventureIDs, ", ")
+	}
 	if len(p.Trail) > MaxTrail {
 		return p, genre, fmt.Sprintf("pick at most %d places", MaxTrail)
 	}
@@ -438,7 +441,7 @@ func Resolve(p Pick, genre string) (Pick, string, string) {
 	if p.Play == "" {
 		return p, genre, ""
 	}
-	g, _, ok := recipe.LookupMechanic(p.Play)
+	g, m, ok := recipe.LookupMechanic(p.Play)
 	if !ok {
 		return p, genre, "play must be one of " + strings.Join(Plays, ", ")
 	}
@@ -452,7 +455,10 @@ func Resolve(p Pick, genre string) (Pick, string, string) {
 		p.Progress = ""
 	}
 	if g.ID != recipe.GenreAdventure {
-		p.Trail, p.Meet = nil, nil
+		p.Trail, p.Meet, p.Adventure = nil, nil, ""
+	}
+	if a, _ := recipe.LookupAdventure(p.Adventure); !a.Suits(m.Hazards) {
+		p.Adventure = "" // no game without trouble
 	}
 	return p, g.ID, ""
 }

@@ -253,5 +253,145 @@
     "published": "2026-05-21",
     "read": "2026-12-24",
     "strength": 2
+  },
+  {
+    "trait": "adventure:escape",
+    "source": "appbrain",
+    "url": "https://gamestats.appbrain.com/games/the-last-elevator-4",
+    "claim": "An escape game that came out on December 23 gains about 4,100 votes a day on Poki, more than any other game there.",
+    "published": "2026-12-30",
+    "read": "2026-12-31",
+    "strength": 3
+  },
+  {
+    "trait": "adventure:escape",
+    "source": "rolearn",
+    "url": "https://rolearn.dev/trend-reports/emerging-roblox-game-genres-q2-2026/",
+    "claim": "Escape games on Roblox went from about 289,000 players at a time in May and June to about 466,000 in November, up 61%.",
+    "origin": "roblox",
+    "published": "2026-12-04",
+    "read": "2026-12-31",
+    "strength": 3
+  },
+  {
+    "trait": "adventure:escape",
+    "source": "fastplaygames",
+    "url": "https://fastplaygames.com/best/best-adventure-games",
+    "claim": "Two of its ten best adventure games are about getting out: one from a locked room, one from a maze of rooms.",
+    "published": "2026-12-11",
+    "read": "2026-12-31",
+    "strength": 2
+  },
+  {
+    "trait": "adventure:chase",
+    "source": "appbrain",
+    "url": "https://gamestats.appbrain.com/portals/poki",
+    "claim": "The most voted game on Poki of all time, with 21.8 million votes, is about running from somebody who chases you.",
+    "published": "2026-12-30",
+    "read": "2026-12-31",
+    "strength": 3
+  },
+  {
+    "trait": "adventure:chase",
+    "source": "thenews",
+    "url": "https://www.thenews.com.pk/latest/1426594-top-poki-games-to-play-for-free-in-december-2026",
+    "claim": "A game of running from a monster is on the December list of popular Poki games.",
+    "published": "2026-12-06",
+    "read": "2026-12-31",
+    "strength": 2
+  },
+  {
+    "trait": "adventure:mystery",
+    "source": "rolearn",
+    "url": "https://rolearn.dev/trend-reports/roblox-market-report-2026-11/",
+    "claim": "The most played survival game on Roblox in November is one of finding out who did it.",
+    "origin": "roblox",
+    "published": "2026-12-07",
+    "read": "2026-12-31",
+    "strength": 3
+  },
+  {
+    "trait": "adventure:mystery",
+    "source": "playgama",
+    "url": "https://playgama.com/blog/top-games/top-hidden-object-games-april-2026/",
+    "claim": "Five of its best hidden object games are detective stories; the first has 4,512 ratings.",
+    "published": "2026-12-16",
+    "read": "2026-12-31",
+    "strength": 2
+  },
+  {
+    "trait": "adventure:course",
+    "source": "statroblox",
+    "url": "https://statroblox.com/guides/most-popular-roblox-genres",
+    "claim": "Obstacle courses and platformers on Roblox have about 703,000 people playing at once, up 11% in a week, across 14,000 games.",
+    "origin": "roblox",
+    "published": "2026-12-30",
+    "read": "2026-12-31",
+    "strength": 2
+  },
+  {
+    "trait": "adventure:course",
+    "source": "fastplaygames",
+    "url": "https://fastplaygames.com/best/best-adventure-games",
+    "claim": "Two of its ten best adventure games are about running and jumping past what is in the way.",
+    "published": "2026-12-11",
+    "read": "2026-12-31",
+    "strength": 2
+  },
+  {
+    "trait": "adventure:boss",
+    "source": "statroblox",
+    "url": "https://statroblox.com/guides/most-popular-roblox-genres",
+    "claim": "Role-playing games with fights against monsters have about 1.1 million people playing at once on Roblox, and role-playing as a whole is up 37% in a week.",
+    "origin": "roblox",
+    "published": "2026-12-30",
+    "read": "2026-12-31",
+    "strength": 2
+  },
+  {
+    "trait": "adventure:boss",
+    "source": "fastplaygames",
+    "url": "https://fastplaygames.com/best/best-adventure-games",
+    "claim": "The first of its ten best adventure games is a dungeon with monsters.",
+    "published": "2026-12-11",
+    "read": "2026-12-31",
+    "strength": 2
+  },
+  {
+    "trait": "adventure:night",
+    "source": "statroblox",
+    "url": "https://statroblox.com/guides/most-popular-roblox-genres",
+    "claim": "Survival is the most played kind of game on Roblox: 2.7 million people at once, 13.7% of everybody playing. Getting through the night is one part of it.",
+    "origin": "roblox",
+    "published": "2026-12-30",
+    "read": "2026-12-31",
+    "strength": 2
+  },
+  {
+    "trait": "adventure:night",
+    "source": "fastplaygames",
+    "url": "https://fastplaygames.com/best/best-adventure-games",
+    "claim": "A haunted house by candlelight is one of its ten best adventure games.",
+    "published": "2026-12-11",
+    "read": "2026-12-31",
+    "strength": 1
+  },
+  {
+    "trait": "adventure:treasure",
+    "source": "fastplaygames",
+    "url": "https://fastplaygames.com/best/best-adventure-games",
+    "claim": "A hunt for buried treasure with a map in pieces is one of its ten best adventure games.",
+    "published": "2026-12-11",
+    "read": "2026-12-31",
+    "strength": 2
+  },
+  {
+    "trait": "adventure:treasure",
+    "source": "playgama",
+    "url": "https://playgama.com/blog/top-games/10-adventure-games-that-actually-surprised-me-january-2026/",
+    "claim": "A game of digging things up is one of its ten adventure games of January, with 1,036 ratings.",
+    "published": "2026-01-26",
+    "read": "2026-12-31",
+    "strength": 1
   }
 ]

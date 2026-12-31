@@ -34,6 +34,22 @@
       },
       "type": "array"
     },
+    "adventure": {
+      "description": "adventure only: what there is to do in each place. escape: gather what opens the gate and stay out of the guard's light (needs a hazard). chase: something big is right behind you. Grab things and get away (needs a hazard). mystery: follow the clues, then point at who did it. course: cross lane after lane of moving trouble (needs a hazard). boss: gather what you need, then face the giant at the end (needs a hazard). night: stay up all night. Lights keep the creatures away (needs a hazard). treasure: read the map, remember it, and dig in the right spots. rescue: bring the lost ones home, one at a time. friends: meet someone in every place and find what they need. Leave out for friends",
+      "enum": [
+        "",
+        "escape",
+        "chase",
+        "mystery",
+        "course",
+        "boss",
+        "night",
+        "treasure",
+        "rescue",
+        "friends"
+      ],
+      "type": "string"
+    },
     "bonus": {
       "description": "a surprise that drops in now and then. golden: a star worth 5 points. heart: gives a life back (only with hazards). Empty for none",
       "enum": [

@@ -246,5 +246,59 @@
     "kind": "session",
     "name": "More play in winter",
     "reason": "Browser play peaks in winter"
+  },
+  {
+    "id": "adventure:escape",
+    "kind": "adventure",
+    "name": "Great escape",
+    "reason": "Escape games are among the fastest-growing adventures this year"
+  },
+  {
+    "id": "adventure:chase",
+    "kind": "adventure",
+    "name": "Big chase",
+    "reason": "The most voted game on the biggest game site is a chase"
+  },
+  {
+    "id": "adventure:mystery",
+    "kind": "adventure",
+    "name": "Whodunit",
+    "reason": "Finding out who did it is what the most played survival game is about"
+  },
+  {
+    "id": "adventure:course",
+    "kind": "adventure",
+    "name": "Obstacle course",
+    "reason": "Obstacle courses keep hundreds of thousands of people playing at any moment"
+  },
+  {
+    "id": "adventure:boss",
+    "kind": "adventure",
+    "name": "Monster lair",
+    "reason": "Monster adventures are among the most played this year"
+  },
+  {
+    "id": "adventure:night",
+    "kind": "adventure",
+    "name": "Until dawn",
+    "reason": "Survival is the most played kind of game on Roblox"
+  },
+  {
+    "id": "adventure:treasure",
+    "kind": "adventure",
+    "name": "Treasure hunt",
+    "reason": "Treasure hunts keep making the lists of good adventure games"
+  },
+  {
+    "id": "adventure:rescue",
+    "kind": "adventure",
+    "name": "Rescue",
+    "reason": "A small rescue suits pictures of pets, toys and friends"
+  },
+  {
+    "id": "adventure:friends",
+    "kind": "adventure",
+    "name": "Helping friends",
+    "reason": "A gentle walk where everybody you meet needs something"
   }
 ]

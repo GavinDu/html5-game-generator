@@ -48,6 +48,9 @@ const (
 	KindTheme   = "theme"
 	KindStyle   = "style"
 	KindSession = "session"
+	// KindAdventure is a kind of adventure (recipe.AdventureIDs). They are
+	// offered in the order of their scores.
+	KindAdventure = "adventure"
 )
 
 // Access says how a source may be read.
@@ -278,8 +281,11 @@ func (l *Library) Check(ctx context.Context) []string {
 	}
 	for _, t := range l.Traits {
 		once("trait", t.ID)
-		if t.Name == "" || !slices.Contains([]string{KindPlay, KindTheme, KindStyle, KindSession}, t.Kind) {
+		if t.Name == "" || !slices.Contains([]string{KindPlay, KindTheme, KindStyle, KindSession, KindAdventure}, t.Kind) {
 			add("trait %s needs a name and a kind", t.ID)
+		}
+		if id, ok := strings.CutPrefix(t.ID, KindAdventure+":"); t.Kind == KindAdventure && (!ok || !slices.Contains(recipe.AdventureIDs, id)) {
+			add("trait %s: there is no such adventure", t.ID)
 		}
 		for _, p := range t.Plays {
 			if !slices.Contains(templates.Plays, p) {
@@ -396,6 +402,8 @@ func Build(ctx context.Context, pick templates.Pick, style string) (*recipe.Reci
 		return nil, nil, err
 	}
 	creative.PinFeel(doc, templates.Feel(resolved))
+	creative.PinAdventure(doc, creative.SpecRequest{Title: resolved.Title, Journey: templates.Journey(resolved)})
+	creative.PinJourney(doc, templates.Journey(resolved), resolved.Length)
 	if resolved.Title != "" {
 		doc.Recipe.Title = resolved.Title
 	}

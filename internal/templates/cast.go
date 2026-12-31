@@ -96,6 +96,11 @@ var extras = []CastItem{
 	piece("prop", "way-on", "way on"),
 	piece("prop", "way-down", "way down"),
 	piece("prop", "way-out", "way out"),
+	piece("prop", "shut-gate", "shut gate"),
+	piece("prop", "dirt-mound", "dirt mound"),
+	piece("prop", "dug-hole", "dug hole"),
+	piece("prop", "treasure-map", "treasure map"),
+	piece("prop", "red-cross", "red cross"),
 }
 
 // packWords are other names for the worlds' own art.

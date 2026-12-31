@@ -96,6 +96,14 @@ func init() {
 				Start: "Ready, {hero}? Wait for a gap, then go!", Place: "They are quicker in {place}. Wait for it!", Last: "The last crossing! {place} is the trickiest of all.",
 				Ready: "Got everything! Over to the other side!", Oops: "Bonk! Back to the start line.",
 				Win: "Across the line! What a course!", Lose: "So close! Dust yourself off and go again."}}},
+		{ID: Boss, Name: "Monster lair", Blurb: "Gather what you need, then face the giant at the end.", Hazards: true, place: bossPlace,
+			Words:  []string{"monster", "boss", "dragon", "dungeon", "battle", "fight", "castle", "knight", "sword", "beast", "cave", "dinosaur"},
+			Pitch:  "A giant {foe} is in a terrible mood. {hero} gathers {things} and goes to cheer it up.",
+			Titles: []string{"{Hero} and the Grumpy Giant", "The Giant {Foe}"}, Label: "Cheer up the giant {foe}", Hint: "Touch where to go. Get past the giant",
+			lines: []adventureLines{{
+				Start: "Hear that grumbling? A giant {foe} is hungry. {hero} knows what it likes: {things}!", Place: "The grumbling gets louder in {place}.", Last: "There it is! Quick, bring it the {things}!",
+				Ready: "Good, that is plenty. Onward!", Oops: "Whoa! Watch those big feet.",
+				Win: "It was only hungry! Best friends forever.", Lose: "Still grumpy! Bring some more?"}}},
 		{ID: Night, Name: "Until dawn", Blurb: "Stay up all night. Lights keep the creatures away.", Hazards: true, place: nightPlace,
 			Words:  []string{"night", "dark", "survive", "survival", "camp", "camping", "tent", "campfire", "torch", "lantern", "moon", "sleepover"},
 			Pitch:  "It is dark, and the {trouble} are awake. {hero} lights up the {things} to keep them away until morning.",
@@ -120,14 +128,6 @@ func init() {
 				Start: "{keeper} is worried. {n} {things} are lost! Carry them home, one by one.", Place: "More are lost in {place}. {keeper} is waiting for them.", Last: "The last lost ones are in {place}!",
 				Ready: "Everybody is home. Thank you, {hero}!", Oops: "Eek! It slipped away. Go and get it back!",
 				Win: "Everyone is home and safe. Hooray, {hero}!", Lose: "Don't worry, they are still waiting for you."}}},
-		{ID: Boss, Name: "Monster lair", Blurb: "Gather what you need, then face the giant at the end.", Hazards: true, place: bossPlace,
-			Words:  []string{"monster", "boss", "dragon", "dungeon", "battle", "fight", "castle", "knight", "sword", "beast", "cave", "dinosaur"},
-			Pitch:  "A giant {foe} is in a terrible mood. {hero} gathers {things} and goes to cheer it up.",
-			Titles: []string{"{Hero} and the Grumpy Giant", "The Giant {Foe}"}, Label: "Cheer up the giant {foe}", Hint: "Touch where to go. Get past the giant",
-			lines: []adventureLines{{
-				Start: "Hear that grumbling? A giant {foe} is hungry. {hero} knows what it likes: {things}!", Place: "The grumbling gets louder in {place}.", Last: "There it is! Quick, bring it the {things}!",
-				Ready: "Good, that is plenty. Onward!", Oops: "Whoa! Watch those big feet.",
-				Win: "It was only hungry! Best friends forever.", Lose: "Still grumpy! Bring some more?"}}},
 		{ID: Friends, Name: "Helping friends", Blurb: "Meet someone in every place and find what they need.",
 			Words: []string{"friend", "friends", "help", "together", "party", "family", "visit", "walk"},
 			Pitch: "{hero} goes from place to place and finds what every friend needs.", Titles: []string{"{Hero}'s Big Adventure"}},
@@ -279,15 +279,17 @@ func boardFor(k PlaceKind, seed uint64) board {
 		b.rows = append(b.rows, math.Round(top+float64(i)*(bottom-top)/float64(n-1)))
 	}
 	b.keeper = [2]float64{322, b.rows[0] + 4}
-	for _, y := range b.rows {
+	ways := [][2]float64{b.left, b.top, b.right, b.down, b.gate, {24, b.area[1] + b.area[3] - 20}}
+	for j, y := range b.rows {
 		for i, x := range []float64{58, 195, 332, 126, 264} {
-			p, clear := [2]float64{x, y}, true
-			for _, q := range [][2]float64{b.left, b.top, b.right, b.down, b.gate, {24, b.area[1] + b.area[3] - 20}} {
-				clear = clear && math.Hypot(p[0]-q[0], p[1]-q[1]) > 92
+			p := [2]float64{x, y}
+			if i > 2 && j+1 < len(b.rows) {
+				p[1] = (y + b.rows[j+1]) / 2 // between the slots
 			}
-			if clear && i < 3 {
+			switch room := nearest(p, ways); {
+			case room > 92 && i < 3:
 				b.slots = append(b.slots, p)
-			} else if clear {
+			case room > 60:
 				b.spare = append(b.spare, p)
 			}
 		}
@@ -298,29 +300,31 @@ func boardFor(k PlaceKind, seed uint64) board {
 	return b
 }
 
+// nearest is how far p is from the nearest of them.
+func nearest(p [2]float64, of [][2]float64) float64 {
+	d := math.Inf(1)
+	for _, q := range of {
+		d = math.Min(d, math.Hypot(p[0]-q[0], p[1]-q[1]))
+	}
+	return d
+}
+
 // spread picks n slots, each as far from the last ones as there is, so the
 // hero has to cross the place for them, keeping clear of what is given as far
 // as there is room. It always finds n of them.
 func (b board) spread(n int, clear float64, of ...[2]float64) [][2]float64 {
-	near := func(p [2]float64, all [][2]float64) float64 {
-		d := math.Inf(1)
-		for _, q := range all {
-			d = math.Min(d, math.Hypot(p[0]-q[0], p[1]-q[1]))
-		}
-		return d
-	}
 	free := func(from [][2]float64) [][2]float64 {
-		return slices.DeleteFunc(slices.Clone(from), func(p [2]float64) bool { return near(p, of) < clear })
+		return slices.DeleteFunc(slices.Clone(from), func(p [2]float64) bool { return nearest(p, of) < clear })
 	}
 	left := free(b.slots)
-	for ; len(left) < n && clear > 40; clear *= 0.85 {
+	for ; len(left) < n && clear > -20; clear -= 20 {
 		left = free(append(slices.Clone(b.slots), b.spare...))
 	}
 	var out [][2]float64
 	for len(out) < n && len(left) > 0 {
 		best, far := 0, -1.0
 		for i, p := range left {
-			if d := near(p, out); d > far+1 {
+			if d := nearest(p, out); d > far+1 {
 				best, far = i, d
 			}
 			if len(out) == 0 {
@@ -433,8 +437,15 @@ func (v *visit) ground() {
 // hazard is the art of the kth trouble of this place. All of them are met on
 // the way.
 func (v *visit) hazard(k int) string {
-	n := len(v.hazards)
-	return v.hazards[(v.order+k)%n]
+	v.used = max(v.used, k+1)
+	return v.hazards[(v.from+k)%len(v.hazards)]
+}
+
+// need is how many troubles have to be here, for all of them to be met by
+// the end.
+func (v *visit) need() int {
+	left := v.stops - v.step + 1
+	return (max(0, len(v.hazards)-v.from) + left - 1) / left
 }
 
 // menace is something in the way with a body of its own.
@@ -585,7 +596,7 @@ func coursePlace(v *visit) []gameir.Action {
 	for i := 0; i < lanes; i++ {
 		y := math.Round(safe(i) + gap/2)
 		speed := v.pace() * (0.9 + 0.16*float64((i+v.step)%3))
-		if i == lanes-1 && v.lay.area[3] > 560 && (v.step == v.stops || v.more() && v.step > 1) {
+		if i == lanes-1 && v.need() > lanes || i == lanes-1 && v.lay.area[3] > 560 && (v.step == v.stops || v.more() && v.step > 1) {
 			for k, x := range []float64{100, 290} {
 				v.menace(fmt.Sprintf("lane-%d-%d", i+1, k+1), v.hazard(i+k), v.at([2]float64{x, y}), 52, &gameir.Behavior{Type: "patrol", Speed: f64(speed), Range: f64(72)}, v.again())
 			}
@@ -1020,7 +1031,7 @@ func (v *visit) search() []gameir.Action {
 	}
 	if len(v.hazards) > 0 {
 		v.menace("trouble-1", v.hazard(0), v.at([2]float64{195, v.board.mid(0.5)}), troubleSize, &gameir.Behavior{Type: "patrol", Speed: f64(v.pace()), Range: f64(120)})
-		if v.more() {
+		if v.more() || v.need() > 1 {
 			v.menace("trouble-2", v.hazard(1), v.at([2]float64{195, v.board.mid(0.82)}), troubleSize, &gameir.Behavior{Type: "patrol", Speed: f64(v.pace() * 1.25), Range: f64(100)})
 		}
 	}
@@ -1031,6 +1042,9 @@ func (v *visit) search() []gameir.Action {
 // they go home.
 func (v *visit) lineup(who []Actor, guilty int) []gameir.Action {
 	c := v.c
+	if v.need() > 0 {
+		v.menace("trouble-1", v.hazard(0), v.at([2]float64{195, v.board.mid(0.5)}), troubleSize*0.8, &gameir.Behavior{Type: "patrol", Speed: f64(v.pace() * 0.8), Range: f64(120)})
+	}
 	at := v.board.spread(len(who), 0)
 	for i, a := range who {
 		pos := v.at(at[i])
@@ -1060,7 +1074,7 @@ func (v *visit) lineup(who []Actor, guilty int) []gameir.Action {
 		}
 		c.on("region_entered", id, no)
 	}
-	return nil
+	return v.calm()
 }
 
 // setHazards says what gets in the way in a place. Whoever chases, or waits

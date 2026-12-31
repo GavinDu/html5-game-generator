@@ -85,6 +85,8 @@ func Schema(sprites []string) map[string]any {
 				"description": "a surprise that drops in now and then. golden: a star worth 5 points. heart: gives a life back (only with hazards). Empty for none"},
 			"trail": map[string]any{"type": "array", "items": stop,
 				"description": "adventure only: the 2 to 6 places the journey goes through, in order; leave out for the default journey"},
+			"adventure": map[string]any{"type": "string", "enum": append([]string{""}, AdventureIDs...),
+				"description": "adventure only: what there is to do in each place. " + adventureGuide() + " Leave out for friends"},
 			"photos": map[string]any{"type": "array", "items": str("image ID of the creator's own picture of a place"),
 				"description": "0 to 4 pictures that stand in for the painted scene; leave out unless the creator chose them"},
 			"photo_names": map[string]any{"type": "array", "items": str("what the place in the photo is called, such as tower"),
@@ -105,4 +107,17 @@ func Schema(sprites []string) map[string]any {
 		},
 		"required": []string{"recipe", "title", "pitch", "hero", "goodies", "hazards", "goal", "lives", "pace", "controls", "genre", "style", "sky", "hint", "winText", "loseText", "risk", "progress", "scene", "bonus", "story"},
 	}
+}
+
+// adventureGuide says what each kind of adventure is, for whoever picks one.
+func adventureGuide() string {
+	var out []string
+	for _, a := range adventureList {
+		line := a.ID + ": " + lowerFirst(a.Blurb)
+		if a.Hazards {
+			line = strings.TrimSuffix(line, ".") + " (needs a hazard)."
+		}
+		out = append(out, line)
+	}
+	return strings.Join(out, " ")
 }
