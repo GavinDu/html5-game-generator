@@ -55,6 +55,8 @@ A recipe states only creative decisions. Everything else is derived.
   **wander** (no-fail), goodies and hazards is **quest** (lives).
 - `trail` (optional, adventures only) is the 2 to 6 places the journey goes
   through ([Adventures](ADVENTURE.md)).
+- `adventure` (optional, adventures only) is what there is to do in each
+  place, such as `escape` or `treasure`. Left out, it is `friends`.
 - `acts` (optional; falling, tap and runner) is the level drawn row by row
   ([Drawing a level](GAME_DESIGNER.md#drawing-a-level)). Without it the
   genre's own endless layout is used.

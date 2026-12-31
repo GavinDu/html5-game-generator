@@ -1,0 +1,29 @@
+{
+  "recipe": "1",
+  "title": "Puppy example",
+  "pitch": "One of each kind of adventure.",
+  "genre": "adventure",
+  "adventure": "treasure",
+  "hero": {
+    "name": "puppy"
+  },
+  "goodies": [
+    {
+      "name": "coin",
+      "points": 1
+    }
+  ],
+  "hazards": [
+    {
+      "name": "crab"
+    }
+  ],
+  "pace": "normal",
+  "risk": "low",
+  "goal": 12,
+  "lives": 3,
+  "scene": "beach",
+  "bonus": "golden",
+  "winText": "",
+  "loseText": ""
+}

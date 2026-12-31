@@ -1,0 +1,29 @@
+{
+  "recipe": "1",
+  "title": "Snow Cub example",
+  "pitch": "One of each kind of adventure.",
+  "genre": "adventure",
+  "adventure": "night",
+  "hero": {
+    "name": "snow cub"
+  },
+  "goodies": [
+    {
+      "name": "snowflake",
+      "points": 1
+    }
+  ],
+  "hazards": [
+    {
+      "name": "icicle"
+    }
+  ],
+  "pace": "normal",
+  "risk": "low",
+  "goal": 12,
+  "lives": 3,
+  "scene": "snow",
+  "bonus": "golden",
+  "winText": "",
+  "loseText": ""
+}

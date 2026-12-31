@@ -108,6 +108,8 @@ func roleOf(e gameir.Entity) string {
 			return "prize"
 		}
 		return "goodie"
+	case strings.HasSuffix(id, "-chaser") || strings.HasSuffix(id, "-giant"):
+		return "giant" // of an adventure: big on purpose
 	case e.Kind == "obstacle" || e.Kind == "enemy":
 		return "hazard"
 	case strings.HasPrefix(id, "scenery-"):

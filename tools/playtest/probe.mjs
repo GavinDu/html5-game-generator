@@ -134,7 +134,8 @@ async function journeyPoint(pg) {
   return pg.evaluate(`(() => {
     const snap = window.__dqTest?.snapshot?.();
     const canvas = document.querySelector('#stage canvas');
-    const next = canvas && (${journeyTarget})(snap);
+    const next = canvas && (${journeyTarget})(snap, 0, { fear: 1.5, was: window.__dqWas });
+    window.__dqWas = snap;
     if (!next) return null;
     const rect = canvas.getBoundingClientRect();
     return { id: next.id, place: snap.place.id, step: snap.place.step, x: rect.left + (next.x / snap.world.w) * rect.width, y: rect.top + (next.y / snap.world.h) * rect.height };

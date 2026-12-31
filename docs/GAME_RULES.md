@@ -49,7 +49,7 @@ Nothing is asked of anybody, and the same game always gets the same answer.
 | `picture.soft` | Edges in a picture take at most 3.2 screen pixels (5.5 in a place behind play). | A photo too small for the screen is shown as a painting, whose edges are sharp at any size. |
 | `picture.squares` | In the pixel look every picture is made of squares of one size (1.5 of the game's pixels, give or take a third). | It is drawn again in the right squares. |
 | `size.fill` | A picture fills at least 90 percent of its own square, so its size on the screen is the size it was given. | Its empty margin is cut away. |
-| `size.proportion` | Things stay in proportion to the hero: what is collected looks 0.35 to 0.85 of its size, a prize 0.55 to 1.1, trouble 0.4 to 1, a friend 0.8 to 2.1 (tap and grow games have their own shares). | Its picture is drawn larger or smaller; what it touches stays the same. |
+| `size.proportion` | Things stay in proportion to the hero: what is collected looks 0.35 to 0.85 of its size, a prize 0.55 to 1.1, trouble 0.4 to 1, a friend 0.8 to 2.1, a giant that chases or waits 1.05 to 2 (tap and grow games have their own shares). | Its picture is drawn larger or smaller; what it touches stays the same. |
 | `size.even` | One thing to collect looks at most 1.6 times as large as another, and so does trouble. | A slim picture is drawn larger and a full one smaller. |
 | `size.sense` | What is large in real life never looks smaller than something small that does the same in the game (a castle and a berry). | The large one is drawn larger, the small one smaller. |
 | `size.twice` | The same picture is not shown at two sizes in play, unless a golden halo marks the big one as worth more. | The recipe gives the big one its halo. |

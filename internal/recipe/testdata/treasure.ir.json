@@ -1,0 +1,8084 @@
+{
+  "irVersion": "1.2",
+  "capabilities": [
+    "shell.v1",
+    "audio",
+    "physics.bodies",
+    "physics.colliders",
+    "explore.places.v1",
+    "fx.camera",
+    "fx.emitters",
+    "fx.tween",
+    "input.pointer",
+    "render.shape",
+    "render.sprite",
+    "render.text"
+  ],
+  "game": {
+    "id": "treasure",
+    "title": "Puppy example",
+    "description": "One of each kind of adventure.",
+    "entryScene": "main",
+    "orientation": "portrait",
+    "sessionTargetSeconds": 38,
+    "audience": "family"
+  },
+  "assets": [
+    {
+      "id": "hero-art",
+      "kind": "image",
+      "uri": "sprites/hero-art.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "puppy"
+    },
+    {
+      "id": "goodie1-art",
+      "kind": "image",
+      "uri": "sprites/goodie1-art.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "coin"
+    },
+    {
+      "id": "hazard1-art",
+      "kind": "image",
+      "uri": "sprites/hazard1-art.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "crab"
+    },
+    {
+      "id": "backdrop-ship",
+      "kind": "image",
+      "uri": "sprites/backdrop-ship.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "The tall ship"
+    },
+    {
+      "id": "art-bunny",
+      "kind": "image",
+      "uri": "sprites/art-bunny.png",
+      "mimeType": "image/png",
+      "source": "platform",
+      "altText": "bunny"
+    },
+    {
+      "id": "art-red-cross",
+      "kind": "image",
+      "uri": "sprites/art-red-cross.png",
+      "mimeType": "image/png",
+      "source": "platform",
+      "altText": "red cross"
+    },
+    {
+      "id": "art-treasure-map",
+      "kind": "image",
+      "uri": "sprites/art-treasure-map.png",
+      "mimeType": "image/png",
+      "source": "platform",
+      "altText": "treasure map"
+    },
+    {
+      "id": "art-dirt-mound",
+      "kind": "image",
+      "uri": "sprites/art-dirt-mound.png",
+      "mimeType": "image/png",
+      "source": "platform",
+      "altText": "dirt mound"
+    },
+    {
+      "id": "art-dug-hole",
+      "kind": "image",
+      "uri": "sprites/art-dug-hole.png",
+      "mimeType": "image/png",
+      "source": "platform",
+      "altText": "dug hole"
+    },
+    {
+      "id": "sfx-pop",
+      "kind": "audio",
+      "uri": "audio/pop.wav",
+      "mimeType": "audio/wav",
+      "source": "generated",
+      "altText": "pop sound"
+    },
+    {
+      "id": "sfx-bonk",
+      "kind": "audio",
+      "uri": "audio/bonk.wav",
+      "mimeType": "audio/wav",
+      "source": "generated",
+      "altText": "bonk sound"
+    },
+    {
+      "id": "art-way-on",
+      "kind": "image",
+      "uri": "sprites/art-way-on.png",
+      "mimeType": "image/png",
+      "source": "platform",
+      "altText": "way on"
+    },
+    {
+      "id": "art-way-down",
+      "kind": "image",
+      "uri": "sprites/art-way-down.png",
+      "mimeType": "image/png",
+      "source": "platform",
+      "altText": "way down"
+    },
+    {
+      "id": "sfx-chime",
+      "kind": "audio",
+      "uri": "audio/chime.wav",
+      "mimeType": "audio/wav",
+      "source": "generated",
+      "altText": "chime sound"
+    },
+    {
+      "id": "backdrop-reef",
+      "kind": "image",
+      "uri": "sprites/backdrop-reef.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "Coral reef"
+    },
+    {
+      "id": "art-spotted-fish",
+      "kind": "image",
+      "uri": "sprites/art-spotted-fish.png",
+      "mimeType": "image/png",
+      "source": "platform",
+      "altText": "spotted fish"
+    },
+    {
+      "id": "art-ray",
+      "kind": "image",
+      "uri": "sprites/art-ray.png",
+      "mimeType": "image/png",
+      "source": "platform",
+      "altText": "ray"
+    },
+    {
+      "id": "art-mermaid",
+      "kind": "image",
+      "uri": "sprites/art-mermaid.png",
+      "mimeType": "image/png",
+      "source": "platform",
+      "altText": "mermaid"
+    },
+    {
+      "id": "backdrop-kelp",
+      "kind": "image",
+      "uri": "sprites/backdrop-kelp.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "Seahorse meadow"
+    },
+    {
+      "id": "art-seahorse",
+      "kind": "image",
+      "uri": "sprites/art-seahorse.png",
+      "mimeType": "image/png",
+      "source": "platform",
+      "altText": "seahorse"
+    },
+    {
+      "id": "backdrop-grotto",
+      "kind": "image",
+      "uri": "sprites/backdrop-grotto.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "Glowing cave"
+    },
+    {
+      "id": "art-octopus",
+      "kind": "image",
+      "uri": "sprites/art-octopus.png",
+      "mimeType": "image/png",
+      "source": "platform",
+      "altText": "octopus"
+    },
+    {
+      "id": "backdrop-castle",
+      "kind": "image",
+      "uri": "sprites/backdrop-castle.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "Shell castle"
+    },
+    {
+      "id": "art-treasure-chest",
+      "kind": "image",
+      "uri": "sprites/art-treasure-chest.png",
+      "mimeType": "image/png",
+      "source": "platform",
+      "altText": "treasure chest"
+    },
+    {
+      "id": "art-open-treasure-chest",
+      "kind": "image",
+      "uri": "sprites/art-open-treasure-chest.png",
+      "mimeType": "image/png",
+      "source": "platform",
+      "altText": "open treasure chest"
+    },
+    {
+      "id": "art-way-out",
+      "kind": "image",
+      "uri": "sprites/art-way-out.png",
+      "mimeType": "image/png",
+      "source": "platform",
+      "altText": "way out"
+    },
+    {
+      "id": "bonus-golden",
+      "kind": "image",
+      "uri": "sprites/bonus-golden.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "golden star"
+    },
+    {
+      "id": "sfx-jingle",
+      "kind": "audio",
+      "uri": "audio/jingle.wav",
+      "mimeType": "audio/wav",
+      "source": "generated",
+      "altText": "jingle sound"
+    },
+    {
+      "id": "theme",
+      "kind": "audio",
+      "uri": "audio/theme.wav",
+      "mimeType": "audio/wav",
+      "source": "generated",
+      "altText": "background music"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "main",
+      "backgroundColor": "#5aaee6",
+      "worldSize": [
+        780,
+        2532
+      ],
+      "entities": [
+        {
+          "id": "hero",
+          "kind": "player",
+          "assetId": "hero-art",
+          "position": [
+            56,
+            568
+          ],
+          "size": [
+            84,
+            84
+          ],
+          "zIndex": 20,
+          "components": [
+            "movement",
+            "collider",
+            "score",
+            "physics_body"
+          ],
+          "physics": {
+            "body": "kinematic_position",
+            "shape": "ball",
+            "collisionGroups": {
+              "memberships": [
+                0
+              ],
+              "filter": [
+                1,
+                3
+              ]
+            },
+            "activeEvents": true
+          },
+          "tweens": [
+            {
+              "property": "scale_y",
+              "from": 1,
+              "to": 1.06,
+              "durationMs": 620,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "scale_x",
+              "from": 1,
+              "to": 0.96,
+              "durationMs": 620,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p1a-ground",
+          "kind": "decoration",
+          "assetId": "backdrop-ship",
+          "position": [
+            195,
+            422
+          ],
+          "size": [
+            390,
+            844
+          ],
+          "zIndex": -100,
+          "components": []
+        },
+        {
+          "id": "p1a-map-sheet",
+          "kind": "decoration",
+          "position": [
+            292,
+            416
+          ],
+          "size": [
+            150,
+            176
+          ],
+          "zIndex": 30,
+          "components": [],
+          "render": {
+            "shape": {
+              "type": "rounded_rect",
+              "fill": "#f3dfae",
+              "stroke": "#7a4a21",
+              "strokeWidth": 5,
+              "cornerRadius": 12
+            }
+          }
+        },
+        {
+          "id": "p1a-map-you",
+          "kind": "decoration",
+          "assetId": "hero-art",
+          "position": [
+            240.25547445255475,
+            352
+          ],
+          "size": [
+            30,
+            30
+          ],
+          "zIndex": 32,
+          "components": []
+        },
+        {
+          "id": "p1a-map-spot-1",
+          "kind": "decoration",
+          "assetId": "art-red-cross",
+          "position": [
+            292,
+            416
+          ],
+          "size": [
+            34,
+            34
+          ],
+          "zIndex": 31,
+          "components": [],
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.15,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p1a-map-spot-2",
+          "kind": "decoration",
+          "position": [
+            343,
+            352
+          ],
+          "size": [
+            14,
+            14
+          ],
+          "zIndex": 31,
+          "components": [],
+          "render": {
+            "shape": {
+              "type": "circle",
+              "fill": "#b98a52"
+            }
+          }
+        },
+        {
+          "id": "p1a-map-spot-3",
+          "kind": "decoration",
+          "position": [
+            266.3138686131387,
+            480
+          ],
+          "size": [
+            14,
+            14
+          ],
+          "zIndex": 31,
+          "components": [],
+          "render": {
+            "shape": {
+              "type": "circle",
+              "fill": "#b98a52"
+            }
+          }
+        },
+        {
+          "id": "p1a-map-spot-4",
+          "kind": "decoration",
+          "assetId": "art-red-cross",
+          "position": [
+            317.6861313868613,
+            480
+          ],
+          "size": [
+            34,
+            34
+          ],
+          "zIndex": 31,
+          "components": [],
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.15,
+              "durationMs": 420,
+              "delayMs": 270,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p1a-map-spot-5",
+          "kind": "decoration",
+          "assetId": "art-red-cross",
+          "position": [
+            343,
+            416
+          ],
+          "size": [
+            34,
+            34
+          ],
+          "zIndex": 31,
+          "components": [],
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.15,
+              "durationMs": 420,
+              "delayMs": 360,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p1a-map-here",
+          "kind": "decoration",
+          "assetId": "art-treasure-map",
+          "position": [
+            56,
+            614
+          ],
+          "size": [
+            54,
+            54
+          ],
+          "zIndex": 2,
+          "components": []
+        },
+        {
+          "id": "p1a-map-ring",
+          "kind": "decoration",
+          "position": [
+            56,
+            568
+          ],
+          "size": [
+            118,
+            118
+          ],
+          "zIndex": 2,
+          "components": [],
+          "render": {
+            "shape": {
+              "type": "circle",
+              "stroke": "#ffd34f",
+              "strokeWidth": 7
+            }
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.12,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "alpha",
+              "from": 0.55,
+              "to": 1,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p1a-hello",
+          "kind": "trigger",
+          "position": [
+            56,
+            568
+          ],
+          "size": [
+            64,
+            64
+          ],
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "visible": false
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "p1a-mound-1",
+          "kind": "trigger",
+          "assetId": "art-dirt-mound",
+          "position": [
+            195,
+            675
+          ],
+          "size": [
+            23.04,
+            23.04
+          ],
+          "zIndex": 4,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              3.125,
+              3.125
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "p1a-hole-1",
+          "kind": "decoration",
+          "assetId": "art-dug-hole",
+          "position": [
+            195,
+            675
+          ],
+          "size": [
+            72,
+            72
+          ],
+          "zIndex": 4,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p1a-inside-1",
+          "kind": "decoration",
+          "assetId": "goodie1-art",
+          "position": [
+            195,
+            659
+          ],
+          "size": [
+            42,
+            42
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -8,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p1a-decoy-2",
+          "kind": "trigger",
+          "assetId": "art-dirt-mound",
+          "position": [
+            332,
+            568
+          ],
+          "size": [
+            23.04,
+            23.04
+          ],
+          "zIndex": 4,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              3.125,
+              3.125
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "p1a-hole-2",
+          "kind": "decoration",
+          "assetId": "art-dug-hole",
+          "position": [
+            332,
+            568
+          ],
+          "size": [
+            72,
+            72
+          ],
+          "zIndex": 4,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p1a-sleeper-2",
+          "kind": "decoration",
+          "assetId": "hazard1-art",
+          "position": [
+            332,
+            548
+          ],
+          "size": [
+            60,
+            60
+          ],
+          "zIndex": 7,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -16,
+              "durationMs": 260,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "scale_x",
+              "from": 1,
+              "to": 1.06,
+              "durationMs": 260,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p1a-decoy-3",
+          "kind": "trigger",
+          "assetId": "art-dirt-mound",
+          "position": [
+            126,
+            782
+          ],
+          "size": [
+            23.04,
+            23.04
+          ],
+          "zIndex": 4,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              3.125,
+              3.125
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "p1a-hole-3",
+          "kind": "decoration",
+          "assetId": "art-dug-hole",
+          "position": [
+            126,
+            782
+          ],
+          "size": [
+            72,
+            72
+          ],
+          "zIndex": 4,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p1a-sleeper-3",
+          "kind": "decoration",
+          "assetId": "hazard1-art",
+          "position": [
+            126,
+            762
+          ],
+          "size": [
+            60,
+            60
+          ],
+          "zIndex": 7,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -16,
+              "durationMs": 260,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "scale_x",
+              "from": 1,
+              "to": 1.06,
+              "durationMs": 260,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p1a-mound-4",
+          "kind": "trigger",
+          "assetId": "art-dirt-mound",
+          "position": [
+            264,
+            782
+          ],
+          "size": [
+            23.04,
+            23.04
+          ],
+          "zIndex": 4,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              3.125,
+              3.125
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "p1a-hole-4",
+          "kind": "decoration",
+          "assetId": "art-dug-hole",
+          "position": [
+            264,
+            782
+          ],
+          "size": [
+            72,
+            72
+          ],
+          "zIndex": 4,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p1a-inside-4",
+          "kind": "decoration",
+          "assetId": "goodie1-art",
+          "position": [
+            264,
+            766
+          ],
+          "size": [
+            42,
+            42
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -8,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p1a-mound-5",
+          "kind": "trigger",
+          "assetId": "art-dirt-mound",
+          "position": [
+            332,
+            675
+          ],
+          "size": [
+            23.04,
+            23.04
+          ],
+          "zIndex": 4,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              3.125,
+              3.125
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "p1a-hole-5",
+          "kind": "decoration",
+          "assetId": "art-dug-hole",
+          "position": [
+            332,
+            675
+          ],
+          "size": [
+            72,
+            72
+          ],
+          "zIndex": 4,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p1a-inside-5",
+          "kind": "decoration",
+          "assetId": "goodie1-art",
+          "position": [
+            332,
+            659
+          ],
+          "size": [
+            42,
+            42
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -8,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p1a-way-1",
+          "kind": "trigger",
+          "assetId": "art-way-down",
+          "position": [
+            195,
+            -4000
+          ],
+          "size": [
+            86,
+            86
+          ],
+          "zIndex": 3,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.94,
+              "to": 1.08,
+              "durationMs": 480,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p1a-way-1-ring",
+          "kind": "decoration",
+          "position": [
+            196,
+            778
+          ],
+          "size": [
+            106,
+            106
+          ],
+          "zIndex": 2,
+          "components": [],
+          "render": {
+            "visible": false,
+            "shape": {
+              "type": "circle",
+              "stroke": "#ffd34f",
+              "strokeWidth": 7
+            }
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.12,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "alpha",
+              "from": 0.55,
+              "to": 1,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p2a-ground",
+          "kind": "decoration",
+          "assetId": "backdrop-reef",
+          "position": [
+            195,
+            1266
+          ],
+          "size": [
+            390,
+            844
+          ],
+          "zIndex": -100,
+          "components": []
+        },
+        {
+          "id": "p2a-life-1",
+          "kind": "decoration",
+          "assetId": "art-spotted-fish",
+          "position": [
+            110,
+            1080
+          ],
+          "size": [
+            50,
+            50
+          ],
+          "zIndex": -50,
+          "components": [],
+          "behavior": {
+            "type": "drift",
+            "speed": 0.5,
+            "range": 30
+          },
+          "render": {
+            "alpha": 0.8
+          }
+        },
+        {
+          "id": "p2a-life-2",
+          "kind": "decoration",
+          "assetId": "art-ray",
+          "position": [
+            268,
+            1024
+          ],
+          "size": [
+            50,
+            50
+          ],
+          "zIndex": -50,
+          "components": [],
+          "behavior": {
+            "type": "drift",
+            "speed": 0.67,
+            "range": 30
+          },
+          "render": {
+            "alpha": 0.8
+          }
+        },
+        {
+          "id": "p2a-map-sheet",
+          "kind": "decoration",
+          "position": [
+            312,
+            1080
+          ],
+          "size": [
+            150,
+            176
+          ],
+          "zIndex": 30,
+          "components": [],
+          "render": {
+            "visible": false,
+            "shape": {
+              "type": "rounded_rect",
+              "fill": "#f3dfae",
+              "stroke": "#7a4a21",
+              "strokeWidth": 5,
+              "cornerRadius": 12
+            }
+          }
+        },
+        {
+          "id": "p2a-map-you",
+          "kind": "decoration",
+          "assetId": "hero-art",
+          "position": [
+            312,
+            1016
+          ],
+          "size": [
+            30,
+            30
+          ],
+          "zIndex": 32,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p2a-map-spot-1",
+          "kind": "decoration",
+          "assetId": "art-red-cross",
+          "position": [
+            312,
+            1080
+          ],
+          "size": [
+            34,
+            34
+          ],
+          "zIndex": 31,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.15,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p2a-map-spot-2",
+          "kind": "decoration",
+          "assetId": "art-red-cross",
+          "position": [
+            363,
+            1016
+          ],
+          "size": [
+            34,
+            34
+          ],
+          "zIndex": 31,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.15,
+              "durationMs": 420,
+              "delayMs": 90,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p2a-map-spot-3",
+          "kind": "decoration",
+          "position": [
+            261,
+            1037.4076655052265
+          ],
+          "size": [
+            14,
+            14
+          ],
+          "zIndex": 31,
+          "components": [],
+          "render": {
+            "visible": false,
+            "shape": {
+              "type": "circle",
+              "fill": "#b98a52"
+            }
+          }
+        },
+        {
+          "id": "p2a-map-spot-4",
+          "kind": "decoration",
+          "position": [
+            261,
+            1122.5923344947735
+          ],
+          "size": [
+            14,
+            14
+          ],
+          "zIndex": 31,
+          "components": [],
+          "render": {
+            "visible": false,
+            "shape": {
+              "type": "circle",
+              "fill": "#b98a52"
+            }
+          }
+        },
+        {
+          "id": "p2a-map-spot-5",
+          "kind": "decoration",
+          "assetId": "art-red-cross",
+          "position": [
+            363,
+            1122.5923344947735
+          ],
+          "size": [
+            34,
+            34
+          ],
+          "zIndex": 31,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.15,
+              "durationMs": 420,
+              "delayMs": 360,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p2a-map-here",
+          "kind": "decoration",
+          "assetId": "art-treasure-map",
+          "position": [
+            195,
+            1098
+          ],
+          "size": [
+            54,
+            54
+          ],
+          "zIndex": 2,
+          "components": []
+        },
+        {
+          "id": "p2a-map-ring",
+          "kind": "decoration",
+          "position": [
+            195,
+            1052
+          ],
+          "size": [
+            118,
+            118
+          ],
+          "zIndex": 2,
+          "components": [],
+          "render": {
+            "shape": {
+              "type": "circle",
+              "stroke": "#ffd34f",
+              "strokeWidth": 7
+            }
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.12,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "alpha",
+              "from": 0.55,
+              "to": 1,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p2a-hello",
+          "kind": "trigger",
+          "position": [
+            195,
+            1052
+          ],
+          "size": [
+            64,
+            64
+          ],
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "visible": false
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "p2a-mound-1",
+          "kind": "trigger",
+          "assetId": "art-dirt-mound",
+          "position": [
+            195,
+            1339
+          ],
+          "size": [
+            23.04,
+            23.04
+          ],
+          "zIndex": 4,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              3.125,
+              3.125
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "p2a-hole-1",
+          "kind": "decoration",
+          "assetId": "art-dug-hole",
+          "position": [
+            195,
+            1339
+          ],
+          "size": [
+            72,
+            72
+          ],
+          "zIndex": 4,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p2a-inside-1",
+          "kind": "decoration",
+          "assetId": "goodie1-art",
+          "position": [
+            195,
+            1323
+          ],
+          "size": [
+            42,
+            42
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -8,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p2a-mound-2",
+          "kind": "trigger",
+          "assetId": "art-dirt-mound",
+          "position": [
+            332,
+            1052
+          ],
+          "size": [
+            23.04,
+            23.04
+          ],
+          "zIndex": 4,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              3.125,
+              3.125
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "p2a-hole-2",
+          "kind": "decoration",
+          "assetId": "art-dug-hole",
+          "position": [
+            332,
+            1052
+          ],
+          "size": [
+            72,
+            72
+          ],
+          "zIndex": 4,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p2a-inside-2",
+          "kind": "decoration",
+          "assetId": "goodie1-art",
+          "position": [
+            332,
+            1036
+          ],
+          "size": [
+            42,
+            42
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -8,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p2a-decoy-3",
+          "kind": "trigger",
+          "assetId": "art-dirt-mound",
+          "position": [
+            58,
+            1148
+          ],
+          "size": [
+            23.04,
+            23.04
+          ],
+          "zIndex": 4,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              3.125,
+              3.125
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "p2a-hole-3",
+          "kind": "decoration",
+          "assetId": "art-dug-hole",
+          "position": [
+            58,
+            1148
+          ],
+          "size": [
+            72,
+            72
+          ],
+          "zIndex": 4,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p2a-sleeper-3",
+          "kind": "decoration",
+          "assetId": "hazard1-art",
+          "position": [
+            58,
+            1128
+          ],
+          "size": [
+            60,
+            60
+          ],
+          "zIndex": 7,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -16,
+              "durationMs": 260,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "scale_x",
+              "from": 1,
+              "to": 1.06,
+              "durationMs": 260,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p2a-decoy-4",
+          "kind": "trigger",
+          "assetId": "art-dirt-mound",
+          "position": [
+            58,
+            1530
+          ],
+          "size": [
+            23.04,
+            23.04
+          ],
+          "zIndex": 4,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              3.125,
+              3.125
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "p2a-hole-4",
+          "kind": "decoration",
+          "assetId": "art-dug-hole",
+          "position": [
+            58,
+            1530
+          ],
+          "size": [
+            72,
+            72
+          ],
+          "zIndex": 4,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p2a-sleeper-4",
+          "kind": "decoration",
+          "assetId": "hazard1-art",
+          "position": [
+            58,
+            1510
+          ],
+          "size": [
+            60,
+            60
+          ],
+          "zIndex": 7,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -16,
+              "durationMs": 260,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "scale_x",
+              "from": 1,
+              "to": 1.06,
+              "durationMs": 260,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p2a-mound-5",
+          "kind": "trigger",
+          "assetId": "art-dirt-mound",
+          "position": [
+            332,
+            1530
+          ],
+          "size": [
+            23.04,
+            23.04
+          ],
+          "zIndex": 4,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              3.125,
+              3.125
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "p2a-hole-5",
+          "kind": "decoration",
+          "assetId": "art-dug-hole",
+          "position": [
+            332,
+            1530
+          ],
+          "size": [
+            72,
+            72
+          ],
+          "zIndex": 4,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p2a-inside-5",
+          "kind": "decoration",
+          "assetId": "goodie1-art",
+          "position": [
+            332,
+            1514
+          ],
+          "size": [
+            42,
+            42
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -8,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p2a-trouble-1",
+          "kind": "obstacle",
+          "assetId": "hazard1-art",
+          "position": [
+            195,
+            1339
+          ],
+          "size": [
+            48,
+            48
+          ],
+          "zIndex": 12,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "behavior": {
+            "type": "patrol",
+            "speed": 1.0924999999999998,
+            "range": 120
+          },
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                3
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "scale_x",
+              "from": 0.94,
+              "to": 1.06,
+              "durationMs": 380,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p2a-way-1",
+          "kind": "trigger",
+          "assetId": "art-way-down",
+          "position": [
+            195,
+            -4000
+          ],
+          "size": [
+            86,
+            86
+          ],
+          "zIndex": 3,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.94,
+              "to": 1.08,
+              "durationMs": 480,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p2a-way-1-ring",
+          "kind": "decoration",
+          "position": [
+            196,
+            1622
+          ],
+          "size": [
+            106,
+            106
+          ],
+          "zIndex": 2,
+          "components": [],
+          "render": {
+            "visible": false,
+            "shape": {
+              "type": "circle",
+              "stroke": "#ffd34f",
+              "strokeWidth": 7
+            }
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.12,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "alpha",
+              "from": 0.55,
+              "to": 1,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p2a-way-1-label",
+          "kind": "text",
+          "position": [
+            196,
+            1553
+          ],
+          "size": [
+            150,
+            24
+          ],
+          "zIndex": 9,
+          "components": [],
+          "render": {
+            "visible": false,
+            "text": {
+              "content": "Seahorse meadow",
+              "fontSize": 17,
+              "fill": "#ffffff",
+              "fontWeight": "800",
+              "align": "center",
+              "stroke": "#2b2140",
+              "strokeWidth": 5
+            }
+          }
+        },
+        {
+          "id": "p2a-way-2",
+          "kind": "trigger",
+          "assetId": "art-way-on",
+          "position": [
+            195,
+            -4000
+          ],
+          "size": [
+            86,
+            86
+          ],
+          "zIndex": 3,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.94,
+              "to": 1.08,
+              "durationMs": 480,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p2a-way-2-ring",
+          "kind": "decoration",
+          "position": [
+            336,
+            1622
+          ],
+          "size": [
+            106,
+            106
+          ],
+          "zIndex": 2,
+          "components": [],
+          "render": {
+            "visible": false,
+            "shape": {
+              "type": "circle",
+              "stroke": "#ffd34f",
+              "strokeWidth": 7
+            }
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.12,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "alpha",
+              "from": 0.55,
+              "to": 1,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p2a-way-2-label",
+          "kind": "text",
+          "position": [
+            312,
+            1553
+          ],
+          "size": [
+            150,
+            24
+          ],
+          "zIndex": 9,
+          "components": [],
+          "render": {
+            "visible": false,
+            "text": {
+              "content": "Glowing cave",
+              "fontSize": 17,
+              "fill": "#ffffff",
+              "fontWeight": "800",
+              "align": "center",
+              "stroke": "#2b2140",
+              "strokeWidth": 5
+            }
+          }
+        },
+        {
+          "id": "p3a-ground",
+          "kind": "decoration",
+          "assetId": "backdrop-kelp",
+          "position": [
+            195,
+            2110
+          ],
+          "size": [
+            390,
+            844
+          ],
+          "zIndex": -100,
+          "components": []
+        },
+        {
+          "id": "p3a-life-1",
+          "kind": "decoration",
+          "assetId": "art-spotted-fish",
+          "position": [
+            110,
+            1924
+          ],
+          "size": [
+            50,
+            50
+          ],
+          "zIndex": -50,
+          "components": [],
+          "behavior": {
+            "type": "drift",
+            "speed": 0.5,
+            "range": 30
+          },
+          "render": {
+            "alpha": 0.8
+          }
+        },
+        {
+          "id": "p3a-map-sheet",
+          "kind": "decoration",
+          "position": [
+            312,
+            1924
+          ],
+          "size": [
+            150,
+            176
+          ],
+          "zIndex": 30,
+          "components": [],
+          "render": {
+            "visible": false,
+            "shape": {
+              "type": "rounded_rect",
+              "fill": "#f3dfae",
+              "stroke": "#7a4a21",
+              "strokeWidth": 5,
+              "cornerRadius": 12
+            }
+          }
+        },
+        {
+          "id": "p3a-map-you",
+          "kind": "decoration",
+          "assetId": "hero-art",
+          "position": [
+            312,
+            1860
+          ],
+          "size": [
+            30,
+            30
+          ],
+          "zIndex": 32,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p3a-map-spot-1",
+          "kind": "decoration",
+          "assetId": "art-red-cross",
+          "position": [
+            363,
+            1924
+          ],
+          "size": [
+            34,
+            34
+          ],
+          "zIndex": 31,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.15,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3a-map-spot-2",
+          "kind": "decoration",
+          "assetId": "art-red-cross",
+          "position": [
+            261,
+            1881.4076655052265
+          ],
+          "size": [
+            34,
+            34
+          ],
+          "zIndex": 31,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.15,
+              "durationMs": 420,
+              "delayMs": 90,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3a-map-spot-3",
+          "kind": "decoration",
+          "assetId": "art-red-cross",
+          "position": [
+            261,
+            1966.5923344947735
+          ],
+          "size": [
+            34,
+            34
+          ],
+          "zIndex": 31,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.15,
+              "durationMs": 420,
+              "delayMs": 180,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3a-map-spot-4",
+          "kind": "decoration",
+          "position": [
+            363,
+            1860
+          ],
+          "size": [
+            14,
+            14
+          ],
+          "zIndex": 31,
+          "components": [],
+          "render": {
+            "visible": false,
+            "shape": {
+              "type": "circle",
+              "fill": "#b98a52"
+            }
+          }
+        },
+        {
+          "id": "p3a-map-spot-5",
+          "kind": "decoration",
+          "position": [
+            363,
+            1966.5923344947735
+          ],
+          "size": [
+            14,
+            14
+          ],
+          "zIndex": 31,
+          "components": [],
+          "render": {
+            "visible": false,
+            "shape": {
+              "type": "circle",
+              "fill": "#b98a52"
+            }
+          }
+        },
+        {
+          "id": "p3a-map-here",
+          "kind": "decoration",
+          "assetId": "art-treasure-map",
+          "position": [
+            195,
+            1942
+          ],
+          "size": [
+            54,
+            54
+          ],
+          "zIndex": 2,
+          "components": []
+        },
+        {
+          "id": "p3a-map-ring",
+          "kind": "decoration",
+          "position": [
+            195,
+            1896
+          ],
+          "size": [
+            118,
+            118
+          ],
+          "zIndex": 2,
+          "components": [],
+          "render": {
+            "shape": {
+              "type": "circle",
+              "stroke": "#ffd34f",
+              "strokeWidth": 7
+            }
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.12,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "alpha",
+              "from": 0.55,
+              "to": 1,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3a-hello",
+          "kind": "trigger",
+          "position": [
+            195,
+            1896
+          ],
+          "size": [
+            64,
+            64
+          ],
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "visible": false
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "p3a-mound-1",
+          "kind": "trigger",
+          "assetId": "art-dirt-mound",
+          "position": [
+            332,
+            2183
+          ],
+          "size": [
+            23.04,
+            23.04
+          ],
+          "zIndex": 4,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              3.125,
+              3.125
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "p3a-hole-1",
+          "kind": "decoration",
+          "assetId": "art-dug-hole",
+          "position": [
+            332,
+            2183
+          ],
+          "size": [
+            72,
+            72
+          ],
+          "zIndex": 4,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p3a-inside-1",
+          "kind": "decoration",
+          "assetId": "goodie1-art",
+          "position": [
+            332,
+            2167
+          ],
+          "size": [
+            42,
+            42
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -8,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3a-mound-2",
+          "kind": "trigger",
+          "assetId": "art-dirt-mound",
+          "position": [
+            58,
+            1992
+          ],
+          "size": [
+            23.04,
+            23.04
+          ],
+          "zIndex": 4,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              3.125,
+              3.125
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "p3a-hole-2",
+          "kind": "decoration",
+          "assetId": "art-dug-hole",
+          "position": [
+            58,
+            1992
+          ],
+          "size": [
+            72,
+            72
+          ],
+          "zIndex": 4,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p3a-inside-2",
+          "kind": "decoration",
+          "assetId": "goodie1-art",
+          "position": [
+            58,
+            1976
+          ],
+          "size": [
+            42,
+            42
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -8,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3a-mound-3",
+          "kind": "trigger",
+          "assetId": "art-dirt-mound",
+          "position": [
+            58,
+            2374
+          ],
+          "size": [
+            23.04,
+            23.04
+          ],
+          "zIndex": 4,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              3.125,
+              3.125
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "p3a-hole-3",
+          "kind": "decoration",
+          "assetId": "art-dug-hole",
+          "position": [
+            58,
+            2374
+          ],
+          "size": [
+            72,
+            72
+          ],
+          "zIndex": 4,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p3a-inside-3",
+          "kind": "decoration",
+          "assetId": "goodie1-art",
+          "position": [
+            58,
+            2358
+          ],
+          "size": [
+            42,
+            42
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -8,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3a-decoy-4",
+          "kind": "trigger",
+          "assetId": "art-dirt-mound",
+          "position": [
+            332,
+            1896
+          ],
+          "size": [
+            23.04,
+            23.04
+          ],
+          "zIndex": 4,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              3.125,
+              3.125
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "p3a-hole-4",
+          "kind": "decoration",
+          "assetId": "art-dug-hole",
+          "position": [
+            332,
+            1896
+          ],
+          "size": [
+            72,
+            72
+          ],
+          "zIndex": 4,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p3a-sleeper-4",
+          "kind": "decoration",
+          "assetId": "hazard1-art",
+          "position": [
+            332,
+            1876
+          ],
+          "size": [
+            60,
+            60
+          ],
+          "zIndex": 7,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -16,
+              "durationMs": 260,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "scale_x",
+              "from": 1,
+              "to": 1.06,
+              "durationMs": 260,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3a-decoy-5",
+          "kind": "trigger",
+          "assetId": "art-dirt-mound",
+          "position": [
+            332,
+            2374
+          ],
+          "size": [
+            23.04,
+            23.04
+          ],
+          "zIndex": 4,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              3.125,
+              3.125
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "p3a-hole-5",
+          "kind": "decoration",
+          "assetId": "art-dug-hole",
+          "position": [
+            332,
+            2374
+          ],
+          "size": [
+            72,
+            72
+          ],
+          "zIndex": 4,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p3a-sleeper-5",
+          "kind": "decoration",
+          "assetId": "hazard1-art",
+          "position": [
+            332,
+            2354
+          ],
+          "size": [
+            60,
+            60
+          ],
+          "zIndex": 7,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -16,
+              "durationMs": 260,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "scale_x",
+              "from": 1,
+              "to": 1.06,
+              "durationMs": 260,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3a-trouble-1",
+          "kind": "obstacle",
+          "assetId": "hazard1-art",
+          "position": [
+            195,
+            2183
+          ],
+          "size": [
+            48,
+            48
+          ],
+          "zIndex": 12,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "behavior": {
+            "type": "patrol",
+            "speed": 1.2075,
+            "range": 120
+          },
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                3
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "scale_x",
+              "from": 0.94,
+              "to": 1.06,
+              "durationMs": 380,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3a-way-1",
+          "kind": "trigger",
+          "assetId": "art-way-on",
+          "position": [
+            195,
+            -4000
+          ],
+          "size": [
+            86,
+            86
+          ],
+          "zIndex": 3,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.94,
+              "to": 1.08,
+              "durationMs": 480,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3a-way-1-ring",
+          "kind": "decoration",
+          "position": [
+            336,
+            2466
+          ],
+          "size": [
+            106,
+            106
+          ],
+          "zIndex": 2,
+          "components": [],
+          "render": {
+            "visible": false,
+            "shape": {
+              "type": "circle",
+              "stroke": "#ffd34f",
+              "strokeWidth": 7
+            }
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.12,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "alpha",
+              "from": 0.55,
+              "to": 1,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3b-ground",
+          "kind": "decoration",
+          "assetId": "backdrop-grotto",
+          "position": [
+            585,
+            1266
+          ],
+          "size": [
+            390,
+            844
+          ],
+          "zIndex": -100,
+          "components": []
+        },
+        {
+          "id": "p3b-life-1",
+          "kind": "decoration",
+          "assetId": "art-octopus",
+          "position": [
+            500,
+            1080
+          ],
+          "size": [
+            50,
+            50
+          ],
+          "zIndex": -50,
+          "components": [],
+          "behavior": {
+            "type": "drift",
+            "speed": 0.5,
+            "range": 30
+          },
+          "render": {
+            "alpha": 0.8
+          }
+        },
+        {
+          "id": "p3b-map-sheet",
+          "kind": "decoration",
+          "position": [
+            682,
+            1080
+          ],
+          "size": [
+            150,
+            176
+          ],
+          "zIndex": 30,
+          "components": [],
+          "render": {
+            "visible": false,
+            "shape": {
+              "type": "rounded_rect",
+              "fill": "#f3dfae",
+              "stroke": "#7a4a21",
+              "strokeWidth": 5,
+              "cornerRadius": 12
+            }
+          }
+        },
+        {
+          "id": "p3b-map-you",
+          "kind": "decoration",
+          "assetId": "hero-art",
+          "position": [
+            630.2554744525547,
+            1016
+          ],
+          "size": [
+            30,
+            30
+          ],
+          "zIndex": 32,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p3b-map-spot-1",
+          "kind": "decoration",
+          "assetId": "art-red-cross",
+          "position": [
+            631,
+            1080
+          ],
+          "size": [
+            34,
+            34
+          ],
+          "zIndex": 31,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.15,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3b-map-spot-2",
+          "kind": "decoration",
+          "position": [
+            733,
+            1016
+          ],
+          "size": [
+            14,
+            14
+          ],
+          "zIndex": 31,
+          "components": [],
+          "render": {
+            "visible": false,
+            "shape": {
+              "type": "circle",
+              "fill": "#b98a52"
+            }
+          }
+        },
+        {
+          "id": "p3b-map-spot-3",
+          "kind": "decoration",
+          "position": [
+            733,
+            1122.5923344947735
+          ],
+          "size": [
+            14,
+            14
+          ],
+          "zIndex": 31,
+          "components": [],
+          "render": {
+            "visible": false,
+            "shape": {
+              "type": "circle",
+              "fill": "#b98a52"
+            }
+          }
+        },
+        {
+          "id": "p3b-map-spot-4",
+          "kind": "decoration",
+          "assetId": "art-red-cross",
+          "position": [
+            631,
+            1122.5923344947735
+          ],
+          "size": [
+            34,
+            34
+          ],
+          "zIndex": 31,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.15,
+              "durationMs": 420,
+              "delayMs": 270,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3b-map-spot-5",
+          "kind": "decoration",
+          "assetId": "art-red-cross",
+          "position": [
+            733,
+            1080
+          ],
+          "size": [
+            34,
+            34
+          ],
+          "zIndex": 31,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.15,
+              "durationMs": 420,
+              "delayMs": 360,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3b-map-here",
+          "kind": "decoration",
+          "assetId": "art-treasure-map",
+          "position": [
+            446,
+            1098
+          ],
+          "size": [
+            54,
+            54
+          ],
+          "zIndex": 2,
+          "components": []
+        },
+        {
+          "id": "p3b-map-ring",
+          "kind": "decoration",
+          "position": [
+            446,
+            1052
+          ],
+          "size": [
+            118,
+            118
+          ],
+          "zIndex": 2,
+          "components": [],
+          "render": {
+            "shape": {
+              "type": "circle",
+              "stroke": "#ffd34f",
+              "strokeWidth": 7
+            }
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.12,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "alpha",
+              "from": 0.55,
+              "to": 1,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3b-hello",
+          "kind": "trigger",
+          "position": [
+            446,
+            1052
+          ],
+          "size": [
+            64,
+            64
+          ],
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "visible": false
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "p3b-mound-1",
+          "kind": "trigger",
+          "assetId": "art-dirt-mound",
+          "position": [
+            448,
+            1339
+          ],
+          "size": [
+            23.04,
+            23.04
+          ],
+          "zIndex": 4,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              3.125,
+              3.125
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "p3b-hole-1",
+          "kind": "decoration",
+          "assetId": "art-dug-hole",
+          "position": [
+            448,
+            1339
+          ],
+          "size": [
+            72,
+            72
+          ],
+          "zIndex": 4,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p3b-inside-1",
+          "kind": "decoration",
+          "assetId": "goodie1-art",
+          "position": [
+            448,
+            1323
+          ],
+          "size": [
+            42,
+            42
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -8,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3b-decoy-2",
+          "kind": "trigger",
+          "assetId": "art-dirt-mound",
+          "position": [
+            722,
+            1052
+          ],
+          "size": [
+            23.04,
+            23.04
+          ],
+          "zIndex": 4,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              3.125,
+              3.125
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "p3b-hole-2",
+          "kind": "decoration",
+          "assetId": "art-dug-hole",
+          "position": [
+            722,
+            1052
+          ],
+          "size": [
+            72,
+            72
+          ],
+          "zIndex": 4,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p3b-sleeper-2",
+          "kind": "decoration",
+          "assetId": "hazard1-art",
+          "position": [
+            722,
+            1032
+          ],
+          "size": [
+            60,
+            60
+          ],
+          "zIndex": 7,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -16,
+              "durationMs": 260,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "scale_x",
+              "from": 1,
+              "to": 1.06,
+              "durationMs": 260,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3b-decoy-3",
+          "kind": "trigger",
+          "assetId": "art-dirt-mound",
+          "position": [
+            722,
+            1530
+          ],
+          "size": [
+            23.04,
+            23.04
+          ],
+          "zIndex": 4,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              3.125,
+              3.125
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "p3b-hole-3",
+          "kind": "decoration",
+          "assetId": "art-dug-hole",
+          "position": [
+            722,
+            1530
+          ],
+          "size": [
+            72,
+            72
+          ],
+          "zIndex": 4,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p3b-sleeper-3",
+          "kind": "decoration",
+          "assetId": "hazard1-art",
+          "position": [
+            722,
+            1510
+          ],
+          "size": [
+            60,
+            60
+          ],
+          "zIndex": 7,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -16,
+              "durationMs": 260,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "scale_x",
+              "from": 1,
+              "to": 1.06,
+              "durationMs": 260,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3b-mound-4",
+          "kind": "trigger",
+          "assetId": "art-dirt-mound",
+          "position": [
+            448,
+            1530
+          ],
+          "size": [
+            23.04,
+            23.04
+          ],
+          "zIndex": 4,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              3.125,
+              3.125
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "p3b-hole-4",
+          "kind": "decoration",
+          "assetId": "art-dug-hole",
+          "position": [
+            448,
+            1530
+          ],
+          "size": [
+            72,
+            72
+          ],
+          "zIndex": 4,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p3b-inside-4",
+          "kind": "decoration",
+          "assetId": "goodie1-art",
+          "position": [
+            448,
+            1514
+          ],
+          "size": [
+            42,
+            42
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -8,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3b-mound-5",
+          "kind": "trigger",
+          "assetId": "art-dirt-mound",
+          "position": [
+            722,
+            1339
+          ],
+          "size": [
+            23.04,
+            23.04
+          ],
+          "zIndex": 4,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              3.125,
+              3.125
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "p3b-hole-5",
+          "kind": "decoration",
+          "assetId": "art-dug-hole",
+          "position": [
+            722,
+            1339
+          ],
+          "size": [
+            72,
+            72
+          ],
+          "zIndex": 4,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p3b-inside-5",
+          "kind": "decoration",
+          "assetId": "goodie1-art",
+          "position": [
+            722,
+            1323
+          ],
+          "size": [
+            42,
+            42
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -8,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3b-trouble-1",
+          "kind": "obstacle",
+          "assetId": "hazard1-art",
+          "position": [
+            585,
+            1339
+          ],
+          "size": [
+            48,
+            48
+          ],
+          "zIndex": 12,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "behavior": {
+            "type": "patrol",
+            "speed": 1.2075,
+            "range": 120
+          },
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                3
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "scale_x",
+              "from": 0.94,
+              "to": 1.06,
+              "durationMs": 380,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3b-way-1",
+          "kind": "trigger",
+          "assetId": "art-way-down",
+          "position": [
+            585,
+            -4000
+          ],
+          "size": [
+            86,
+            86
+          ],
+          "zIndex": 3,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.94,
+              "to": 1.08,
+              "durationMs": 480,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3b-way-1-ring",
+          "kind": "decoration",
+          "position": [
+            586,
+            1622
+          ],
+          "size": [
+            106,
+            106
+          ],
+          "zIndex": 2,
+          "components": [],
+          "render": {
+            "visible": false,
+            "shape": {
+              "type": "circle",
+              "stroke": "#ffd34f",
+              "strokeWidth": 7
+            }
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.12,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "alpha",
+              "from": 0.55,
+              "to": 1,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p4a-ground",
+          "kind": "decoration",
+          "assetId": "backdrop-castle",
+          "position": [
+            585,
+            2110
+          ],
+          "size": [
+            390,
+            844
+          ],
+          "zIndex": -100,
+          "components": []
+        },
+        {
+          "id": "p4a-life-1",
+          "kind": "decoration",
+          "assetId": "art-spotted-fish",
+          "position": [
+            456,
+            1924
+          ],
+          "size": [
+            50,
+            50
+          ],
+          "zIndex": -50,
+          "components": [],
+          "behavior": {
+            "type": "drift",
+            "speed": 0.5,
+            "range": 30
+          },
+          "render": {
+            "alpha": 0.8
+          }
+        },
+        {
+          "id": "p4a-life-2",
+          "kind": "decoration",
+          "assetId": "art-seahorse",
+          "position": [
+            726,
+            1938
+          ],
+          "size": [
+            50,
+            50
+          ],
+          "zIndex": -50,
+          "components": [],
+          "behavior": {
+            "type": "drift",
+            "speed": 0.67,
+            "range": 30
+          },
+          "render": {
+            "alpha": 0.8
+          }
+        },
+        {
+          "id": "p4a-map-sheet",
+          "kind": "decoration",
+          "position": [
+            682,
+            1924
+          ],
+          "size": [
+            150,
+            176
+          ],
+          "zIndex": 30,
+          "components": [],
+          "render": {
+            "visible": false,
+            "shape": {
+              "type": "rounded_rect",
+              "fill": "#f3dfae",
+              "stroke": "#7a4a21",
+              "strokeWidth": 5,
+              "cornerRadius": 12
+            }
+          }
+        },
+        {
+          "id": "p4a-map-you",
+          "kind": "decoration",
+          "assetId": "hero-art",
+          "position": [
+            630.2554744525547,
+            1860
+          ],
+          "size": [
+            30,
+            30
+          ],
+          "zIndex": 32,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p4a-map-spot-1",
+          "kind": "decoration",
+          "position": [
+            682,
+            1881.4076655052265
+          ],
+          "size": [
+            14,
+            14
+          ],
+          "zIndex": 31,
+          "components": [],
+          "render": {
+            "visible": false,
+            "shape": {
+              "type": "circle",
+              "fill": "#b98a52"
+            }
+          }
+        },
+        {
+          "id": "p4a-map-spot-2",
+          "kind": "decoration",
+          "assetId": "art-red-cross",
+          "position": [
+            631,
+            1966.5923344947735
+          ],
+          "size": [
+            34,
+            34
+          ],
+          "zIndex": 31,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.15,
+              "durationMs": 420,
+              "delayMs": 90,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p4a-map-spot-3",
+          "kind": "decoration",
+          "position": [
+            733,
+            1924
+          ],
+          "size": [
+            14,
+            14
+          ],
+          "zIndex": 31,
+          "components": [],
+          "render": {
+            "visible": false,
+            "shape": {
+              "type": "circle",
+              "fill": "#b98a52"
+            }
+          }
+        },
+        {
+          "id": "p4a-map-spot-4",
+          "kind": "decoration",
+          "assetId": "art-red-cross",
+          "position": [
+            631,
+            1924
+          ],
+          "size": [
+            34,
+            34
+          ],
+          "zIndex": 31,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.15,
+              "durationMs": 420,
+              "delayMs": 270,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p4a-map-spot-5",
+          "kind": "decoration",
+          "assetId": "art-red-cross",
+          "position": [
+            682,
+            1945.4076655052265
+          ],
+          "size": [
+            34,
+            34
+          ],
+          "zIndex": 31,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.15,
+              "durationMs": 420,
+              "delayMs": 360,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p4a-map-here",
+          "kind": "decoration",
+          "assetId": "art-treasure-map",
+          "position": [
+            446,
+            1942
+          ],
+          "size": [
+            54,
+            54
+          ],
+          "zIndex": 2,
+          "components": []
+        },
+        {
+          "id": "p4a-map-ring",
+          "kind": "decoration",
+          "position": [
+            446,
+            1896
+          ],
+          "size": [
+            118,
+            118
+          ],
+          "zIndex": 2,
+          "components": [],
+          "render": {
+            "shape": {
+              "type": "circle",
+              "stroke": "#ffd34f",
+              "strokeWidth": 7
+            }
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.12,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "alpha",
+              "from": 0.55,
+              "to": 1,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p4a-hello",
+          "kind": "trigger",
+          "position": [
+            446,
+            1896
+          ],
+          "size": [
+            64,
+            64
+          ],
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "visible": false
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "p4a-decoy-1",
+          "kind": "trigger",
+          "assetId": "art-dirt-mound",
+          "position": [
+            585,
+            1992
+          ],
+          "size": [
+            23.04,
+            23.04
+          ],
+          "zIndex": 4,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              3.125,
+              3.125
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "p4a-hole-1",
+          "kind": "decoration",
+          "assetId": "art-dug-hole",
+          "position": [
+            585,
+            1992
+          ],
+          "size": [
+            72,
+            72
+          ],
+          "zIndex": 4,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p4a-sleeper-1",
+          "kind": "decoration",
+          "assetId": "hazard1-art",
+          "position": [
+            585,
+            1972
+          ],
+          "size": [
+            60,
+            60
+          ],
+          "zIndex": 7,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -16,
+              "durationMs": 260,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "scale_x",
+              "from": 1,
+              "to": 1.06,
+              "durationMs": 260,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p4a-mound-2",
+          "kind": "trigger",
+          "assetId": "art-dirt-mound",
+          "position": [
+            448,
+            2374
+          ],
+          "size": [
+            23.04,
+            23.04
+          ],
+          "zIndex": 4,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              3.125,
+              3.125
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "p4a-hole-2",
+          "kind": "decoration",
+          "assetId": "art-dug-hole",
+          "position": [
+            448,
+            2374
+          ],
+          "size": [
+            72,
+            72
+          ],
+          "zIndex": 4,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p4a-inside-2",
+          "kind": "decoration",
+          "assetId": "goodie1-art",
+          "position": [
+            448,
+            2358
+          ],
+          "size": [
+            42,
+            42
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -8,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p4a-decoy-3",
+          "kind": "trigger",
+          "assetId": "art-dirt-mound",
+          "position": [
+            722,
+            2183
+          ],
+          "size": [
+            23.04,
+            23.04
+          ],
+          "zIndex": 4,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              3.125,
+              3.125
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "p4a-hole-3",
+          "kind": "decoration",
+          "assetId": "art-dug-hole",
+          "position": [
+            722,
+            2183
+          ],
+          "size": [
+            72,
+            72
+          ],
+          "zIndex": 4,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p4a-sleeper-3",
+          "kind": "decoration",
+          "assetId": "hazard1-art",
+          "position": [
+            722,
+            2163
+          ],
+          "size": [
+            60,
+            60
+          ],
+          "zIndex": 7,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -16,
+              "durationMs": 260,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "scale_x",
+              "from": 1,
+              "to": 1.06,
+              "durationMs": 260,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p4a-mound-4",
+          "kind": "trigger",
+          "assetId": "art-dirt-mound",
+          "position": [
+            448,
+            2183
+          ],
+          "size": [
+            23.04,
+            23.04
+          ],
+          "zIndex": 4,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              3.125,
+              3.125
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "p4a-hole-4",
+          "kind": "decoration",
+          "assetId": "art-dug-hole",
+          "position": [
+            448,
+            2183
+          ],
+          "size": [
+            72,
+            72
+          ],
+          "zIndex": 4,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p4a-inside-4",
+          "kind": "decoration",
+          "assetId": "goodie1-art",
+          "position": [
+            448,
+            2167
+          ],
+          "size": [
+            42,
+            42
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -8,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p4a-mound-5",
+          "kind": "trigger",
+          "assetId": "art-dirt-mound",
+          "position": [
+            585,
+            2279
+          ],
+          "size": [
+            23.04,
+            23.04
+          ],
+          "zIndex": 4,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              3.125,
+              3.125
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "p4a-hole-5",
+          "kind": "decoration",
+          "assetId": "art-dug-hole",
+          "position": [
+            585,
+            2279
+          ],
+          "size": [
+            72,
+            72
+          ],
+          "zIndex": 4,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p4a-inside-5",
+          "kind": "decoration",
+          "assetId": "goodie1-art",
+          "position": [
+            585,
+            2263
+          ],
+          "size": [
+            42,
+            42
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -8,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p4a-trouble-1",
+          "kind": "obstacle",
+          "assetId": "hazard1-art",
+          "position": [
+            585,
+            2183
+          ],
+          "size": [
+            48,
+            48
+          ],
+          "zIndex": 12,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "behavior": {
+            "type": "patrol",
+            "speed": 1.3224999999999998,
+            "range": 120
+          },
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                3
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "scale_x",
+              "from": 0.94,
+              "to": 1.06,
+              "durationMs": 380,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p4a-chest-ring",
+          "kind": "decoration",
+          "position": [
+            696,
+            2378
+          ],
+          "size": [
+            122,
+            122
+          ],
+          "zIndex": 2,
+          "components": [],
+          "render": {
+            "visible": false,
+            "shape": {
+              "type": "circle",
+              "stroke": "#ffd34f",
+              "strokeWidth": 7
+            }
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.12,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "alpha",
+              "from": 0.55,
+              "to": 1,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p4a-chest-shut",
+          "kind": "decoration",
+          "assetId": "art-treasure-chest",
+          "position": [
+            696,
+            2378
+          ],
+          "size": [
+            100,
+            100
+          ],
+          "zIndex": 5,
+          "components": []
+        },
+        {
+          "id": "p4a-chest-open",
+          "kind": "decoration",
+          "assetId": "art-open-treasure-chest",
+          "position": [
+            696,
+            2378
+          ],
+          "size": [
+            104,
+            104
+          ],
+          "zIndex": 5,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 1,
+              "to": 1.06,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p4a-chest",
+          "kind": "trigger",
+          "position": [
+            585,
+            -4000
+          ],
+          "size": [
+            70,
+            70
+          ],
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "visible": false
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          }
+        },
+        {
+          "id": "p4a-way-1",
+          "kind": "trigger",
+          "assetId": "art-way-out",
+          "position": [
+            585,
+            -4000
+          ],
+          "size": [
+            86,
+            86
+          ],
+          "zIndex": 3,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.94,
+              "to": 1.08,
+              "durationMs": 480,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p4a-way-1-ring",
+          "kind": "decoration",
+          "position": [
+            585,
+            2140
+          ],
+          "size": [
+            106,
+            106
+          ],
+          "zIndex": 2,
+          "components": [],
+          "render": {
+            "visible": false,
+            "shape": {
+              "type": "circle",
+              "stroke": "#ffd34f",
+              "strokeWidth": 7
+            }
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.12,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "alpha",
+              "from": 0.55,
+              "to": 1,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p4a-cheer-1",
+          "kind": "decoration",
+          "assetId": "art-bunny",
+          "position": [
+            473,
+            2228
+          ],
+          "size": [
+            78,
+            78
+          ],
+          "zIndex": 11,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -16,
+              "durationMs": 260,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "scale_x",
+              "from": 1,
+              "to": 1.06,
+              "durationMs": 260,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p4a-cheer-2",
+          "kind": "decoration",
+          "assetId": "art-mermaid",
+          "position": [
+            605,
+            2268
+          ],
+          "size": [
+            78,
+            78
+          ],
+          "zIndex": 11,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -16,
+              "durationMs": 260,
+              "delayMs": 90,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "scale_x",
+              "from": 1,
+              "to": 1.06,
+              "durationMs": 260,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p4a-cheer-3",
+          "kind": "decoration",
+          "assetId": "art-seahorse",
+          "position": [
+            535,
+            2280
+          ],
+          "size": [
+            78,
+            78
+          ],
+          "zIndex": 11,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -16,
+              "durationMs": 260,
+              "delayMs": 180,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "scale_x",
+              "from": 1,
+              "to": 1.06,
+              "durationMs": 260,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p2a-bonus",
+          "kind": "pickup",
+          "assetId": "bonus-golden",
+          "position": [
+            44,
+            1634
+          ],
+          "size": [
+            48,
+            48
+          ],
+          "zIndex": 5,
+          "components": [
+            "collider",
+            "collectible",
+            "physics_body"
+          ],
+          "behavior": {
+            "type": "patrol",
+            "speed": 1.5,
+            "range": 16
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.88,
+              "to": 1.16,
+              "durationMs": 380,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        }
+      ],
+      "places": [
+        {
+          "id": "p1a",
+          "name": "The tall ship",
+          "step": 1,
+          "bounds": [
+            0,
+            0,
+            390,
+            844
+          ],
+          "area": [
+            10,
+            520,
+            370,
+            310
+          ],
+          "entry": [
+            56,
+            568
+          ]
+        },
+        {
+          "id": "p2a",
+          "name": "Coral reef",
+          "step": 2,
+          "bounds": [
+            0,
+            844,
+            390,
+            844
+          ],
+          "area": [
+            10,
+            1004,
+            370,
+            670
+          ],
+          "entry": [
+            195,
+            1052
+          ]
+        },
+        {
+          "id": "p3a",
+          "name": "Seahorse meadow",
+          "step": 3,
+          "bounds": [
+            0,
+            1688,
+            390,
+            844
+          ],
+          "area": [
+            10,
+            1848,
+            370,
+            670
+          ],
+          "entry": [
+            195,
+            1896
+          ]
+        },
+        {
+          "id": "p3b",
+          "name": "Glowing cave",
+          "step": 3,
+          "bounds": [
+            390,
+            844,
+            390,
+            844
+          ],
+          "area": [
+            400,
+            1004,
+            370,
+            670
+          ],
+          "entry": [
+            446,
+            1052
+          ]
+        },
+        {
+          "id": "p4a",
+          "name": "Shell castle",
+          "step": 4,
+          "bounds": [
+            390,
+            1688,
+            390,
+            844
+          ],
+          "area": [
+            400,
+            1848,
+            370,
+            670
+          ],
+          "entry": [
+            446,
+            1896
+          ]
+        }
+      ]
+    }
+  ],
+  "inputBindings": [
+    {
+      "action": "move",
+      "input": "drag"
+    },
+    {
+      "action": "move",
+      "input": "tap"
+    }
+  ],
+  "rules": [
+    {
+      "id": "start-theme",
+      "when": {
+        "event": "game_start"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "theme"
+        },
+        {
+          "type": "show_text",
+          "value": "An old map! The crosses show where 3 coins are buried."
+        }
+      ]
+    },
+    {
+      "id": "on-p1a-hello",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p1a-hello"
+      },
+      "actions": [
+        {
+          "type": "set_visible",
+          "target": "p1a-map-sheet",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-map-you",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-map-spot-1",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-map-spot-2",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-map-spot-3",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-map-spot-4",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-map-spot-5",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "off-p1a-hello",
+      "when": {
+        "event": "region_exited",
+        "source": "hero",
+        "target": "p1a-hello"
+      },
+      "actions": [
+        {
+          "type": "set_visible",
+          "target": "p1a-map-sheet",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-map-you",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-map-spot-1",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-map-spot-2",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-map-spot-3",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-map-spot-4",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-map-spot-5",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "on-p1a-mound-1",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p1a-mound-1"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p1a-mound-1",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-inside-1",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-hole-1",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p1a-mound-1",
+          "value": [
+            195,
+            -4000
+          ]
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p1a-decoy-2",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p1a-decoy-2"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "camera_shake",
+          "value": 6
+        },
+        {
+          "type": "emit_particles",
+          "target": "hero",
+          "value": 8
+        },
+        {
+          "type": "change_health",
+          "value": -1
+        },
+        {
+          "type": "show_text",
+          "value": "Oops! Somebody was sleeping in there."
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-hole-2",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p1a-decoy-2",
+          "value": [
+            195,
+            -4000
+          ]
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-sleeper-2",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "on-p1a-decoy-3",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p1a-decoy-3"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "camera_shake",
+          "value": 6
+        },
+        {
+          "type": "emit_particles",
+          "target": "hero",
+          "value": 8
+        },
+        {
+          "type": "change_health",
+          "value": -1
+        },
+        {
+          "type": "show_text",
+          "value": "Oops! Somebody was sleeping in there."
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-hole-3",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p1a-decoy-3",
+          "value": [
+            195,
+            -4000
+          ]
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-sleeper-3",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "on-p1a-mound-4",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p1a-mound-4"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p1a-mound-4",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-inside-4",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-hole-4",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p1a-mound-4",
+          "value": [
+            195,
+            -4000
+          ]
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p1a-mound-5",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p1a-mound-5"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p1a-mound-5",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-inside-5",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-hole-5",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p1a-mound-5",
+          "value": [
+            195,
+            -4000
+          ]
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p1a-way-1",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p1a-way-1"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "enter_place",
+          "value": "p2a"
+        },
+        {
+          "type": "show_text",
+          "value": "The map leads to the coral reef. Remember the crosses!"
+        }
+      ]
+    },
+    {
+      "id": "s1-open",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 3
+        }
+      ],
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-chime"
+        },
+        {
+          "type": "show_text",
+          "value": "That is all of them! On to the next cross."
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p1a-way-1",
+          "value": [
+            196,
+            778
+          ]
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-way-1-ring",
+          "value": true
+        },
+        {
+          "type": "change_health",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p2a-hello",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p2a-hello"
+      },
+      "actions": [
+        {
+          "type": "set_visible",
+          "target": "p2a-map-sheet",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-map-you",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-map-spot-1",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-map-spot-2",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-map-spot-3",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-map-spot-4",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-map-spot-5",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "off-p2a-hello",
+      "when": {
+        "event": "region_exited",
+        "source": "hero",
+        "target": "p2a-hello"
+      },
+      "actions": [
+        {
+          "type": "set_visible",
+          "target": "p2a-map-sheet",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-map-you",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-map-spot-1",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-map-spot-2",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-map-spot-3",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-map-spot-4",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-map-spot-5",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "on-p2a-mound-1",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p2a-mound-1"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p2a-mound-1",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-inside-1",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-hole-1",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p2a-mound-1",
+          "value": [
+            195,
+            -4000
+          ]
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p2a-mound-2",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p2a-mound-2"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p2a-mound-2",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-inside-2",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-hole-2",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p2a-mound-2",
+          "value": [
+            195,
+            -4000
+          ]
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p2a-decoy-3",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p2a-decoy-3"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "camera_shake",
+          "value": 6
+        },
+        {
+          "type": "emit_particles",
+          "target": "hero",
+          "value": 8
+        },
+        {
+          "type": "change_health",
+          "value": -1
+        },
+        {
+          "type": "show_text",
+          "value": "Oops! Somebody was sleeping in there."
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-hole-3",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p2a-decoy-3",
+          "value": [
+            195,
+            -4000
+          ]
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-sleeper-3",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "on-p2a-decoy-4",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p2a-decoy-4"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "camera_shake",
+          "value": 6
+        },
+        {
+          "type": "emit_particles",
+          "target": "hero",
+          "value": 8
+        },
+        {
+          "type": "change_health",
+          "value": -1
+        },
+        {
+          "type": "show_text",
+          "value": "Oops! Somebody was sleeping in there."
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-hole-4",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p2a-decoy-4",
+          "value": [
+            195,
+            -4000
+          ]
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-sleeper-4",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "on-p2a-mound-5",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p2a-mound-5"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p2a-mound-5",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-inside-5",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-hole-5",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p2a-mound-5",
+          "value": [
+            195,
+            -4000
+          ]
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p2a-trouble-1",
+      "when": {
+        "event": "collision",
+        "source": "hero",
+        "target": "p2a-trouble-1"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "camera_shake",
+          "value": 6
+        },
+        {
+          "type": "emit_particles",
+          "target": "hero",
+          "value": 8
+        },
+        {
+          "type": "change_health",
+          "value": -1
+        },
+        {
+          "type": "show_text",
+          "value": "Oops! Somebody was sleeping in there."
+        }
+      ]
+    },
+    {
+      "id": "on-p2a-way-1",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p2a-way-1"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "enter_place",
+          "value": "p3a"
+        },
+        {
+          "type": "show_text",
+          "value": "The map leads to the seahorse meadow. Remember the crosses!"
+        }
+      ]
+    },
+    {
+      "id": "on-p2a-way-2",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p2a-way-2"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "enter_place",
+          "value": "p3b"
+        },
+        {
+          "type": "show_text",
+          "value": "The map leads to the glowing cave. Remember the crosses!"
+        }
+      ]
+    },
+    {
+      "id": "arrive-p1a-way-1-1",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p1a-way-1"
+      },
+      "actions": [
+        {
+          "type": "set_visible",
+          "target": "p2a-map-sheet",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-map-you",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-map-spot-1",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-map-spot-2",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-map-spot-3",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-map-spot-4",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-map-spot-5",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "s2-open",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 6
+        }
+      ],
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-chime"
+        },
+        {
+          "type": "show_text",
+          "value": "That is all of them! On to the next cross."
+        },
+        {
+          "type": "destroy_entity",
+          "target": "p2a-trouble-1"
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p2a-way-1",
+          "value": [
+            196,
+            1622
+          ]
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-way-1-ring",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-way-1-label",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p2a-way-2",
+          "value": [
+            336,
+            1622
+          ]
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-way-2-ring",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-way-2-label",
+          "value": true
+        },
+        {
+          "type": "change_health",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p3a-hello",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p3a-hello"
+      },
+      "actions": [
+        {
+          "type": "set_visible",
+          "target": "p3a-map-sheet",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-map-you",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-map-spot-1",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-map-spot-2",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-map-spot-3",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-map-spot-4",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-map-spot-5",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "off-p3a-hello",
+      "when": {
+        "event": "region_exited",
+        "source": "hero",
+        "target": "p3a-hello"
+      },
+      "actions": [
+        {
+          "type": "set_visible",
+          "target": "p3a-map-sheet",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-map-you",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-map-spot-1",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-map-spot-2",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-map-spot-3",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-map-spot-4",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-map-spot-5",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "on-p3a-mound-1",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p3a-mound-1"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p3a-mound-1",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-inside-1",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-hole-1",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p3a-mound-1",
+          "value": [
+            195,
+            -4000
+          ]
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p3a-mound-2",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p3a-mound-2"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p3a-mound-2",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-inside-2",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-hole-2",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p3a-mound-2",
+          "value": [
+            195,
+            -4000
+          ]
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p3a-mound-3",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p3a-mound-3"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p3a-mound-3",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-inside-3",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-hole-3",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p3a-mound-3",
+          "value": [
+            195,
+            -4000
+          ]
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p3a-decoy-4",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p3a-decoy-4"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "camera_shake",
+          "value": 6
+        },
+        {
+          "type": "emit_particles",
+          "target": "hero",
+          "value": 8
+        },
+        {
+          "type": "change_health",
+          "value": -1
+        },
+        {
+          "type": "show_text",
+          "value": "Oops! Somebody was sleeping in there."
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-hole-4",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p3a-decoy-4",
+          "value": [
+            195,
+            -4000
+          ]
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-sleeper-4",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "on-p3a-decoy-5",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p3a-decoy-5"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "camera_shake",
+          "value": 6
+        },
+        {
+          "type": "emit_particles",
+          "target": "hero",
+          "value": 8
+        },
+        {
+          "type": "change_health",
+          "value": -1
+        },
+        {
+          "type": "show_text",
+          "value": "Oops! Somebody was sleeping in there."
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-hole-5",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p3a-decoy-5",
+          "value": [
+            195,
+            -4000
+          ]
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-sleeper-5",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "on-p3a-trouble-1",
+      "when": {
+        "event": "collision",
+        "source": "hero",
+        "target": "p3a-trouble-1"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "camera_shake",
+          "value": 6
+        },
+        {
+          "type": "emit_particles",
+          "target": "hero",
+          "value": 8
+        },
+        {
+          "type": "change_health",
+          "value": -1
+        },
+        {
+          "type": "show_text",
+          "value": "Oops! Somebody was sleeping in there."
+        }
+      ]
+    },
+    {
+      "id": "on-p3a-way-1",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p3a-way-1"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "enter_place",
+          "value": "p4a"
+        },
+        {
+          "type": "show_text",
+          "value": "The treasure is somewhere in the shell castle. One more map!"
+        }
+      ]
+    },
+    {
+      "id": "arrive-p2a-way-1-1",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p2a-way-1"
+      },
+      "actions": [
+        {
+          "type": "set_visible",
+          "target": "p3a-map-sheet",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-map-you",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-map-spot-1",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-map-spot-2",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-map-spot-3",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-map-spot-4",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-map-spot-5",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "on-p3b-hello",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p3b-hello"
+      },
+      "actions": [
+        {
+          "type": "set_visible",
+          "target": "p3b-map-sheet",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-map-you",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-map-spot-1",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-map-spot-2",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-map-spot-3",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-map-spot-4",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-map-spot-5",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "off-p3b-hello",
+      "when": {
+        "event": "region_exited",
+        "source": "hero",
+        "target": "p3b-hello"
+      },
+      "actions": [
+        {
+          "type": "set_visible",
+          "target": "p3b-map-sheet",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-map-you",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-map-spot-1",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-map-spot-2",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-map-spot-3",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-map-spot-4",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-map-spot-5",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "on-p3b-mound-1",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p3b-mound-1"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p3b-mound-1",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-inside-1",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-hole-1",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p3b-mound-1",
+          "value": [
+            585,
+            -4000
+          ]
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p3b-decoy-2",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p3b-decoy-2"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "camera_shake",
+          "value": 6
+        },
+        {
+          "type": "emit_particles",
+          "target": "hero",
+          "value": 8
+        },
+        {
+          "type": "change_health",
+          "value": -1
+        },
+        {
+          "type": "show_text",
+          "value": "Oops! Somebody was sleeping in there."
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-hole-2",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p3b-decoy-2",
+          "value": [
+            585,
+            -4000
+          ]
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-sleeper-2",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "on-p3b-decoy-3",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p3b-decoy-3"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "camera_shake",
+          "value": 6
+        },
+        {
+          "type": "emit_particles",
+          "target": "hero",
+          "value": 8
+        },
+        {
+          "type": "change_health",
+          "value": -1
+        },
+        {
+          "type": "show_text",
+          "value": "Oops! Somebody was sleeping in there."
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-hole-3",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p3b-decoy-3",
+          "value": [
+            585,
+            -4000
+          ]
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-sleeper-3",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "on-p3b-mound-4",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p3b-mound-4"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p3b-mound-4",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-inside-4",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-hole-4",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p3b-mound-4",
+          "value": [
+            585,
+            -4000
+          ]
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p3b-mound-5",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p3b-mound-5"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p3b-mound-5",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-inside-5",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-hole-5",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p3b-mound-5",
+          "value": [
+            585,
+            -4000
+          ]
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p3b-trouble-1",
+      "when": {
+        "event": "collision",
+        "source": "hero",
+        "target": "p3b-trouble-1"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "camera_shake",
+          "value": 6
+        },
+        {
+          "type": "emit_particles",
+          "target": "hero",
+          "value": 8
+        },
+        {
+          "type": "change_health",
+          "value": -1
+        },
+        {
+          "type": "show_text",
+          "value": "Oops! Somebody was sleeping in there."
+        }
+      ]
+    },
+    {
+      "id": "on-p3b-way-1",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p3b-way-1"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "enter_place",
+          "value": "p4a"
+        },
+        {
+          "type": "show_text",
+          "value": "The treasure is somewhere in the shell castle. One more map!"
+        }
+      ]
+    },
+    {
+      "id": "arrive-p2a-way-2-1",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p2a-way-2"
+      },
+      "actions": [
+        {
+          "type": "set_visible",
+          "target": "p3b-map-sheet",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-map-you",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-map-spot-1",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-map-spot-2",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-map-spot-3",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-map-spot-4",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-map-spot-5",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "s3-open",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 9
+        }
+      ],
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-chime"
+        },
+        {
+          "type": "show_text",
+          "value": "That is all of them! On to the next cross."
+        },
+        {
+          "type": "destroy_entity",
+          "target": "p3a-trouble-1"
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p3a-way-1",
+          "value": [
+            336,
+            2466
+          ]
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-way-1-ring",
+          "value": true
+        },
+        {
+          "type": "change_health",
+          "value": 1
+        },
+        {
+          "type": "show_text",
+          "value": "That is all of them! On to the next cross."
+        },
+        {
+          "type": "destroy_entity",
+          "target": "p3b-trouble-1"
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p3b-way-1",
+          "value": [
+            586,
+            1622
+          ]
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-way-1-ring",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "on-p4a-hello",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p4a-hello"
+      },
+      "actions": [
+        {
+          "type": "set_visible",
+          "target": "p4a-map-sheet",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-map-you",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-map-spot-1",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-map-spot-2",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-map-spot-3",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-map-spot-4",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-map-spot-5",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "off-p4a-hello",
+      "when": {
+        "event": "region_exited",
+        "source": "hero",
+        "target": "p4a-hello"
+      },
+      "actions": [
+        {
+          "type": "set_visible",
+          "target": "p4a-map-sheet",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-map-you",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-map-spot-1",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-map-spot-2",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-map-spot-3",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-map-spot-4",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-map-spot-5",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "on-p4a-decoy-1",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p4a-decoy-1"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "camera_shake",
+          "value": 6
+        },
+        {
+          "type": "emit_particles",
+          "target": "hero",
+          "value": 8
+        },
+        {
+          "type": "change_health",
+          "value": -1
+        },
+        {
+          "type": "show_text",
+          "value": "Oops! Somebody was sleeping in there."
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-hole-1",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p4a-decoy-1",
+          "value": [
+            585,
+            -4000
+          ]
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-sleeper-1",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "on-p4a-mound-2",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p4a-mound-2"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p4a-mound-2",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-inside-2",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-hole-2",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p4a-mound-2",
+          "value": [
+            585,
+            -4000
+          ]
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p4a-decoy-3",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p4a-decoy-3"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "camera_shake",
+          "value": 6
+        },
+        {
+          "type": "emit_particles",
+          "target": "hero",
+          "value": 8
+        },
+        {
+          "type": "change_health",
+          "value": -1
+        },
+        {
+          "type": "show_text",
+          "value": "Oops! Somebody was sleeping in there."
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-hole-3",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p4a-decoy-3",
+          "value": [
+            585,
+            -4000
+          ]
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-sleeper-3",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "on-p4a-mound-4",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p4a-mound-4"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p4a-mound-4",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-inside-4",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-hole-4",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p4a-mound-4",
+          "value": [
+            585,
+            -4000
+          ]
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p4a-mound-5",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p4a-mound-5"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p4a-mound-5",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-inside-5",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-hole-5",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p4a-mound-5",
+          "value": [
+            585,
+            -4000
+          ]
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p4a-trouble-1",
+      "when": {
+        "event": "collision",
+        "source": "hero",
+        "target": "p4a-trouble-1"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "camera_shake",
+          "value": 6
+        },
+        {
+          "type": "emit_particles",
+          "target": "hero",
+          "value": 8
+        },
+        {
+          "type": "change_health",
+          "value": -1
+        },
+        {
+          "type": "show_text",
+          "value": "Oops! Somebody was sleeping in there."
+        }
+      ]
+    },
+    {
+      "id": "on-p4a-chest",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p4a-chest"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p4a-chest",
+          "value": 30
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-chime"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 5
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-chest-shut",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-chest-ring",
+          "value": false
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-chest-open",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p4a-chest",
+          "value": [
+            585,
+            -4000
+          ]
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "p4a-chest-ready",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 12
+        }
+      ],
+      "actions": [
+        {
+          "type": "destroy_entity",
+          "target": "p4a-trouble-1"
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-chest-ring",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p4a-chest",
+          "value": [
+            696,
+            2378
+          ]
+        },
+        {
+          "type": "show_text",
+          "value": "The treasure chest! What is inside?"
+        }
+      ]
+    },
+    {
+      "id": "on-p4a-way-1",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p4a-way-1"
+      },
+      "actions": [
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "arrive-p3a-way-1-1",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p3a-way-1"
+      },
+      "actions": [
+        {
+          "type": "set_visible",
+          "target": "p4a-map-sheet",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-map-you",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-map-spot-1",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-map-spot-2",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-map-spot-3",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-map-spot-4",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-map-spot-5",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "arrive-p3b-way-1-1",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p3b-way-1"
+      },
+      "actions": [
+        {
+          "type": "set_visible",
+          "target": "p4a-map-sheet",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-map-you",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-map-spot-1",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-map-spot-2",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-map-spot-3",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-map-spot-4",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-map-spot-5",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "s4-open",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 13
+        }
+      ],
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-chime"
+        },
+        {
+          "type": "show_text",
+          "value": "Gold, gold, gold! Now for the way home."
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p4a-way-1",
+          "value": [
+            585,
+            2140
+          ]
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-way-1-ring",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-cheer-1",
+          "value": true
+        },
+        {
+          "type": "emit_particles",
+          "target": "p4a-cheer-1",
+          "value": 22
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-cheer-2",
+          "value": true
+        },
+        {
+          "type": "emit_particles",
+          "target": "p4a-cheer-2",
+          "value": 22
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-cheer-3",
+          "value": true
+        },
+        {
+          "type": "emit_particles",
+          "target": "p4a-cheer-3",
+          "value": 22
+        },
+        {
+          "type": "camera_shake",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "on-p2a-bonus",
+      "when": {
+        "event": "collected",
+        "source": "hero",
+        "target": "p2a-bonus"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p2a-bonus",
+          "value": 26
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-chime"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 5
+        },
+        {
+          "type": "destroy_entity",
+          "target": "p2a-bonus"
+        }
+      ]
+    },
+    {
+      "id": "win",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "gte",
+          "value": 14
+        }
+      ],
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-jingle"
+        },
+        {
+          "type": "show_text",
+          "value": "You did it!"
+        },
+        {
+          "type": "end_game",
+          "value": true
+        }
+      ]
+    }
+  ],
+  "experience": {
+    "archetype": "explorer",
+    "controls": {
+      "scheme": "drag_free",
+      "hint": "Look at the map, remember the crosses, then dig",
+      "moveSpeed": 240
+    },
+    "objective": {
+      "kind": "collect",
+      "target": 14,
+      "label": "Find the treasure chest",
+      "progressVariable": "caught"
+    },
+    "hud": {
+      "left": "objective_progress",
+      "right": "health"
+    },
+    "start": {
+      "mode": "tap_to_start"
+    },
+    "failure": {
+      "mode": "health",
+      "health": 3,
+      "invulnerableMs": 2400
+    },
+    "pacing": {
+      "targetSessionSec": 38,
+      "firstRewardWithinSec": 8,
+      "ramp": [
+        {
+          "at": 0,
+          "speedMul": 1
+        },
+        {
+          "at": 0.6,
+          "speedMul": 1.15
+        },
+        {
+          "at": 0.85,
+          "speedMul": 1.3
+        }
+      ]
+    },
+    "milestones": [
+      0.25,
+      0.5,
+      0.75,
+      1
+    ],
+    "milestoneVisuals": {
+      "0.25": "goodie1-art",
+      "0.5": "goodie1-art",
+      "0.75": "goodie1-art",
+      "1": "hero-art"
+    },
+    "result": {
+      "win": {
+        "title": "You did it!"
+      },
+      "lose": {
+        "title": "Try again!"
+      }
+    },
+    "leaderboard": {
+      "metric": "score",
+      "order": "desc"
+    },
+    "feedback": {
+      "juice": "standard"
+    }
+  },
+  "metadata": {
+    "tags": [
+      "generated",
+      "recipe:v1",
+      "genre:adventure",
+      "style:drawn",
+      "mechanic:quest",
+      "adventure:treasure"
+    ]
+  }
+}

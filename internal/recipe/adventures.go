@@ -246,7 +246,7 @@ func (r *Recipe) foe() Actor {
 // Friends.
 const (
 	foeSize     = 118.0
-	giantSize   = 168.0
+	giantSize   = 150.0
 	lightSize   = 128.0
 	moundSize   = 72.0
 	suspectSize = 92.0
@@ -590,12 +590,15 @@ func chasePlace(v *visit) []gameir.Action {
 // between them.
 func coursePlace(v *visit) []gameir.Action {
 	top, bottom := v.board.rows[0], v.board.rows[len(v.board.rows)-1]
-	lanes := max(1, min(3, int((bottom-top)/185)))
+	lanes := max(1, min(3, int((bottom-top)/170)))
 	gap := (bottom - top) / float64(lanes)
 	safe := func(i int) float64 { return top + gap*float64(i) }
 	for i := 0; i < lanes; i++ {
 		y := math.Round(safe(i) + gap/2)
 		speed := v.pace() * (0.9 + 0.16*float64((i+v.step)%3))
+		if v.lay.area[3] < 560 {
+			speed *= 0.78 // the lanes are close together
+		}
 		if i == lanes-1 && v.need() > lanes || i == lanes-1 && v.lay.area[3] > 560 && (v.step == v.stops || v.more() && v.step > 1) {
 			for k, x := range []float64{100, 290} {
 				v.menace(fmt.Sprintf("lane-%d-%d", i+1, k+1), v.hazard(i+k), v.at([2]float64{x, y}), 52, &gameir.Behavior{Type: "patrol", Speed: f64(speed), Range: f64(72)}, v.again())
@@ -636,12 +639,12 @@ func nightPlace(v *visit) []gameir.Action {
 	if v.step > 1 && v.stops > 2 || v.step > 1 && v.more() {
 		n = 2
 	}
-	corners := [][2]float64{{-70, v.board.mid(1)}, {460, v.board.mid(0.5)}, {195, v.board.mid(1) + 190}}
+	corners := [][2]float64{{-44, v.board.mid(1)}, {434, v.board.mid(0.5)}}
 	var back []gameir.Action
 	for k := 0; k < n; k++ {
 		back = append(back, send(v.name(fmt.Sprintf("creature-%d", k+1)), v.at(corners[k])))
 	}
-	speed := walkSpeeds[c.n.Pace] * (0.26 + 0.07*float64(v.step-1)/math.Max(1, float64(v.stops-1)))
+	speed := map[string]float64{"calm": 200, "normal": 240, "fast": 215}[c.n.Pace] * (0.31 + 0.06*float64(v.step-1)/math.Max(1, float64(v.stops-1)))
 	for k := 0; k < n; k++ {
 		v.menace(fmt.Sprintf("creature-%d", k+1), v.hazard(k), far(v.x), troubleSize, &gameir.Behavior{Type: "chase", Speed: f64(speed * (1 + 0.12*float64(k)))}, back...)
 	}
@@ -720,7 +723,7 @@ func treasurePlace(v *visit) []gameir.Action {
 
 	// The map is this very place, drawn small.
 	const w, h = 150.0, 176.0
-	mx, my := 292.0, v.lay.area[1]-30.0
+	mx, my := 292.0, v.lay.area[1]-104.0
 	if v.lay.area[1] < 300 {
 		mx, my = 292, v.lay.area[1]+76
 	}
@@ -983,6 +986,9 @@ func mysteryPlace(v *visit) []gameir.Action {
 	x0 := 195 - gap*float64(len(who)-1)/2
 	band := picture(v.name("row"), "", v.at([2]float64{195, y}), gap*float64(len(who))+12, 66, 24)
 	band.Render = &gameir.Render{Shape: &gameir.Shape{Type: "rounded_rect", Fill: "#ffffff", Stroke: "#2b2140", StrokeWidth: f64(3), CornerRadius: f64(22)}}
+	if c.n.style.ID == "neon" {
+		band.Render.Shape.Fill, band.Render.Shape.Stroke = "#1b1238", "#62e6ff"
+	}
 	c.entities = append(c.entities, band)
 	for i, a := range who {
 		at := v.at([2]float64{x0 + gap*float64(i), y})

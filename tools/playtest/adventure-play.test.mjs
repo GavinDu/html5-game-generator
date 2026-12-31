@@ -10,19 +10,22 @@ const self = fileURLToPath(import.meta.url);
 
 // play goes through a whole adventure and reports what happened. By tap,
 // the hero is sent to each thing with one touch; otherwise a finger is held.
-async function play(name, pick, byTap) {
+async function play(name, pick, byTap, still, careful) {
   const ir = JSON.parse(await readFile(new URL(`../../internal/recipe/testdata/${name}.ir.json`, import.meta.url), 'utf8'));
   const game = await openGame(ir);
   const places = [];
   const outside = [];
   let sent = '';
   let s = game.snapshot();
-  for (let step = 0; step < 60 * 120 && !s.ended; step++) {
-    const next = journeyTarget(s, pick);
+  const seen = [s];
+  for (let step = 0; step < 60 * 120 && !s.ended && !s.failed; step++) {
+    const next = still ? null : journeyTarget(s, pick, careful ? { fear: 1.6, was: seen[0], area: ir.scenes[0].places.find((p) => p.id === s.place.id).area } : {});
     if (next && !byTap) game.drag(next.x, next.y);
     if (next && byTap && next.id !== sent) { game.tap(next.x, next.y); sent = next.id; }
     game.tick();
     s = game.snapshot();
+    seen.push(s);
+    if (seen.length > 10) seen.shift();
     if (places.at(-1) !== s.place.id) places.push(s.place.id);
     const [x, y, w, h] = ir.scenes[0].places.find((p) => p.id === s.place.id).area;
     if (s.player.x < x || s.player.x > x + w || s.player.y < y || s.player.y > y + h) outside.push([s.place.id, s.player.x, s.player.y]);
@@ -34,7 +37,7 @@ async function play(name, pick, byTap) {
 if (process.env.DQ_PLAY_ONE) {
   // One game a process: the player keeps its page's globals.
   const [name, pick, how] = process.env.DQ_PLAY_ONE.split(',');
-  process.stdout.write('\n@@' + JSON.stringify(await play(name, Number(pick), how === 'tap')));
+  process.stdout.write('\n@@' + JSON.stringify(await play(name, Number(pick), how === 'tap', how === 'still', how === 'care')));
   process.exit(0);
 }
 
@@ -72,3 +75,19 @@ test('the same touches play the same adventure', () => {
   assert.equal(a.hash, b.hash);
   assert.equal(a.seconds, b.seconds);
 });
+
+// The kinds of adventure other than helping friends (internal/recipe/adventures.go).
+for (const kind of ['escape', 'chase', 'mystery', 'course', 'boss', 'night', 'treasure', 'rescue']) {
+  test(`${kind}: won by somebody who looks out, whichever way they go, and never by standing still`, () => {
+    for (const pick of [0, 1]) {
+      const r = run(kind, pick, 'care');
+      assert.deepEqual(r.errors, []);
+      assert.equal(r.won, true, `way ${pick}: ${JSON.stringify(r)}`);
+      assert.deepEqual(r.outside, [], 'the hero left the place');
+      assert.ok(r.seconds > 10 && r.seconds < 90, `over in ${r.seconds}s`);
+    }
+    const idle = run(kind, 0, 'still');
+    assert.equal(idle.won, false, 'standing still wins');
+    assert.deepEqual(idle.errors, []);
+  });
+}

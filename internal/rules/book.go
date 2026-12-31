@@ -93,7 +93,7 @@ type Share struct{ Min, Max float64 }
 var Shares = map[string]map[string]Share{
 	"": {
 		"goodie": {0.35, 0.85}, "prize": {0.55, 1.1}, "hazard": {0.4, 1}, "bonus": {0.35, 0.95}, "item": {0.55, 1},
-		"scenery": {0.35, 1.1}, "keeper": {0.8, 2.1}, "friend": {0.6, 1.1},
+		"scenery": {0.35, 1.1}, "keeper": {0.8, 2.1}, "friend": {0.6, 1.1}, "giant": {1.05, 2},
 	},
 	// A finger has to hit them.
 	"pop":   {"goodie": {0.4, 1}, "prize": {0.6, 1.3}, "hazard": {0.4, 1}},
@@ -121,7 +121,7 @@ var Book = []Rule{
 	{Soft, Code, "Edges in a picture take at most 3.2 screen pixels (5.5 in a place behind play).", "A photo too small for the screen is shown as a painting, whose edges are sharp at any size."},
 	{Squares, Code, "In the pixel look every picture is made of squares of one size (1.5 of the game's pixels, give or take a third).", "It is drawn again in the right squares."},
 	{Fill, Code, "A picture fills at least 90 percent of its own square, so its size on the screen is the size it was given.", "Its empty margin is cut away."},
-	{Proportion, Code, "Things stay in proportion to the hero: what is collected looks 0.35 to 0.85 of its size, a prize 0.55 to 1.1, trouble 0.4 to 1, a friend 0.8 to 2.1 (tap and grow games have their own shares).", "Its picture is drawn larger or smaller; what it touches stays the same."},
+	{Proportion, Code, "Things stay in proportion to the hero: what is collected looks 0.35 to 0.85 of its size, a prize 0.55 to 1.1, trouble 0.4 to 1, a friend 0.8 to 2.1, a giant that chases or waits 1.05 to 2 (tap and grow games have their own shares).", "Its picture is drawn larger or smaller; what it touches stays the same."},
 	{Even, Code, "One thing to collect looks at most 1.6 times as large as another, and so does trouble.", "A slim picture is drawn larger and a full one smaller."},
 	{Sense, Code, "What is large in real life never looks smaller than something small that does the same in the game (a castle and a berry).", "The large one is drawn larger, the small one smaller."},
 	{Twice, Code, "The same picture is not shown at two sizes in play, unless a golden halo marks the big one as worth more.", "The recipe gives the big one its halo."},

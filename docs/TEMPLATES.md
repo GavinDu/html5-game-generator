@@ -42,6 +42,7 @@ unchanged.
 | `surprise` | `golden`, `heart` or `none` |
 | `progress` | `rainbow` or `path` |
 | `hero_kind`, `place_kind` | which subject the hero of a kit is and where a picture was taken (`cat`, `beach`). Only the story follows them; an unknown one is left out |
+| `adventure` | what there is to do in an adventure: `escape`, `chase`, `mystery`, `course`, `boss`, `night`, `treasure`, `rescue`, `friends`; left out, the creator's words decide, or else the most popular that suits ([Adventures](ADVENTURE.md)) |
 | `trail` | up to five places an adventure goes through, in order: `ship`, `reef`, `kelp`, `grotto`, `castle`, `moon`, `meadow`, `sweets`, `hollow`, `snowfield` |
 | `meet` | up to three pieces of character art met on an adventure |
 | `title` | the creator's own name, up to 60 characters. A kit's own title wins. |
@@ -69,11 +70,11 @@ ready-made art in place of a picture.
 
 ## The art
 
-All eighty-three drawings are original, made for this project, and show no
-known character or brand: five for each world, and fifty-three more in
+All eighty-eight drawings are original, made for this project, and show no
+known character or brand: five for each world, and fifty-eight more in
 `more/`: thirty-five characters and things that go with any world, and
-eighteen drawn for adventures, twelve of them furniture (a ship's wheel, a
-treasure chest, the ways on) that no question offers. Each is an SVG in `internal/templates/art/<pack>/`;
+twenty-three drawn for adventures, seventeen of them furniture (a ship's wheel, a
+treasure chest, a map, the ways on) that no question offers. Each is an SVG in `internal/templates/art/<pack>/`;
 `tools/template-art/render.py` renders the PNG games use (384 pixels, trimmed
 to the drawing, so that its size in a game is the size it was given) and its
 neon version. Sticker and pixel are drawn from the PNG by `internal/restyle`, on

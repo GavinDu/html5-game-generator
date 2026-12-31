@@ -1,0 +1,5592 @@
+{
+  "irVersion": "1.2",
+  "capabilities": [
+    "shell.v1",
+    "audio",
+    "physics.bodies",
+    "physics.colliders",
+    "explore.places.v1",
+    "fx.camera",
+    "fx.emitters",
+    "fx.tween",
+    "input.pointer",
+    "render.shape",
+    "render.sprite",
+    "render.text"
+  ],
+  "game": {
+    "id": "mystery",
+    "title": "Bunny example",
+    "description": "One of each kind of adventure.",
+    "entryScene": "main",
+    "orientation": "portrait",
+    "sessionTargetSeconds": 32,
+    "audience": "family"
+  },
+  "assets": [
+    {
+      "id": "hero-art",
+      "kind": "image",
+      "uri": "sprites/hero-art.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "bunny"
+    },
+    {
+      "id": "goodie1-art",
+      "kind": "image",
+      "uri": "sprites/goodie1-art.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "carrot"
+    },
+    {
+      "id": "hazard1-art",
+      "kind": "image",
+      "uri": "sprites/hazard1-art.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "rain cloud"
+    },
+    {
+      "id": "backdrop-meadow",
+      "kind": "image",
+      "uri": "sprites/backdrop-meadow.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "Sunny meadow"
+    },
+    {
+      "id": "art-unicorn",
+      "kind": "image",
+      "uri": "sprites/art-unicorn.png",
+      "mimeType": "image/png",
+      "source": "platform",
+      "altText": "unicorn"
+    },
+    {
+      "id": "art-present",
+      "kind": "image",
+      "uri": "sprites/art-present.png",
+      "mimeType": "image/png",
+      "source": "platform",
+      "altText": "present"
+    },
+    {
+      "id": "art-open-present",
+      "kind": "image",
+      "uri": "sprites/art-open-present.png",
+      "mimeType": "image/png",
+      "source": "platform",
+      "altText": "open present"
+    },
+    {
+      "id": "sfx-pop",
+      "kind": "audio",
+      "uri": "audio/pop.wav",
+      "mimeType": "audio/wav",
+      "source": "generated",
+      "altText": "pop sound"
+    },
+    {
+      "id": "sfx-bonk",
+      "kind": "audio",
+      "uri": "audio/bonk.wav",
+      "mimeType": "audio/wav",
+      "source": "generated",
+      "altText": "bonk sound"
+    },
+    {
+      "id": "art-frog",
+      "kind": "image",
+      "uri": "sprites/art-frog.png",
+      "mimeType": "image/png",
+      "source": "platform",
+      "altText": "frog"
+    },
+    {
+      "id": "art-dragon",
+      "kind": "image",
+      "uri": "sprites/art-dragon.png",
+      "mimeType": "image/png",
+      "source": "platform",
+      "altText": "dragon"
+    },
+    {
+      "id": "art-seahorse",
+      "kind": "image",
+      "uri": "sprites/art-seahorse.png",
+      "mimeType": "image/png",
+      "source": "platform",
+      "altText": "seahorse"
+    },
+    {
+      "id": "art-bear",
+      "kind": "image",
+      "uri": "sprites/art-bear.png",
+      "mimeType": "image/png",
+      "source": "platform",
+      "altText": "bear"
+    },
+    {
+      "id": "art-red-cross",
+      "kind": "image",
+      "uri": "sprites/art-red-cross.png",
+      "mimeType": "image/png",
+      "source": "platform",
+      "altText": "red cross"
+    },
+    {
+      "id": "art-way-on",
+      "kind": "image",
+      "uri": "sprites/art-way-on.png",
+      "mimeType": "image/png",
+      "source": "platform",
+      "altText": "way on"
+    },
+    {
+      "id": "sfx-chime",
+      "kind": "audio",
+      "uri": "audio/chime.wav",
+      "mimeType": "audio/wav",
+      "source": "generated",
+      "altText": "chime sound"
+    },
+    {
+      "id": "backdrop-snowfield",
+      "kind": "image",
+      "uri": "sprites/backdrop-snowfield.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "Snowfield"
+    },
+    {
+      "id": "art-penguin",
+      "kind": "image",
+      "uri": "sprites/art-penguin.png",
+      "mimeType": "image/png",
+      "source": "platform",
+      "altText": "penguin"
+    },
+    {
+      "id": "art-way-down",
+      "kind": "image",
+      "uri": "sprites/art-way-down.png",
+      "mimeType": "image/png",
+      "source": "platform",
+      "altText": "way down"
+    },
+    {
+      "id": "backdrop-hollow",
+      "kind": "image",
+      "uri": "sprites/backdrop-hollow.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "Pumpkin hollow"
+    },
+    {
+      "id": "art-little-ghost",
+      "kind": "image",
+      "uri": "sprites/art-little-ghost.png",
+      "mimeType": "image/png",
+      "source": "platform",
+      "altText": "little ghost"
+    },
+    {
+      "id": "backdrop-sweets",
+      "kind": "image",
+      "uri": "sprites/backdrop-sweets.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "Candy hills"
+    },
+    {
+      "id": "backdrop-moon",
+      "kind": "image",
+      "uri": "sprites/backdrop-moon.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "The moon"
+    },
+    {
+      "id": "art-way-out",
+      "kind": "image",
+      "uri": "sprites/art-way-out.png",
+      "mimeType": "image/png",
+      "source": "platform",
+      "altText": "way out"
+    },
+    {
+      "id": "bonus-golden",
+      "kind": "image",
+      "uri": "sprites/bonus-golden.png",
+      "mimeType": "image/png",
+      "source": "generated",
+      "altText": "golden star"
+    },
+    {
+      "id": "sfx-jingle",
+      "kind": "audio",
+      "uri": "audio/jingle.wav",
+      "mimeType": "audio/wav",
+      "source": "generated",
+      "altText": "jingle sound"
+    },
+    {
+      "id": "theme",
+      "kind": "audio",
+      "uri": "audio/theme.wav",
+      "mimeType": "audio/wav",
+      "source": "generated",
+      "altText": "background music"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "main",
+      "backgroundColor": "#8fd3a0",
+      "worldSize": [
+        1170,
+        1688
+      ],
+      "entities": [
+        {
+          "id": "hero",
+          "kind": "player",
+          "assetId": "hero-art",
+          "position": [
+            56,
+            420
+          ],
+          "size": [
+            84,
+            84
+          ],
+          "zIndex": 20,
+          "components": [
+            "movement",
+            "collider",
+            "score",
+            "physics_body"
+          ],
+          "physics": {
+            "body": "kinematic_position",
+            "shape": "ball",
+            "collisionGroups": {
+              "memberships": [
+                0
+              ],
+              "filter": [
+                1,
+                3
+              ]
+            },
+            "activeEvents": true
+          },
+          "tweens": [
+            {
+              "property": "scale_y",
+              "from": 1,
+              "to": 1.06,
+              "durationMs": 620,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "scale_x",
+              "from": 1,
+              "to": 0.96,
+              "durationMs": 620,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p1a-ground",
+          "kind": "decoration",
+          "assetId": "backdrop-meadow",
+          "position": [
+            195,
+            422
+          ],
+          "size": [
+            390,
+            844
+          ],
+          "zIndex": -100,
+          "components": []
+        },
+        {
+          "id": "p1a-cover-1",
+          "kind": "trigger",
+          "assetId": "art-present",
+          "position": [
+            195,
+            661
+          ],
+          "size": [
+            67.2,
+            67.2
+          ],
+          "zIndex": 5,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "rotation",
+              "from": -4,
+              "to": 4,
+              "durationMs": 460,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p1a-opened-1",
+          "kind": "decoration",
+          "assetId": "art-open-present",
+          "position": [
+            195,
+            661
+          ],
+          "size": [
+            84,
+            84
+          ],
+          "zIndex": 5,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p1a-inside-1",
+          "kind": "decoration",
+          "assetId": "goodie1-art",
+          "position": [
+            195,
+            653
+          ],
+          "size": [
+            38,
+            38
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -8,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p1a-cover-2",
+          "kind": "trigger",
+          "assetId": "art-present",
+          "position": [
+            332,
+            420
+          ],
+          "size": [
+            67.2,
+            67.2
+          ],
+          "zIndex": 5,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "rotation",
+              "from": -4,
+              "to": 4,
+              "durationMs": 460,
+              "delayMs": 210,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p1a-opened-2",
+          "kind": "decoration",
+          "assetId": "art-open-present",
+          "position": [
+            332,
+            420
+          ],
+          "size": [
+            84,
+            84
+          ],
+          "zIndex": 5,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p1a-inside-2",
+          "kind": "decoration",
+          "assetId": "goodie1-art",
+          "position": [
+            332,
+            412
+          ],
+          "size": [
+            38,
+            38
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -8,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p1a-cover-3",
+          "kind": "trigger",
+          "assetId": "art-present",
+          "position": [
+            58,
+            541
+          ],
+          "size": [
+            67.2,
+            67.2
+          ],
+          "zIndex": 5,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "rotation",
+              "from": -4,
+              "to": 4,
+              "durationMs": 460,
+              "delayMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p1a-opened-3",
+          "kind": "decoration",
+          "assetId": "art-open-present",
+          "position": [
+            58,
+            541
+          ],
+          "size": [
+            84,
+            84
+          ],
+          "zIndex": 5,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p1a-inside-3",
+          "kind": "decoration",
+          "assetId": "goodie1-art",
+          "position": [
+            58,
+            533
+          ],
+          "size": [
+            38,
+            38
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -8,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p1a-cover-4",
+          "kind": "trigger",
+          "assetId": "art-present",
+          "position": [
+            332,
+            661
+          ],
+          "size": [
+            67.2,
+            67.2
+          ],
+          "zIndex": 5,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "rotation",
+              "from": -4,
+              "to": 4,
+              "durationMs": 460,
+              "delayMs": 630,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p1a-opened-4",
+          "kind": "decoration",
+          "assetId": "art-open-present",
+          "position": [
+            332,
+            661
+          ],
+          "size": [
+            84,
+            84
+          ],
+          "zIndex": 5,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p1a-trouble-1",
+          "kind": "obstacle",
+          "assetId": "hazard1-art",
+          "position": [
+            195,
+            601
+          ],
+          "size": [
+            48,
+            48
+          ],
+          "zIndex": 12,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "behavior": {
+            "type": "patrol",
+            "speed": 0.9774999999999999,
+            "range": 120
+          },
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                3
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "scale_x",
+              "from": 0.94,
+              "to": 1.06,
+              "durationMs": 380,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p1a-row",
+          "kind": "decoration",
+          "position": [
+            195,
+            312
+          ],
+          "size": [
+            332,
+            66
+          ],
+          "zIndex": 24,
+          "components": [],
+          "render": {
+            "shape": {
+              "type": "rounded_rect",
+              "fill": "#ffffff",
+              "stroke": "#2b2140",
+              "strokeWidth": 3,
+              "cornerRadius": 22
+            }
+          }
+        },
+        {
+          "id": "p1a-face-1",
+          "kind": "decoration",
+          "assetId": "art-frog",
+          "position": [
+            67,
+            312
+          ],
+          "size": [
+            48,
+            48
+          ],
+          "zIndex": 25,
+          "components": []
+        },
+        {
+          "id": "p1a-face-2",
+          "kind": "decoration",
+          "assetId": "art-unicorn",
+          "position": [
+            131,
+            312
+          ],
+          "size": [
+            48,
+            48
+          ],
+          "zIndex": 25,
+          "components": []
+        },
+        {
+          "id": "p1a-face-3",
+          "kind": "decoration",
+          "assetId": "art-dragon",
+          "position": [
+            195,
+            312
+          ],
+          "size": [
+            48,
+            48
+          ],
+          "zIndex": 25,
+          "components": []
+        },
+        {
+          "id": "p1a-face-4",
+          "kind": "decoration",
+          "assetId": "art-seahorse",
+          "position": [
+            259,
+            312
+          ],
+          "size": [
+            48,
+            48
+          ],
+          "zIndex": 25,
+          "components": []
+        },
+        {
+          "id": "p1a-face-5",
+          "kind": "decoration",
+          "assetId": "art-bear",
+          "position": [
+            323,
+            312
+          ],
+          "size": [
+            48,
+            48
+          ],
+          "zIndex": 25,
+          "components": []
+        },
+        {
+          "id": "p1a-cleared",
+          "kind": "decoration",
+          "assetId": "art-red-cross",
+          "position": [
+            323,
+            312
+          ],
+          "size": [
+            54,
+            54
+          ],
+          "zIndex": 26,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.92,
+              "to": 1.12,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p1a-way-1",
+          "kind": "trigger",
+          "assetId": "art-way-on",
+          "position": [
+            195,
+            -4000
+          ],
+          "size": [
+            86,
+            86
+          ],
+          "zIndex": 3,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.94,
+              "to": 1.08,
+              "durationMs": 480,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p1a-way-1-ring",
+          "kind": "decoration",
+          "position": [
+            336,
+            778
+          ],
+          "size": [
+            106,
+            106
+          ],
+          "zIndex": 2,
+          "components": [],
+          "render": {
+            "visible": false,
+            "shape": {
+              "type": "circle",
+              "stroke": "#ffd34f",
+              "strokeWidth": 7
+            }
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.12,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "alpha",
+              "from": 0.55,
+              "to": 1,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p2a-ground",
+          "kind": "decoration",
+          "assetId": "backdrop-snowfield",
+          "position": [
+            585,
+            422
+          ],
+          "size": [
+            390,
+            844
+          ],
+          "zIndex": -100,
+          "components": []
+        },
+        {
+          "id": "p2a-cover-1",
+          "kind": "trigger",
+          "assetId": "art-present",
+          "position": [
+            722,
+            420
+          ],
+          "size": [
+            67.2,
+            67.2
+          ],
+          "zIndex": 5,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "rotation",
+              "from": -4,
+              "to": 4,
+              "durationMs": 460,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p2a-opened-1",
+          "kind": "decoration",
+          "assetId": "art-open-present",
+          "position": [
+            722,
+            420
+          ],
+          "size": [
+            84,
+            84
+          ],
+          "zIndex": 5,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p2a-inside-1",
+          "kind": "decoration",
+          "assetId": "goodie1-art",
+          "position": [
+            722,
+            412
+          ],
+          "size": [
+            38,
+            38
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -8,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p2a-cover-2",
+          "kind": "trigger",
+          "assetId": "art-present",
+          "position": [
+            448,
+            661
+          ],
+          "size": [
+            67.2,
+            67.2
+          ],
+          "zIndex": 5,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "rotation",
+              "from": -4,
+              "to": 4,
+              "durationMs": 460,
+              "delayMs": 210,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p2a-opened-2",
+          "kind": "decoration",
+          "assetId": "art-open-present",
+          "position": [
+            448,
+            661
+          ],
+          "size": [
+            84,
+            84
+          ],
+          "zIndex": 5,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p2a-inside-2",
+          "kind": "decoration",
+          "assetId": "goodie1-art",
+          "position": [
+            448,
+            653
+          ],
+          "size": [
+            38,
+            38
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -8,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p2a-cover-3",
+          "kind": "trigger",
+          "assetId": "art-present",
+          "position": [
+            722,
+            661
+          ],
+          "size": [
+            67.2,
+            67.2
+          ],
+          "zIndex": 5,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "rotation",
+              "from": -4,
+              "to": 4,
+              "durationMs": 460,
+              "delayMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p2a-opened-3",
+          "kind": "decoration",
+          "assetId": "art-open-present",
+          "position": [
+            722,
+            661
+          ],
+          "size": [
+            84,
+            84
+          ],
+          "zIndex": 5,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p2a-inside-3",
+          "kind": "decoration",
+          "assetId": "goodie1-art",
+          "position": [
+            722,
+            653
+          ],
+          "size": [
+            38,
+            38
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -8,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p2a-cover-4",
+          "kind": "trigger",
+          "assetId": "art-present",
+          "position": [
+            585,
+            541
+          ],
+          "size": [
+            67.2,
+            67.2
+          ],
+          "zIndex": 5,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "rotation",
+              "from": -4,
+              "to": 4,
+              "durationMs": 460,
+              "delayMs": 630,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p2a-opened-4",
+          "kind": "decoration",
+          "assetId": "art-open-present",
+          "position": [
+            585,
+            541
+          ],
+          "size": [
+            84,
+            84
+          ],
+          "zIndex": 5,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p2a-trouble-1",
+          "kind": "obstacle",
+          "assetId": "hazard1-art",
+          "position": [
+            585,
+            601
+          ],
+          "size": [
+            48,
+            48
+          ],
+          "zIndex": 12,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "behavior": {
+            "type": "patrol",
+            "speed": 1.0924999999999998,
+            "range": 120
+          },
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                3
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "scale_x",
+              "from": 0.94,
+              "to": 1.06,
+              "durationMs": 380,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p2a-row",
+          "kind": "decoration",
+          "position": [
+            585,
+            312
+          ],
+          "size": [
+            332,
+            66
+          ],
+          "zIndex": 24,
+          "components": [],
+          "render": {
+            "shape": {
+              "type": "rounded_rect",
+              "fill": "#ffffff",
+              "stroke": "#2b2140",
+              "strokeWidth": 3,
+              "cornerRadius": 22
+            }
+          }
+        },
+        {
+          "id": "p2a-face-1",
+          "kind": "decoration",
+          "assetId": "art-frog",
+          "position": [
+            457,
+            312
+          ],
+          "size": [
+            48,
+            48
+          ],
+          "zIndex": 25,
+          "components": []
+        },
+        {
+          "id": "p2a-cleared",
+          "kind": "decoration",
+          "assetId": "art-red-cross",
+          "position": [
+            457,
+            312
+          ],
+          "size": [
+            54,
+            54
+          ],
+          "zIndex": 26,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.92,
+              "to": 1.12,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p2a-face-2",
+          "kind": "decoration",
+          "assetId": "art-unicorn",
+          "position": [
+            521,
+            312
+          ],
+          "size": [
+            48,
+            48
+          ],
+          "zIndex": 25,
+          "components": []
+        },
+        {
+          "id": "p2a-face-3",
+          "kind": "decoration",
+          "assetId": "art-dragon",
+          "position": [
+            585,
+            312
+          ],
+          "size": [
+            48,
+            48
+          ],
+          "zIndex": 25,
+          "components": []
+        },
+        {
+          "id": "p2a-face-4",
+          "kind": "decoration",
+          "assetId": "art-seahorse",
+          "position": [
+            649,
+            312
+          ],
+          "size": [
+            48,
+            48
+          ],
+          "zIndex": 25,
+          "components": []
+        },
+        {
+          "id": "p2a-face-5",
+          "kind": "decoration",
+          "assetId": "art-bear",
+          "position": [
+            713,
+            312
+          ],
+          "size": [
+            48,
+            48
+          ],
+          "zIndex": 25,
+          "components": []
+        },
+        {
+          "id": "p2a-way-1",
+          "kind": "trigger",
+          "assetId": "art-way-down",
+          "position": [
+            585,
+            -4000
+          ],
+          "size": [
+            86,
+            86
+          ],
+          "zIndex": 3,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.94,
+              "to": 1.08,
+              "durationMs": 480,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p2a-way-1-ring",
+          "kind": "decoration",
+          "position": [
+            586,
+            778
+          ],
+          "size": [
+            106,
+            106
+          ],
+          "zIndex": 2,
+          "components": [],
+          "render": {
+            "visible": false,
+            "shape": {
+              "type": "circle",
+              "stroke": "#ffd34f",
+              "strokeWidth": 7
+            }
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.12,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "alpha",
+              "from": 0.55,
+              "to": 1,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p2a-way-1-label",
+          "kind": "text",
+          "position": [
+            586,
+            709
+          ],
+          "size": [
+            150,
+            24
+          ],
+          "zIndex": 9,
+          "components": [],
+          "render": {
+            "visible": false,
+            "text": {
+              "content": "Pumpkin hollow",
+              "fontSize": 17,
+              "fill": "#ffffff",
+              "fontWeight": "800",
+              "align": "center",
+              "stroke": "#2b2140",
+              "strokeWidth": 5
+            }
+          }
+        },
+        {
+          "id": "p2a-way-2",
+          "kind": "trigger",
+          "assetId": "art-way-on",
+          "position": [
+            585,
+            -4000
+          ],
+          "size": [
+            86,
+            86
+          ],
+          "zIndex": 3,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.94,
+              "to": 1.08,
+              "durationMs": 480,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p2a-way-2-ring",
+          "kind": "decoration",
+          "position": [
+            726,
+            778
+          ],
+          "size": [
+            106,
+            106
+          ],
+          "zIndex": 2,
+          "components": [],
+          "render": {
+            "visible": false,
+            "shape": {
+              "type": "circle",
+              "stroke": "#ffd34f",
+              "strokeWidth": 7
+            }
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.12,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "alpha",
+              "from": 0.55,
+              "to": 1,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p2a-way-2-label",
+          "kind": "text",
+          "position": [
+            702,
+            709
+          ],
+          "size": [
+            150,
+            24
+          ],
+          "zIndex": 9,
+          "components": [],
+          "render": {
+            "visible": false,
+            "text": {
+              "content": "Candy hills",
+              "fontSize": 17,
+              "fill": "#ffffff",
+              "fontWeight": "800",
+              "align": "center",
+              "stroke": "#2b2140",
+              "strokeWidth": 5
+            }
+          }
+        },
+        {
+          "id": "p3a-ground",
+          "kind": "decoration",
+          "assetId": "backdrop-hollow",
+          "position": [
+            585,
+            1266
+          ],
+          "size": [
+            390,
+            844
+          ],
+          "zIndex": -100,
+          "components": []
+        },
+        {
+          "id": "p3a-cover-1",
+          "kind": "trigger",
+          "assetId": "art-present",
+          "position": [
+            448,
+            1505
+          ],
+          "size": [
+            67.2,
+            67.2
+          ],
+          "zIndex": 5,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "rotation",
+              "from": -4,
+              "to": 4,
+              "durationMs": 460,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3a-opened-1",
+          "kind": "decoration",
+          "assetId": "art-open-present",
+          "position": [
+            448,
+            1505
+          ],
+          "size": [
+            84,
+            84
+          ],
+          "zIndex": 5,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p3a-cover-2",
+          "kind": "trigger",
+          "assetId": "art-present",
+          "position": [
+            722,
+            1264
+          ],
+          "size": [
+            67.2,
+            67.2
+          ],
+          "zIndex": 5,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "rotation",
+              "from": -4,
+              "to": 4,
+              "durationMs": 460,
+              "delayMs": 210,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3a-opened-2",
+          "kind": "decoration",
+          "assetId": "art-open-present",
+          "position": [
+            722,
+            1264
+          ],
+          "size": [
+            84,
+            84
+          ],
+          "zIndex": 5,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p3a-inside-2",
+          "kind": "decoration",
+          "assetId": "goodie1-art",
+          "position": [
+            722,
+            1256
+          ],
+          "size": [
+            38,
+            38
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -8,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3a-cover-3",
+          "kind": "trigger",
+          "assetId": "art-present",
+          "position": [
+            722,
+            1505
+          ],
+          "size": [
+            67.2,
+            67.2
+          ],
+          "zIndex": 5,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "rotation",
+              "from": -4,
+              "to": 4,
+              "durationMs": 460,
+              "delayMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3a-opened-3",
+          "kind": "decoration",
+          "assetId": "art-open-present",
+          "position": [
+            722,
+            1505
+          ],
+          "size": [
+            84,
+            84
+          ],
+          "zIndex": 5,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p3a-inside-3",
+          "kind": "decoration",
+          "assetId": "goodie1-art",
+          "position": [
+            722,
+            1497
+          ],
+          "size": [
+            38,
+            38
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -8,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3a-cover-4",
+          "kind": "trigger",
+          "assetId": "art-present",
+          "position": [
+            585,
+            1385
+          ],
+          "size": [
+            67.2,
+            67.2
+          ],
+          "zIndex": 5,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "rotation",
+              "from": -4,
+              "to": 4,
+              "durationMs": 460,
+              "delayMs": 630,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3a-opened-4",
+          "kind": "decoration",
+          "assetId": "art-open-present",
+          "position": [
+            585,
+            1385
+          ],
+          "size": [
+            84,
+            84
+          ],
+          "zIndex": 5,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p3a-inside-4",
+          "kind": "decoration",
+          "assetId": "goodie1-art",
+          "position": [
+            585,
+            1377
+          ],
+          "size": [
+            38,
+            38
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -8,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3a-trouble-1",
+          "kind": "obstacle",
+          "assetId": "hazard1-art",
+          "position": [
+            585,
+            1445
+          ],
+          "size": [
+            48,
+            48
+          ],
+          "zIndex": 12,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "behavior": {
+            "type": "patrol",
+            "speed": 1.2075,
+            "range": 120
+          },
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                3
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "scale_x",
+              "from": 0.94,
+              "to": 1.06,
+              "durationMs": 380,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3a-row",
+          "kind": "decoration",
+          "position": [
+            585,
+            1156
+          ],
+          "size": [
+            332,
+            66
+          ],
+          "zIndex": 24,
+          "components": [],
+          "render": {
+            "shape": {
+              "type": "rounded_rect",
+              "fill": "#ffffff",
+              "stroke": "#2b2140",
+              "strokeWidth": 3,
+              "cornerRadius": 22
+            }
+          }
+        },
+        {
+          "id": "p3a-face-1",
+          "kind": "decoration",
+          "assetId": "art-frog",
+          "position": [
+            457,
+            1156
+          ],
+          "size": [
+            48,
+            48
+          ],
+          "zIndex": 25,
+          "components": []
+        },
+        {
+          "id": "p3a-face-2",
+          "kind": "decoration",
+          "assetId": "art-unicorn",
+          "position": [
+            521,
+            1156
+          ],
+          "size": [
+            48,
+            48
+          ],
+          "zIndex": 25,
+          "components": []
+        },
+        {
+          "id": "p3a-cleared",
+          "kind": "decoration",
+          "assetId": "art-red-cross",
+          "position": [
+            521,
+            1156
+          ],
+          "size": [
+            54,
+            54
+          ],
+          "zIndex": 26,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.92,
+              "to": 1.12,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3a-face-3",
+          "kind": "decoration",
+          "assetId": "art-dragon",
+          "position": [
+            585,
+            1156
+          ],
+          "size": [
+            48,
+            48
+          ],
+          "zIndex": 25,
+          "components": []
+        },
+        {
+          "id": "p3a-face-4",
+          "kind": "decoration",
+          "assetId": "art-seahorse",
+          "position": [
+            649,
+            1156
+          ],
+          "size": [
+            48,
+            48
+          ],
+          "zIndex": 25,
+          "components": []
+        },
+        {
+          "id": "p3a-face-5",
+          "kind": "decoration",
+          "assetId": "art-bear",
+          "position": [
+            713,
+            1156
+          ],
+          "size": [
+            48,
+            48
+          ],
+          "zIndex": 25,
+          "components": []
+        },
+        {
+          "id": "p3a-way-1",
+          "kind": "trigger",
+          "assetId": "art-way-on",
+          "position": [
+            585,
+            -4000
+          ],
+          "size": [
+            86,
+            86
+          ],
+          "zIndex": 3,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.94,
+              "to": 1.08,
+              "durationMs": 480,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3a-way-1-ring",
+          "kind": "decoration",
+          "position": [
+            726,
+            1622
+          ],
+          "size": [
+            106,
+            106
+          ],
+          "zIndex": 2,
+          "components": [],
+          "render": {
+            "visible": false,
+            "shape": {
+              "type": "circle",
+              "stroke": "#ffd34f",
+              "strokeWidth": 7
+            }
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.12,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "alpha",
+              "from": 0.55,
+              "to": 1,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3b-ground",
+          "kind": "decoration",
+          "assetId": "backdrop-sweets",
+          "position": [
+            975,
+            422
+          ],
+          "size": [
+            390,
+            844
+          ],
+          "zIndex": -100,
+          "components": []
+        },
+        {
+          "id": "p3b-cover-1",
+          "kind": "trigger",
+          "assetId": "art-present",
+          "position": [
+            975,
+            661
+          ],
+          "size": [
+            67.2,
+            67.2
+          ],
+          "zIndex": 5,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "rotation",
+              "from": -4,
+              "to": 4,
+              "durationMs": 460,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3b-opened-1",
+          "kind": "decoration",
+          "assetId": "art-open-present",
+          "position": [
+            975,
+            661
+          ],
+          "size": [
+            84,
+            84
+          ],
+          "zIndex": 5,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p3b-inside-1",
+          "kind": "decoration",
+          "assetId": "goodie1-art",
+          "position": [
+            975,
+            653
+          ],
+          "size": [
+            38,
+            38
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -8,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3b-cover-2",
+          "kind": "trigger",
+          "assetId": "art-present",
+          "position": [
+            1112,
+            420
+          ],
+          "size": [
+            67.2,
+            67.2
+          ],
+          "zIndex": 5,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "rotation",
+              "from": -4,
+              "to": 4,
+              "durationMs": 460,
+              "delayMs": 210,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3b-opened-2",
+          "kind": "decoration",
+          "assetId": "art-open-present",
+          "position": [
+            1112,
+            420
+          ],
+          "size": [
+            84,
+            84
+          ],
+          "zIndex": 5,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p3b-inside-2",
+          "kind": "decoration",
+          "assetId": "goodie1-art",
+          "position": [
+            1112,
+            412
+          ],
+          "size": [
+            38,
+            38
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -8,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3b-cover-3",
+          "kind": "trigger",
+          "assetId": "art-present",
+          "position": [
+            838,
+            541
+          ],
+          "size": [
+            67.2,
+            67.2
+          ],
+          "zIndex": 5,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "rotation",
+              "from": -4,
+              "to": 4,
+              "durationMs": 460,
+              "delayMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3b-opened-3",
+          "kind": "decoration",
+          "assetId": "art-open-present",
+          "position": [
+            838,
+            541
+          ],
+          "size": [
+            84,
+            84
+          ],
+          "zIndex": 5,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p3b-inside-3",
+          "kind": "decoration",
+          "assetId": "goodie1-art",
+          "position": [
+            838,
+            533
+          ],
+          "size": [
+            38,
+            38
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -8,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3b-cover-4",
+          "kind": "trigger",
+          "assetId": "art-present",
+          "position": [
+            1112,
+            661
+          ],
+          "size": [
+            67.2,
+            67.2
+          ],
+          "zIndex": 5,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "rotation",
+              "from": -4,
+              "to": 4,
+              "durationMs": 460,
+              "delayMs": 630,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3b-opened-4",
+          "kind": "decoration",
+          "assetId": "art-open-present",
+          "position": [
+            1112,
+            661
+          ],
+          "size": [
+            84,
+            84
+          ],
+          "zIndex": 5,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p3b-trouble-1",
+          "kind": "obstacle",
+          "assetId": "hazard1-art",
+          "position": [
+            975,
+            601
+          ],
+          "size": [
+            48,
+            48
+          ],
+          "zIndex": 12,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "behavior": {
+            "type": "patrol",
+            "speed": 1.2075,
+            "range": 120
+          },
+          "render": {
+            "scale": [
+              1.25,
+              1.25
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                3
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "scale_x",
+              "from": 0.94,
+              "to": 1.06,
+              "durationMs": 380,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3b-row",
+          "kind": "decoration",
+          "position": [
+            975,
+            312
+          ],
+          "size": [
+            332,
+            66
+          ],
+          "zIndex": 24,
+          "components": [],
+          "render": {
+            "shape": {
+              "type": "rounded_rect",
+              "fill": "#ffffff",
+              "stroke": "#2b2140",
+              "strokeWidth": 3,
+              "cornerRadius": 22
+            }
+          }
+        },
+        {
+          "id": "p3b-face-1",
+          "kind": "decoration",
+          "assetId": "art-frog",
+          "position": [
+            847,
+            312
+          ],
+          "size": [
+            48,
+            48
+          ],
+          "zIndex": 25,
+          "components": []
+        },
+        {
+          "id": "p3b-face-2",
+          "kind": "decoration",
+          "assetId": "art-unicorn",
+          "position": [
+            911,
+            312
+          ],
+          "size": [
+            48,
+            48
+          ],
+          "zIndex": 25,
+          "components": []
+        },
+        {
+          "id": "p3b-cleared",
+          "kind": "decoration",
+          "assetId": "art-red-cross",
+          "position": [
+            911,
+            312
+          ],
+          "size": [
+            54,
+            54
+          ],
+          "zIndex": 26,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.92,
+              "to": 1.12,
+              "durationMs": 420,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3b-face-3",
+          "kind": "decoration",
+          "assetId": "art-dragon",
+          "position": [
+            975,
+            312
+          ],
+          "size": [
+            48,
+            48
+          ],
+          "zIndex": 25,
+          "components": []
+        },
+        {
+          "id": "p3b-face-4",
+          "kind": "decoration",
+          "assetId": "art-seahorse",
+          "position": [
+            1039,
+            312
+          ],
+          "size": [
+            48,
+            48
+          ],
+          "zIndex": 25,
+          "components": []
+        },
+        {
+          "id": "p3b-face-5",
+          "kind": "decoration",
+          "assetId": "art-bear",
+          "position": [
+            1103,
+            312
+          ],
+          "size": [
+            48,
+            48
+          ],
+          "zIndex": 25,
+          "components": []
+        },
+        {
+          "id": "p3b-way-1",
+          "kind": "trigger",
+          "assetId": "art-way-down",
+          "position": [
+            975,
+            -4000
+          ],
+          "size": [
+            86,
+            86
+          ],
+          "zIndex": 3,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.94,
+              "to": 1.08,
+              "durationMs": 480,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p3b-way-1-ring",
+          "kind": "decoration",
+          "position": [
+            976,
+            778
+          ],
+          "size": [
+            106,
+            106
+          ],
+          "zIndex": 2,
+          "components": [],
+          "render": {
+            "visible": false,
+            "shape": {
+              "type": "circle",
+              "stroke": "#ffd34f",
+              "strokeWidth": 7
+            }
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.12,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "alpha",
+              "from": 0.55,
+              "to": 1,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p4a-ground",
+          "kind": "decoration",
+          "assetId": "backdrop-moon",
+          "position": [
+            975,
+            1266
+          ],
+          "size": [
+            390,
+            844
+          ],
+          "zIndex": -100,
+          "components": []
+        },
+        {
+          "id": "p4a-suspect-1",
+          "kind": "trigger",
+          "assetId": "art-frog",
+          "position": [
+            1112,
+            1505
+          ],
+          "size": [
+            50.6,
+            50.6
+          ],
+          "zIndex": 5,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              1.8181818181818181,
+              1.8181818181818181
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "scale_y",
+              "from": 1,
+              "to": 1.06,
+              "durationMs": 620,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "scale_x",
+              "from": 1,
+              "to": 0.96,
+              "durationMs": 620,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p4a-suspect-1-no",
+          "kind": "decoration",
+          "assetId": "art-red-cross",
+          "position": [
+            1112,
+            1505
+          ],
+          "size": [
+            60,
+            60
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p4a-suspect-2",
+          "kind": "trigger",
+          "assetId": "art-unicorn",
+          "position": [
+            838,
+            1385
+          ],
+          "size": [
+            50.6,
+            50.6
+          ],
+          "zIndex": 5,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              1.8181818181818181,
+              1.8181818181818181
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "scale_y",
+              "from": 1,
+              "to": 1.06,
+              "durationMs": 620,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "scale_x",
+              "from": 1,
+              "to": 0.96,
+              "durationMs": 620,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p4a-suspect-2-no",
+          "kind": "decoration",
+          "assetId": "art-red-cross",
+          "position": [
+            838,
+            1385
+          ],
+          "size": [
+            60,
+            60
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p4a-suspect-3",
+          "kind": "trigger",
+          "assetId": "art-dragon",
+          "position": [
+            1112,
+            1264
+          ],
+          "size": [
+            50.6,
+            50.6
+          ],
+          "zIndex": 5,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              1.8181818181818181,
+              1.8181818181818181
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "scale_y",
+              "from": 1,
+              "to": 1.06,
+              "durationMs": 620,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "scale_x",
+              "from": 1,
+              "to": 0.96,
+              "durationMs": 620,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p4a-suspect-3-no",
+          "kind": "decoration",
+          "assetId": "art-red-cross",
+          "position": [
+            1112,
+            1264
+          ],
+          "size": [
+            60,
+            60
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p4a-culprit-4",
+          "kind": "trigger",
+          "assetId": "art-seahorse",
+          "position": [
+            975,
+            1385
+          ],
+          "size": [
+            50.6,
+            50.6
+          ],
+          "zIndex": 5,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              1.8181818181818181,
+              1.8181818181818181
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "scale_y",
+              "from": 1,
+              "to": 1.06,
+              "durationMs": 620,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "scale_x",
+              "from": 1,
+              "to": 0.96,
+              "durationMs": 620,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p4a-culprit-4-found",
+          "kind": "decoration",
+          "assetId": "art-seahorse",
+          "position": [
+            975,
+            1385
+          ],
+          "size": [
+            101.2,
+            101.2
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -16,
+              "durationMs": 260,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "scale_x",
+              "from": 1,
+              "to": 1.06,
+              "durationMs": 260,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p4a-suspect-5",
+          "kind": "trigger",
+          "assetId": "art-bear",
+          "position": [
+            1112,
+            1385
+          ],
+          "size": [
+            50.6,
+            50.6
+          ],
+          "zIndex": 5,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "render": {
+            "scale": [
+              1.8181818181818181,
+              1.8181818181818181
+            ]
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "scale_y",
+              "from": 1,
+              "to": 1.06,
+              "durationMs": 620,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "scale_x",
+              "from": 1,
+              "to": 0.96,
+              "durationMs": 620,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p4a-suspect-5-no",
+          "kind": "decoration",
+          "assetId": "art-red-cross",
+          "position": [
+            1112,
+            1385
+          ],
+          "size": [
+            60,
+            60
+          ],
+          "zIndex": 6,
+          "components": [],
+          "render": {
+            "visible": false
+          }
+        },
+        {
+          "id": "p4a-way-1",
+          "kind": "trigger",
+          "assetId": "art-way-out",
+          "position": [
+            975,
+            -4000
+          ],
+          "size": [
+            86,
+            86
+          ],
+          "zIndex": 3,
+          "components": [
+            "collider",
+            "physics_body"
+          ],
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.94,
+              "to": 1.08,
+              "durationMs": 480,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p4a-way-1-ring",
+          "kind": "decoration",
+          "position": [
+            1116,
+            1622
+          ],
+          "size": [
+            106,
+            106
+          ],
+          "zIndex": 2,
+          "components": [],
+          "render": {
+            "visible": false,
+            "shape": {
+              "type": "circle",
+              "stroke": "#ffd34f",
+              "strokeWidth": 7
+            }
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.9,
+              "to": 1.12,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "alpha",
+              "from": 0.55,
+              "to": 1,
+              "durationMs": 520,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p4a-cheer-1",
+          "kind": "decoration",
+          "assetId": "art-unicorn",
+          "position": [
+            1020,
+            1562
+          ],
+          "size": [
+            78,
+            78
+          ],
+          "zIndex": 11,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -16,
+              "durationMs": 260,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "scale_x",
+              "from": 1,
+              "to": 1.06,
+              "durationMs": 260,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p4a-cheer-2",
+          "kind": "decoration",
+          "assetId": "art-penguin",
+          "position": [
+            1110,
+            1530
+          ],
+          "size": [
+            78,
+            78
+          ],
+          "zIndex": 11,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -16,
+              "durationMs": 260,
+              "delayMs": 90,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "scale_x",
+              "from": 1,
+              "to": 1.06,
+              "durationMs": 260,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p4a-cheer-3",
+          "kind": "decoration",
+          "assetId": "art-little-ghost",
+          "position": [
+            966,
+            1626
+          ],
+          "size": [
+            78,
+            78
+          ],
+          "zIndex": 11,
+          "components": [],
+          "render": {
+            "visible": false
+          },
+          "tweens": [
+            {
+              "property": "offset_y",
+              "from": 0,
+              "to": -16,
+              "durationMs": 260,
+              "delayMs": 180,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            },
+            {
+              "property": "scale_x",
+              "from": 1,
+              "to": 1.06,
+              "durationMs": 260,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        },
+        {
+          "id": "p2a-bonus",
+          "kind": "pickup",
+          "assetId": "bonus-golden",
+          "position": [
+            434,
+            790
+          ],
+          "size": [
+            48,
+            48
+          ],
+          "zIndex": 5,
+          "components": [
+            "collider",
+            "collectible",
+            "physics_body"
+          ],
+          "behavior": {
+            "type": "patrol",
+            "speed": 1.5,
+            "range": 16
+          },
+          "physics": {
+            "body": "dynamic",
+            "shape": "ball",
+            "sensor": true,
+            "gravityScale": 0,
+            "initialVelocity": [
+              0,
+              0
+            ],
+            "collisionGroups": {
+              "memberships": [
+                1
+              ],
+              "filter": [
+                0
+              ]
+            },
+            "activeEvents": true,
+            "canSleep": false
+          },
+          "tweens": [
+            {
+              "property": "scale",
+              "from": 0.88,
+              "to": 1.16,
+              "durationMs": 380,
+              "repeat": -1,
+              "yoyo": true,
+              "easing": "sine"
+            }
+          ]
+        }
+      ],
+      "places": [
+        {
+          "id": "p1a",
+          "name": "Sunny meadow",
+          "step": 1,
+          "bounds": [
+            0,
+            0,
+            390,
+            844
+          ],
+          "area": [
+            10,
+            372,
+            370,
+            458
+          ],
+          "entry": [
+            56,
+            420
+          ]
+        },
+        {
+          "id": "p2a",
+          "name": "Snowfield",
+          "step": 2,
+          "bounds": [
+            390,
+            0,
+            390,
+            844
+          ],
+          "area": [
+            400,
+            372,
+            370,
+            458
+          ],
+          "entry": [
+            446,
+            420
+          ]
+        },
+        {
+          "id": "p3a",
+          "name": "Pumpkin hollow",
+          "step": 3,
+          "bounds": [
+            390,
+            844,
+            390,
+            844
+          ],
+          "area": [
+            400,
+            1216,
+            370,
+            458
+          ],
+          "entry": [
+            585,
+            1264
+          ]
+        },
+        {
+          "id": "p3b",
+          "name": "Candy hills",
+          "step": 3,
+          "bounds": [
+            780,
+            0,
+            390,
+            844
+          ],
+          "area": [
+            790,
+            372,
+            370,
+            458
+          ],
+          "entry": [
+            836,
+            420
+          ]
+        },
+        {
+          "id": "p4a",
+          "name": "The moon",
+          "step": 4,
+          "bounds": [
+            780,
+            844,
+            390,
+            844
+          ],
+          "area": [
+            790,
+            1216,
+            370,
+            458
+          ],
+          "entry": [
+            836,
+            1264
+          ]
+        }
+      ]
+    }
+  ],
+  "inputBindings": [
+    {
+      "action": "move",
+      "input": "drag"
+    },
+    {
+      "action": "move",
+      "input": "tap"
+    }
+  ],
+  "rules": [
+    {
+      "id": "start-theme",
+      "when": {
+        "event": "game_start"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "theme"
+        },
+        {
+          "type": "show_text",
+          "value": "The carrots are gone! The bunny is on the case. Look inside everything."
+        }
+      ]
+    },
+    {
+      "id": "on-p1a-cover-1",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p1a-cover-1"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p1a-cover-1",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-opened-1",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-inside-1",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p1a-cover-1",
+          "value": [
+            195,
+            -4000
+          ]
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p1a-cover-2",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p1a-cover-2"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p1a-cover-2",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-opened-2",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-inside-2",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p1a-cover-2",
+          "value": [
+            195,
+            -4000
+          ]
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p1a-cover-3",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p1a-cover-3"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p1a-cover-3",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-opened-3",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-inside-3",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p1a-cover-3",
+          "value": [
+            195,
+            -4000
+          ]
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p1a-cover-4",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p1a-cover-4"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p1a-cover-4",
+          "value": 5
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "show_text",
+          "value": "No clue in this one!"
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-opened-4",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p1a-cover-4",
+          "value": [
+            195,
+            -4000
+          ]
+        }
+      ]
+    },
+    {
+      "id": "on-p1a-trouble-1",
+      "when": {
+        "event": "collision",
+        "source": "hero",
+        "target": "p1a-trouble-1"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "camera_shake",
+          "value": 6
+        },
+        {
+          "type": "emit_particles",
+          "target": "hero",
+          "value": 8
+        },
+        {
+          "type": "change_health",
+          "value": -1
+        },
+        {
+          "type": "show_text",
+          "value": "Ouch! Even detectives get bumped."
+        }
+      ]
+    },
+    {
+      "id": "on-p1a-way-1",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p1a-way-1"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "enter_place",
+          "value": "p2a"
+        },
+        {
+          "type": "show_text",
+          "value": "More clues in the snowfield! Look closely."
+        }
+      ]
+    },
+    {
+      "id": "s1-open",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 3
+        }
+      ],
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-chime"
+        },
+        {
+          "type": "show_text",
+          "value": "A clue! It was not the bear."
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-cleared",
+          "value": true
+        },
+        {
+          "type": "emit_particles",
+          "target": "p1a-cleared",
+          "value": 14
+        },
+        {
+          "type": "destroy_entity",
+          "target": "p1a-trouble-1"
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p1a-way-1",
+          "value": [
+            336,
+            778
+          ]
+        },
+        {
+          "type": "set_visible",
+          "target": "p1a-way-1-ring",
+          "value": true
+        },
+        {
+          "type": "change_health",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p2a-cover-1",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p2a-cover-1"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p2a-cover-1",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-opened-1",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-inside-1",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p2a-cover-1",
+          "value": [
+            585,
+            -4000
+          ]
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p2a-cover-2",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p2a-cover-2"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p2a-cover-2",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-opened-2",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-inside-2",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p2a-cover-2",
+          "value": [
+            585,
+            -4000
+          ]
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p2a-cover-3",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p2a-cover-3"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p2a-cover-3",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-opened-3",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-inside-3",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p2a-cover-3",
+          "value": [
+            585,
+            -4000
+          ]
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p2a-cover-4",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p2a-cover-4"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p2a-cover-4",
+          "value": 5
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "show_text",
+          "value": "No clue in this one!"
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-opened-4",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p2a-cover-4",
+          "value": [
+            585,
+            -4000
+          ]
+        }
+      ]
+    },
+    {
+      "id": "on-p2a-trouble-1",
+      "when": {
+        "event": "collision",
+        "source": "hero",
+        "target": "p2a-trouble-1"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "camera_shake",
+          "value": 6
+        },
+        {
+          "type": "emit_particles",
+          "target": "hero",
+          "value": 8
+        },
+        {
+          "type": "change_health",
+          "value": -1
+        },
+        {
+          "type": "show_text",
+          "value": "Ouch! Even detectives get bumped."
+        }
+      ]
+    },
+    {
+      "id": "on-p2a-way-1",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p2a-way-1"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "enter_place",
+          "value": "p3a"
+        },
+        {
+          "type": "show_text",
+          "value": "More clues in the pumpkin hollow! Look closely."
+        }
+      ]
+    },
+    {
+      "id": "on-p2a-way-2",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p2a-way-2"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "enter_place",
+          "value": "p3b"
+        },
+        {
+          "type": "show_text",
+          "value": "More clues in the candy hills! Look closely."
+        }
+      ]
+    },
+    {
+      "id": "s2-open",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 6
+        }
+      ],
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-chime"
+        },
+        {
+          "type": "show_text",
+          "value": "A clue! It was not the frog."
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-cleared",
+          "value": true
+        },
+        {
+          "type": "emit_particles",
+          "target": "p2a-cleared",
+          "value": 14
+        },
+        {
+          "type": "destroy_entity",
+          "target": "p2a-trouble-1"
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p2a-way-1",
+          "value": [
+            586,
+            778
+          ]
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-way-1-ring",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-way-1-label",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p2a-way-2",
+          "value": [
+            726,
+            778
+          ]
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-way-2-ring",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p2a-way-2-label",
+          "value": true
+        },
+        {
+          "type": "change_health",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p3a-cover-1",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p3a-cover-1"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p3a-cover-1",
+          "value": 5
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "show_text",
+          "value": "No clue in this one!"
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-opened-1",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p3a-cover-1",
+          "value": [
+            585,
+            -4000
+          ]
+        }
+      ]
+    },
+    {
+      "id": "on-p3a-cover-2",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p3a-cover-2"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p3a-cover-2",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-opened-2",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-inside-2",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p3a-cover-2",
+          "value": [
+            585,
+            -4000
+          ]
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p3a-cover-3",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p3a-cover-3"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p3a-cover-3",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-opened-3",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-inside-3",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p3a-cover-3",
+          "value": [
+            585,
+            -4000
+          ]
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p3a-cover-4",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p3a-cover-4"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p3a-cover-4",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-opened-4",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-inside-4",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p3a-cover-4",
+          "value": [
+            585,
+            -4000
+          ]
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p3a-trouble-1",
+      "when": {
+        "event": "collision",
+        "source": "hero",
+        "target": "p3a-trouble-1"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "camera_shake",
+          "value": 6
+        },
+        {
+          "type": "emit_particles",
+          "target": "hero",
+          "value": 8
+        },
+        {
+          "type": "change_health",
+          "value": -1
+        },
+        {
+          "type": "show_text",
+          "value": "Ouch! Even detectives get bumped."
+        }
+      ]
+    },
+    {
+      "id": "on-p3a-way-1",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p3a-way-1"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "enter_place",
+          "value": "p4a"
+        },
+        {
+          "type": "show_text",
+          "value": "Everybody is here. Who took the carrots?"
+        }
+      ]
+    },
+    {
+      "id": "on-p3b-cover-1",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p3b-cover-1"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p3b-cover-1",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-opened-1",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-inside-1",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p3b-cover-1",
+          "value": [
+            975,
+            -4000
+          ]
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p3b-cover-2",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p3b-cover-2"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p3b-cover-2",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-opened-2",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-inside-2",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p3b-cover-2",
+          "value": [
+            975,
+            -4000
+          ]
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p3b-cover-3",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p3b-cover-3"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p3b-cover-3",
+          "value": 10
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 1
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-opened-3",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-inside-3",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p3b-cover-3",
+          "value": [
+            975,
+            -4000
+          ]
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p3b-cover-4",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p3b-cover-4"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p3b-cover-4",
+          "value": 5
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "show_text",
+          "value": "No clue in this one!"
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-opened-4",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p3b-cover-4",
+          "value": [
+            975,
+            -4000
+          ]
+        }
+      ]
+    },
+    {
+      "id": "on-p3b-trouble-1",
+      "when": {
+        "event": "collision",
+        "source": "hero",
+        "target": "p3b-trouble-1"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "camera_shake",
+          "value": 6
+        },
+        {
+          "type": "emit_particles",
+          "target": "hero",
+          "value": 8
+        },
+        {
+          "type": "change_health",
+          "value": -1
+        },
+        {
+          "type": "show_text",
+          "value": "Ouch! Even detectives get bumped."
+        }
+      ]
+    },
+    {
+      "id": "on-p3b-way-1",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p3b-way-1"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-pop"
+        },
+        {
+          "type": "enter_place",
+          "value": "p4a"
+        },
+        {
+          "type": "show_text",
+          "value": "Everybody is here. Who took the carrots?"
+        }
+      ]
+    },
+    {
+      "id": "s3-open",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 9
+        }
+      ],
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-chime"
+        },
+        {
+          "type": "show_text",
+          "value": "A clue! It was not the unicorn."
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-cleared",
+          "value": true
+        },
+        {
+          "type": "emit_particles",
+          "target": "p3a-cleared",
+          "value": 14
+        },
+        {
+          "type": "destroy_entity",
+          "target": "p3a-trouble-1"
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p3a-way-1",
+          "value": [
+            726,
+            1622
+          ]
+        },
+        {
+          "type": "set_visible",
+          "target": "p3a-way-1-ring",
+          "value": true
+        },
+        {
+          "type": "change_health",
+          "value": 1
+        },
+        {
+          "type": "show_text",
+          "value": "A clue! It was not the unicorn."
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-cleared",
+          "value": true
+        },
+        {
+          "type": "emit_particles",
+          "target": "p3b-cleared",
+          "value": 14
+        },
+        {
+          "type": "destroy_entity",
+          "target": "p3b-trouble-1"
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p3b-way-1",
+          "value": [
+            976,
+            778
+          ]
+        },
+        {
+          "type": "set_visible",
+          "target": "p3b-way-1-ring",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "on-p4a-suspect-1",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p4a-suspect-1"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "camera_shake",
+          "value": 6
+        },
+        {
+          "type": "emit_particles",
+          "target": "hero",
+          "value": 8
+        },
+        {
+          "type": "show_text",
+          "value": "Not the frog! Think back, bunny. Who had no cross?"
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-suspect-1-no",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p4a-suspect-1",
+          "value": [
+            975,
+            -4000
+          ]
+        },
+        {
+          "type": "change_health",
+          "value": -1
+        }
+      ]
+    },
+    {
+      "id": "on-p4a-suspect-2",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p4a-suspect-2"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "camera_shake",
+          "value": 6
+        },
+        {
+          "type": "emit_particles",
+          "target": "hero",
+          "value": 8
+        },
+        {
+          "type": "show_text",
+          "value": "Not the unicorn! Think back, bunny. Who had no cross?"
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-suspect-2-no",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p4a-suspect-2",
+          "value": [
+            975,
+            -4000
+          ]
+        },
+        {
+          "type": "change_health",
+          "value": -1
+        }
+      ]
+    },
+    {
+      "id": "on-p4a-suspect-3",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p4a-suspect-3"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "camera_shake",
+          "value": 6
+        },
+        {
+          "type": "emit_particles",
+          "target": "hero",
+          "value": 8
+        },
+        {
+          "type": "show_text",
+          "value": "Not the dragon! Think back, bunny. Who had no cross?"
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-suspect-3-no",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p4a-suspect-3",
+          "value": [
+            975,
+            -4000
+          ]
+        },
+        {
+          "type": "change_health",
+          "value": -1
+        }
+      ]
+    },
+    {
+      "id": "on-p4a-culprit-4",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p4a-culprit-4"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p4a-culprit-4",
+          "value": 30
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-chime"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 5
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-culprit-4-found",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p4a-culprit-4",
+          "value": [
+            975,
+            -4000
+          ]
+        },
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "on-p4a-suspect-5",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p4a-suspect-5"
+      },
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-bonk"
+        },
+        {
+          "type": "camera_shake",
+          "value": 6
+        },
+        {
+          "type": "emit_particles",
+          "target": "hero",
+          "value": 8
+        },
+        {
+          "type": "show_text",
+          "value": "Not the bear! Think back, bunny. Who had no cross?"
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-suspect-5-no",
+          "value": true
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p4a-suspect-5",
+          "value": [
+            975,
+            -4000
+          ]
+        },
+        {
+          "type": "change_health",
+          "value": -1
+        }
+      ]
+    },
+    {
+      "id": "on-p4a-way-1",
+      "when": {
+        "event": "region_entered",
+        "source": "hero",
+        "target": "p4a-way-1"
+      },
+      "actions": [
+        {
+          "type": "add_variable",
+          "variable": "caught",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "s4-open",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "eq",
+          "value": 10
+        }
+      ],
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-chime"
+        },
+        {
+          "type": "show_text",
+          "value": "It was the seahorse! The carrots are for a surprise party!"
+        },
+        {
+          "type": "teleport_entity",
+          "target": "p4a-way-1",
+          "value": [
+            1116,
+            1622
+          ]
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-way-1-ring",
+          "value": true
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-cheer-1",
+          "value": true
+        },
+        {
+          "type": "emit_particles",
+          "target": "p4a-cheer-1",
+          "value": 22
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-cheer-2",
+          "value": true
+        },
+        {
+          "type": "emit_particles",
+          "target": "p4a-cheer-2",
+          "value": 22
+        },
+        {
+          "type": "set_visible",
+          "target": "p4a-cheer-3",
+          "value": true
+        },
+        {
+          "type": "emit_particles",
+          "target": "p4a-cheer-3",
+          "value": 22
+        },
+        {
+          "type": "camera_shake",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "on-p2a-bonus",
+      "when": {
+        "event": "collected",
+        "source": "hero",
+        "target": "p2a-bonus"
+      },
+      "actions": [
+        {
+          "type": "emit_particles",
+          "target": "p2a-bonus",
+          "value": 26
+        },
+        {
+          "type": "play_sound",
+          "assetId": "sfx-chime"
+        },
+        {
+          "type": "add_score",
+          "target": "hero",
+          "value": 5
+        },
+        {
+          "type": "destroy_entity",
+          "target": "p2a-bonus"
+        }
+      ]
+    },
+    {
+      "id": "win",
+      "when": {
+        "event": "variable_changed"
+      },
+      "conditions": [
+        {
+          "variable": "caught",
+          "operator": "gte",
+          "value": 11
+        }
+      ],
+      "actions": [
+        {
+          "type": "play_sound",
+          "assetId": "sfx-jingle"
+        },
+        {
+          "type": "show_text",
+          "value": "You did it!"
+        },
+        {
+          "type": "end_game",
+          "value": true
+        }
+      ]
+    }
+  ],
+  "experience": {
+    "archetype": "explorer",
+    "controls": {
+      "scheme": "drag_free",
+      "hint": "Touch where to look. Remember who is in the clear",
+      "moveSpeed": 240
+    },
+    "objective": {
+      "kind": "collect",
+      "target": 11,
+      "label": "Find out who took the carrots",
+      "progressVariable": "caught"
+    },
+    "hud": {
+      "left": "objective_progress",
+      "right": "health"
+    },
+    "start": {
+      "mode": "tap_to_start"
+    },
+    "failure": {
+      "mode": "health",
+      "health": 3,
+      "invulnerableMs": 2400
+    },
+    "pacing": {
+      "targetSessionSec": 32,
+      "firstRewardWithinSec": 8,
+      "ramp": [
+        {
+          "at": 0,
+          "speedMul": 1
+        },
+        {
+          "at": 0.6,
+          "speedMul": 1.15
+        },
+        {
+          "at": 0.85,
+          "speedMul": 1.3
+        }
+      ]
+    },
+    "milestones": [
+      0.25,
+      0.5,
+      0.75,
+      1
+    ],
+    "milestoneVisuals": {
+      "0.25": "goodie1-art",
+      "0.5": "goodie1-art",
+      "0.75": "goodie1-art",
+      "1": "hero-art"
+    },
+    "result": {
+      "win": {
+        "title": "You did it!"
+      },
+      "lose": {
+        "title": "Try again!"
+      }
+    },
+    "leaderboard": {
+      "metric": "score",
+      "order": "desc"
+    },
+    "feedback": {
+      "juice": "standard"
+    }
+  },
+  "metadata": {
+    "tags": [
+      "generated",
+      "recipe:v1",
+      "genre:adventure",
+      "style:drawn",
+      "mechanic:quest",
+      "adventure:mystery"
+    ]
+  }
+}

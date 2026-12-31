@@ -1,0 +1,36 @@
+{
+  "recipe": "1",
+  "title": "Little Ghost example",
+  "pitch": "One of each kind of adventure.",
+  "genre": "adventure",
+  "adventure": "boss",
+  "hero": {
+    "name": "little ghost"
+  },
+  "goodies": [
+    {
+      "name": "candy",
+      "points": 1
+    },
+    {
+      "name": "pumpkin",
+      "points": 1
+    }
+  ],
+  "hazards": [
+    {
+      "name": "bat"
+    },
+    {
+      "name": "monster"
+    }
+  ],
+  "pace": "normal",
+  "risk": "low",
+  "goal": 12,
+  "lives": 3,
+  "scene": "spooky",
+  "bonus": "golden",
+  "winText": "",
+  "loseText": ""
+}
