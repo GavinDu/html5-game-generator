@@ -19,11 +19,11 @@ answers, like every other game, and needs no model.
   lead to the last place, so there is a reason to play again.
 - **The last place** opens its gate with everyone met on the way cheering.
 - **Trouble** swings through every place but the first. With *Just right* or
-  *Easy* there is one, and each friend helped gives a heart back; *Tricky*
-  has two and gives none. With two or three kinds of trouble picked they
-  take turns, and a place has two when there are more kinds than places to
-  meet them. After a bump nothing hurts for 2.4 seconds. A gentle adventure (`wander`) has no trouble and
-  cannot be lost.
+  *Easy* there is one, and *Tricky* has two. Each friend helped gives a
+  heart back. With two or three kinds of trouble picked they take turns, and
+  a place has two when there are more kinds than places to meet them. After
+  a bump nothing hurts for 2.4 seconds. A gentle adventure (`wander`) has no
+  trouble and cannot be lost.
 
 ## What shapes it
 
