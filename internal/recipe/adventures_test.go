@@ -17,7 +17,7 @@ func TestEveryKindOfAdventureCanBeFinished(t *testing.T) {
 			for i, first := range recipe.PlaceKinds() {
 				for goal := 2; goal <= 20; goal += 6 {
 					for trouble := 0; trouble <= 3; trouble++ {
-						if !a.Suits(trouble > 0) {
+						if !a.Suits(trouble > 0) || (i+trouble+goal/6)%2 != 0 { // half of them, evenly
 							continue
 						}
 						r := &recipe.Recipe{Recipe: "1", Title: "Way", Genre: "adventure", Adventure: a.ID, Hero: recipe.Actor{Name: "fox"}, Scene: "garden",

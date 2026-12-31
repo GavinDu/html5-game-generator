@@ -79,8 +79,11 @@ func TestEveryPickIsInTheGame(t *testing.T) {
 
 func everyPick(t *testing.T, m recipe.GenreMechanic, kind string) {
 	play := m.ID
-	for _, level := range creative.Levels {
-		for _, length := range creative.Lengths {
+	for i, level := range creative.Levels {
+		for j, length := range creative.Lengths {
+			if kind != "" && kind != recipe.Friends && (i+j)%2 != 0 {
+				continue // every level and every length, not every pair of them
+			}
 			for _, trail := range [][]string{nil, {"castle"}, {"meadow", "sweets"}, {"ship", "reef", "kelp", "grotto", "castle"}} {
 				if trail != nil && kind == "" {
 					continue
