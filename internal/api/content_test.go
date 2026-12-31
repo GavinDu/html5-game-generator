@@ -108,6 +108,45 @@ func TestContentKitMakesAPublishedGame(t *testing.T) {
 	}
 }
 
+// A plot the app made on the phone is told word for word, and nobody says
+// that the creator wrote it.
+func TestAPlotFromThePhoneIsToldAsSuggested(t *testing.T) {
+	srv := newHeuristicServer()
+	kit := map[string]any{
+		"title": "Where Is the Dog?", "mood": "adventurous", "story_from": "suggested",
+		"assets": []map[string]any{
+			{"image": map[string]string{"data_url": blobDataURL(color.RGBA{120, 120, 130, 255})}, "caption": "cat", "role": "hero"},
+			{"image": map[string]string{"data_url": blobDataURL(color.RGBA{40, 90, 210, 255})}, "caption": "dog", "role": "friend", "at": "end"},
+		},
+		"story": []string{"The cat turned around, and the dog was gone!", "Fresh tracks!", "Watch out!", "There! The cat found the dog."},
+	}
+	rec := do(t, srv, "POST", "/v1/games", map[string]any{"content": kit, "template": map[string]any{"play": "quest", "pack": "garden"}, "auto_confirm": true}, "kid-1")
+	if rec.Code != http.StatusAccepted {
+		t.Fatalf("create %d %s", rec.Code, rec.Body.String())
+	}
+	var created struct {
+		Game model.Game `json:"game"`
+		Job  model.Job  `json:"job"`
+	}
+	decode(t, rec, &created)
+	job := waitJob(t, srv, created.Job.ID, model.JobDone)
+	if job.Status != model.JobDone {
+		t.Fatalf("job %s: %s", job.Status, job.Error)
+	}
+	d := job.DesignDoc
+	if len(d.Story) != 4 || d.Title != "Where Is the Dog?" {
+		t.Fatalf("title %q story %+v", d.Title, d.Story)
+	}
+	for _, line := range d.Story {
+		if line.From != "ai" {
+			t.Errorf("%q is said to be the creator's", line.Text)
+		}
+	}
+	if end := d.Recipe.Trail[len(d.Recipe.Trail)-1].Keeper; end == nil || end.Name != "dog" {
+		t.Errorf("the dog is not found at the end: %+v", d.Recipe.Trail)
+	}
+}
+
 func TestContentKitInputIsChecked(t *testing.T) {
 	srv := newHeuristicServer()
 	note := func(text string) map[string]any { return map[string]any{"text": text} }
@@ -128,6 +167,8 @@ func TestContentKitInputIsChecked(t *testing.T) {
 		"long beat":       {map[string]any{"content": map[string]any{"assets": []any{note("a cat")}, "story": []string{strings.Repeat("x", 121)}}}, "invalid_content"},
 		"seven beats":     {map[string]any{"content": map[string]any{"assets": []any{note("a cat")}, "story": []string{"1", "2", "3", "4", "5", "6", "7"}}}, "invalid_content"},
 		"bad mood":        {map[string]any{"content": map[string]any{"assets": []any{note("a cat")}, "mood": "angry"}}, "invalid_content"},
+		"who wrote it":    {map[string]any{"content": map[string]any{"assets": []any{note("a cat")}, "story": []string{"One day."}, "story_from": "somebody"}}, "invalid_content"},
+		"a hero at last":  {map[string]any{"content": map[string]any{"assets": []any{map[string]any{"image": pic["image"], "role": "hero", "at": "end"}}}}, "invalid_content"},
 		"blocked word":    {map[string]any{"content": map[string]any{"assets": []any{note("a cat")}, "story": []string{"the nazi cat"}}}, "invalid_content"},
 		"with ingest":     {map[string]any{"ingest_id": "x", "content": map[string]any{"assets": []any{note("a cat")}}}, "invalid_content"},
 		"with parent":     {map[string]any{"parent_game_id": "x", "content": map[string]any{"assets": []any{note("a cat")}}}, "invalid_content"},

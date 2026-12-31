@@ -88,6 +88,33 @@ func TestNothingOpenAsksNothing(t *testing.T) {
 	}
 }
 
+// The app reads the pictures on the phone and plans the game there. A plot
+// of its own is kept word for word, is not said to be the creator's, and
+// leaves nothing to ask a model, not even about a picture nobody named.
+func TestAPlotFromThePhoneAsksNoModel(t *testing.T) {
+	assets, story := mochiKit()
+	assets[0].Caption = ""
+	assets[1].Role = "goodie"
+	doc, gist := contentDesign(t, assets, story, "", recipe.GenreAdventure)
+	jpeg := func(string) []byte { return []byte{1} }
+	if _, open := FindGaps(doc, SpecRequest{Gist: doc.Gist}, jpeg); !open {
+		t.Fatal("without a plot from the phone there is a gap: no title, and a picture nobody named")
+	}
+	gist.StoryFrom = StorySuggested
+	doc.Gist = gist
+	if gaps, open := FindGaps(doc, SpecRequest{Gist: gist}, jpeg); open || len(gaps.Pictures) > 0 {
+		t.Errorf("a planned game asks: %+v", gaps)
+	}
+	if !keepsBeats(doc.Recipe.Story, story) {
+		t.Errorf("story %q lost %q", doc.Recipe.Story, story)
+	}
+	for _, line := range StoryLines(doc) {
+		if line.From != "ai" {
+			t.Errorf("%q is said to be the creator's", line.Text)
+		}
+	}
+}
+
 // Pictures nobody named are sent, each once, and may get a better cut.
 func TestUnnamedPicturesAreTheGap(t *testing.T) {
 	shape := func(id, label, ref string) model.Element {

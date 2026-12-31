@@ -62,7 +62,9 @@ game: `intent`, `keywords`, `genre`, `style`, `auto_confirm`.
 | `text` | up to 280 characters |
 | `role` | `hero`, `goodie`, `hazard`, `scenery`, `friend` or `place`; one hero, at most 4 goodies, 3 hazards and 4 places. A `friend` is met on an adventure and looks on in any other game. A `place` is a picture that becomes the scene behind play |
 | `figure` | `head`, `chest`, `waist` or `knees`: the picture is of a person whom the photo cuts off, and this is how much of them it shows. `GET /v1/templates` says `limits.figures` when it is understood |
+| `at` | `end`, for a `friend` the story is about finding: an adventure ends with them. `GET /v1/templates` says `limits.plots` when this and `story_from` are understood |
 | `story` | up to 6 beats of up to 120 characters |
+| `story_from` | `suggested` when the client wrote the beats itself, by rule, and the creator let them stand |
 | `title` | up to 60 characters |
 | `mood` | `adventurous`, `calm`, `spooky` or `playful` |
 
@@ -125,6 +127,17 @@ in the last, comes back to it when there is only one, and is called by its
 caption ("Find the way back to the tower"). This
 scene is part of the game, so whoever can play the game can see it. The
 picture it was made from is not served.
+
+### A plot from the phone
+
+The app finds every thing in a photo or video on the phone, cuts each out as
+a picture of its own, works out by rule how they belong together, and
+suggests plots that link them (Hephaestus, `CreateObjects`, `CreateLinks`,
+`CreatePlots`). A plot arrives as an ordinary kit: roles, captions, a title, a
+mood and beats, with `story_from: "suggested"`. The beats are told word for
+word like a creator's own, but `design_doc.story` and the comic say `ai`, never
+`creator`. Such a kit is planned already, so no model is asked anything
+(`TestAPlotFromThePhoneAsksNoModel`).
 
 ## The gist
 
