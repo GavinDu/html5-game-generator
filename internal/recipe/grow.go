@@ -91,6 +91,11 @@ func compileGrow(c *compiler) genrePlay {
 	}
 
 	at := growAt(n.Goal)
+	first := []gameir.Action{
+		{Type: "scale_entity", Target: "hero", Value: growSizes[0]},
+		{Type: "emit_particles", Target: "hero", Value: 18},
+		{Type: "play_sound", AssetID: c.sound(sfxChime)},
+	}
 	bigger := []gameir.Action{
 		{Type: "scale_entity", Target: "hero", Value: growSizes[1]},
 		{Type: "emit_particles", Target: "hero", Value: 26},
@@ -98,9 +103,9 @@ func compileGrow(c *compiler) genrePlay {
 		{Type: "play_sound", AssetID: c.sound(sfxChime)},
 	}
 	if len(n.Hazards) > 0 {
-		hv, first := n.speeds[1], -160.0
+		hv, top := n.speeds[1], -160.0
 		if n.Risk == "low" {
-			hv, first = hv*lowRiskSpeed, -420
+			hv, top = hv*lowRiskSpeed, -420
 		}
 		hazardArt := make([]string, len(n.Hazards))
 		for k, h := range n.Hazards {
@@ -109,7 +114,7 @@ func compileGrow(c *compiler) genrePlay {
 		for i := 0; i < growHazardPool; i++ {
 			id, x := fmt.Sprintf("hazard-%d", i+1), growHazards[i]
 			c.entities = append(c.entities, gameir.Entity{
-				ID: id, Kind: "obstacle", AssetID: hazardArt[i%len(n.Hazards)], Position: []float64{x, first - float64(i)*430},
+				ID: id, Kind: "obstacle", AssetID: hazardArt[i%len(n.Hazards)], Position: []float64{x, top - float64(i)*430},
 				Size: []float64{growHazardSize, growHazardSize}, ZIndex: 1, Components: []string{"collider", "physics_body"},
 				Physics: sensorBody(hv, groupHazard), Properties: map[string]any{"recycle": true, "sway": 24}, Tweens: bob(i + 1),
 			})
@@ -135,6 +140,11 @@ func compileGrow(c *compiler) genrePlay {
 			)
 			bigger = append(bigger, gameir.Action{Type: "scale_entity", Target: id, Value: growShrink})
 		}
+		// Two at a time are enough to mind; a third kind comes with the first
+		// growth.
+		for k := growHazardPool; k < len(n.Hazards); k++ {
+			first = append(first, gameir.Action{Type: "set_asset", Target: fmt.Sprintf("hazard-%d", k-growHazardPool+1), AssetID: hazardArt[k]})
+		}
 		bigger = append(bigger, gameir.Action{Type: "show_text",
 			Value: clip(fmt.Sprintf("Big enough to eat the %s now!", plural(n.Hazards[0].Name)), MaxStoryLine)})
 	}
@@ -152,11 +162,7 @@ func compileGrow(c *compiler) genrePlay {
 			Conditions: []gameir.Predicate{{Variable: progressVar, Operator: "eq", Value: at[i]}}, Actions: actions,
 		})
 	}
-	grown(0, []gameir.Action{
-		{Type: "scale_entity", Target: "hero", Value: growSizes[0]},
-		{Type: "emit_particles", Target: "hero", Value: 18},
-		{Type: "play_sound", AssetID: c.sound(sfxChime)},
-	})
+	grown(0, first)
 	grown(1, bigger)
 
 	exp.HUD = gameir.ExpHUD{Left: "objective_progress", Right: "score"}

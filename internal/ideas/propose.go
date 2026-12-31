@@ -157,9 +157,9 @@ func (l *Library) Propose(ctx context.Context, now time.Time) ([]Idea, error) {
 		style, look := pickStyle(c.play, perPlay[c.play], styles)
 		perPlay[c.play]++
 		perTheme[c.theme.ID]++
-		pick := templates.Pick{Play: c.play, Pack: c.theme.Pack, Hero: c.theme.Hero, Catch: c.theme.Catch, Dodge: c.theme.Dodge, Title: c.theme.Titles[c.play]}
-		if _, m, _ := recipe.LookupMechanic(c.play); !m.Hazards {
-			pick.Dodge = ""
+		pick := templates.Pick{Play: c.play, Pack: c.theme.Pack, Hero: c.theme.Hero, Catch: c.theme.Catch, Title: c.theme.Titles[c.play]}
+		if _, m, _ := recipe.LookupMechanic(c.play); m.Hazards && c.theme.Dodge != "" {
+			pick.Dodge = []string{c.theme.Dodge}
 		}
 		r, _, err := Build(ctx, pick, style)
 		if err != nil {

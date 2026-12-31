@@ -3,6 +3,7 @@
 package model
 
 import (
+	"encoding/json"
 	"time"
 
 	"doodlequest/internal/expression"
@@ -490,10 +491,11 @@ type TemplatePick struct {
 	// Pack is a ready-made world such as space.
 	Pack string `json:"pack,omitempty"`
 	// Hero, Catch and Dodge recast a ready-made world with other pieces of
-	// ready-made art, named "world/item" as the catalog lists them.
-	Hero  string   `json:"hero,omitempty"`
-	Catch []string `json:"catch,omitempty"`
-	Dodge string   `json:"dodge,omitempty"`
+	// ready-made art, named "world/item" as the catalog lists them. Next to
+	// the creator's own pictures they are in the game as well.
+	Hero  string    `json:"hero,omitempty"`
+	Catch []string  `json:"catch,omitempty"`
+	Dodge OneOrMore `json:"dodge,omitempty"`
 	// Level, Length, Surprise and Progress say how the game feels.
 	Level    string `json:"level,omitempty"`
 	Length   string `json:"length,omitempty"`
@@ -510,6 +512,30 @@ type TemplatePick struct {
 	// The story is told accordingly. Without them the captions decide.
 	HeroKind  string `json:"hero_kind,omitempty"`
 	PlaceKind string `json:"place_kind,omitempty"`
+}
+
+// OneOrMore is a list that is one plain string in JSON when it holds one
+// thing: what the field was before it could hold more. It reads both, so
+// older clients, stored jobs and saved ideas mean what they meant.
+type OneOrMore []string
+
+func (l OneOrMore) MarshalJSON() ([]byte, error) {
+	if len(l) == 1 {
+		return json.Marshal(l[0])
+	}
+	return json.Marshal([]string(l))
+}
+
+func (l *OneOrMore) UnmarshalJSON(data []byte) error {
+	var one string
+	if json.Unmarshal(data, &one) == nil {
+		*l = nil
+		if one != "" {
+			*l = OneOrMore{one}
+		}
+		return nil
+	}
+	return json.Unmarshal(data, (*[]string)(l))
 }
 
 // RecipeChanges are the gameplay fields a remix may change on its

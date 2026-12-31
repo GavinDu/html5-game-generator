@@ -104,7 +104,7 @@ func TestResolveFillsAndRefuses(t *testing.T) {
 	}{
 		{Pick{}, "", "", "", false},
 		{Pick{}, "tap", "", "tap", false},
-		{Pick{Pack: "ocean"}, "", "dodge", "falling", false},
+		{Pick{Pack: "ocean"}, "", "quest", "adventure", false},
 		{Pick{Pack: "ocean"}, "tap", "pop", "tap", false},
 		{Pick{Play: "whack"}, "", "whack", "tap", false},
 		{Pick{Play: "whack"}, "falling", "", "", true},

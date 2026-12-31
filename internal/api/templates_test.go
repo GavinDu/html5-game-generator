@@ -125,7 +125,7 @@ func TestPicksAloneMakeAGame(t *testing.T) {
 
 	// A world alone plays the default way; a name is the creator's own.
 	game, _ = makeFrom(t, srv, st, map[string]any{"template": map[string]any{"pack": "ocean", "title": "  Sheldon's   Swim "}})
-	if game.Recipe.Mechanic() != "dodge" || game.Title != "Sheldon's Swim" {
+	if game.Recipe.Mechanic() != "quest" || game.Title != "Sheldon's Swim" {
 		t.Fatalf("%s / %q", game.Recipe.Mechanic(), game.Title)
 	}
 

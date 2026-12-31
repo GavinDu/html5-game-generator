@@ -25,15 +25,16 @@ const GenreAdventure = "adventure"
 // the places before it, and two places the player chooses between are worth
 // the same.
 const (
-	heroWalkSize = 84.0
-	findSize     = 46.0
-	coverSize    = 84.0
-	keeperSize   = 108.0
-	wheelSize    = 172.0
-	waySize      = 86.0
-	troubleSize  = 60.0
-	parkedY      = -4000.0 // where things wait until they are needed
-	gold         = "#ffd34f"
+	heroWalkSize   = 84.0
+	findSize       = 46.0
+	coverSize      = 84.0
+	keeperSize     = 108.0
+	wheelSize      = 172.0
+	waySize        = 86.0
+	troubleSize    = 60.0
+	journeyGraceMs = 2400
+	parkedY        = -4000.0 // where things wait until they are needed
+	gold           = "#ffd34f"
 )
 
 // walkSpeeds is how fast the hero moves, and trouble how fast hazards
@@ -109,7 +110,9 @@ type spot struct {
 	x, y   float64
 	keeper *Actor
 	below  bool // arrived at from above
-	photo  int  // which of the creator's pictures it is, from 1; 0 is none
+	// finds are the things to find here, by goodie, one for each.
+	finds []int
+	photo int // which of the creator's pictures it is, from 1; 0 is none
 }
 
 // at turns a place's own coordinates into the world's.
@@ -126,6 +129,8 @@ func (n normalized) plan() []stop {
 		}
 	}
 	finds := clampInt(int(math.Round(float64(n.Goal)/float64(places))), minFinds, maxFinds)
+	// Room for one of every kind.
+	finds = max(finds, (len(n.Goodies)+places-1)/places)
 	var out []stop
 	base := 0
 	x, y := 0.0, 0.0
@@ -165,7 +170,61 @@ func (n normalized) plan() []stop {
 		base += s.finds + 1
 		out = append(out, s)
 	}
+	n.share(out)
 	return out
+}
+
+// share decides what there is to find in each place. A place asks for one
+// kind of thing, as long as every kind is met whichever way the player goes.
+// Otherwise the two of a choice ask for the same, and places ask for several
+// kinds when there are more kinds than places.
+func (n normalized) share(stops []stop) {
+	kinds, seen, places := len(n.Goodies), 0, 0
+	missed := [2]map[int]bool{{}, {}}
+	for way := range missed {
+		for k := range n.Goodies {
+			missed[way][k] = true
+		}
+	}
+	fill := func(s *stop, j int, of ...int) {
+		s.places[j].finds = make([]int, s.finds)
+		for i := range s.places[j].finds {
+			s.places[j].finds[i] = of[i%len(of)]
+		}
+	}
+	for i := range stops {
+		s := &stops[i]
+		for j := range s.places {
+			fill(s, j, seen%kinds)
+			for way := range missed {
+				if s.finds > 0 && way%len(s.places) == j {
+					delete(missed[way], seen%kinds)
+				}
+			}
+			seen++
+		}
+		if s.finds > 0 {
+			places++
+		}
+	}
+	if len(missed[0])+len(missed[1]) == 0 {
+		return
+	}
+	at := 0
+	for i := range stops {
+		s := &stops[i]
+		if s.finds == 0 {
+			continue
+		}
+		of := []int{at % kinds}
+		for k := at + places; k < kinds; k += places {
+			of = append(of, k)
+		}
+		for j := range s.places {
+			fill(s, j, of...)
+		}
+		at++
+	}
 }
 
 func compileAdventure(c *compiler) genrePlay {
@@ -222,7 +281,7 @@ func compileAdventure(c *compiler) genrePlay {
 		}
 		var ready, opened []gameir.Action
 		for j, sp := range s.places {
-			v := visit{c: c, stop: s, spot: sp, step: i + 1, find: seen % len(n.Goodies)}
+			v := visit{c: c, stop: s, spot: sp, step: i + 1, stops: len(stops)}
 			if sp.photo > 0 {
 				v.photo = n.Photos[sp.photo-1]
 			}
@@ -230,7 +289,9 @@ func compileAdventure(c *compiler) genrePlay {
 				v.later = n.Photos[k]
 			}
 			seen++
-			v.goodie, v.goodieArt = n.Goodies[v.find], goodieArt[v.find]
+			for _, k := range sp.finds {
+				v.goodies, v.arts = append(v.goodies, n.Goodies[k]), append(v.arts, goodieArt[k])
+			}
 			if line := told[i].enter; line != "" {
 				v.kind.Enter = line
 			}
@@ -275,7 +336,7 @@ func compileAdventure(c *compiler) genrePlay {
 		if line := told[0].enter; line != "" {
 			enter = line
 		}
-		c.rules[0].Actions = []gameir.Action{{Type: "play_sound", AssetID: themeAsset}, {Type: "show_text", Value: c.say(enter, first, Actor{}, 0)}}
+		c.rules[0].Actions = []gameir.Action{{Type: "play_sound", AssetID: themeAsset}, {Type: "show_text", Value: c.say(enter, first)}}
 	}
 	c.surprise(stops)
 	c.sceneryAlong(stops)
@@ -301,6 +362,11 @@ func compileAdventure(c *compiler) genrePlay {
 	exp.Pacing.TargetSessionSec = clampInt(secs, 10, 1200)
 	exp.Pacing.FirstRewardWithinSec = 8
 	c.failure(exp)
+	if n.Lives > 0 {
+		// Trouble swings where the hero has to pass. Time to get past it after
+		// a bump, so that one meeting costs one life.
+		exp.Failure.InvulnerableMs = journeyGraceMs
+	}
 	c.hint(exp, "Touch where to go. A golden ring shows what is next")
 	c.exp = exp
 	return genrePlay{hero: hero, goodieArt: goodieArt, bindings: []bindingSpec{{"move", "drag"}, {"move", "tap"}},
@@ -501,12 +567,13 @@ func ring(id string, at []float64, size float64) gameir.Entity {
 // visit builds one place.
 type visit struct {
 	spot
-	c         *compiler
-	stop      *stop
-	step      int
-	find      int
-	goodie    Actor
-	goodieArt string
+	c           *compiler
+	stop        *stop
+	step, stops int
+	// goodies are the things to find here, one for each, and arts their
+	// pictures.
+	goodies []Actor
+	arts    []string
 	// photo is the creator's own picture of this place, if they have one.
 	photo string
 	// later is another picture, for a journey with more of them than
@@ -596,7 +663,7 @@ func (v *visit) scenery() string {
 	ready.Position = v.parked()
 	c.entities = append(c.entities, ready, hello)
 	c.on("region_entered", hello.ID, []gameir.Action{
-		{Type: "show_text", Value: c.say(v.kind.Ask, v.spot, v.goodie, v.stop.finds)},
+		{Type: "show_text", Value: c.say(v.kind.Ask, v.spot)},
 	})
 
 	// The bubble: one faint picture for each thing wanted, filled in as
@@ -609,9 +676,9 @@ func (v *visit) scenery() string {
 		Components: []string{}, Render: &gameir.Render{Shape: &gameir.Shape{Type: "rounded_rect", Fill: "#ffffff", Stroke: "#2b2140", StrokeWidth: f64(3), CornerRadius: f64(20)}}})
 	for i := 0; i < v.stop.finds; i++ {
 		at := v.at([2]float64{bx - w/2 + 8 + gap*(float64(i)+0.5), by})
-		faint := picture(fmt.Sprintf("%s-%d", v.name("want"), i+1), v.goodieArt, at, 28, 28, 7)
+		faint := picture(fmt.Sprintf("%s-%d", v.name("want"), i+1), v.arts[i], at, 28, 28, 7)
 		faint.Render = &gameir.Render{Alpha: f64(0.28)}
-		c.entities = append(c.entities, faint, hidden(picture(fmt.Sprintf("%s-%d", v.name("got"), i+1), v.goodieArt, at, 30, 30, 8)))
+		c.entities = append(c.entities, faint, hidden(picture(v.got(i), v.arts[i], at, 30, 30, 8)))
 	}
 	return keeperArt
 }
@@ -619,9 +686,15 @@ func (v *visit) scenery() string {
 // things puts down what there is to find, in the open or under covers.
 func (v *visit) things() {
 	c := v.c
-	found := func(at string) []gameir.Action {
-		return append(c.catchFX(at),
-			gameir.Action{Type: "add_score", Target: "hero", Value: v.goodie.Points})
+	mixed := v.kinds() > 1
+	found := func(at string, i int) []gameir.Action {
+		out := append(c.catchFX(at),
+			gameir.Action{Type: "add_score", Target: "hero", Value: v.goodies[i].Points})
+		if mixed {
+			// Of several kinds, the bubble fills in the one that was found.
+			out = append(out, show(v.got(i)))
+		}
+		return out
 	}
 	count := gameir.Action{Type: "add_variable", Variable: progressVar, Value: 1}
 	covers := v.stop.finds
@@ -631,11 +704,11 @@ func (v *visit) things() {
 	for i := 0; i < covers && v.stop.finds > 0; i++ {
 		at := v.at(v.lay.finds[i])
 		if v.kind.Task != "peek" {
-			e := touchable(fmt.Sprintf("%s-%d", v.name("find"), i+1), "pickup", v.goodieArt, at, findSize, 5)
+			e := touchable(fmt.Sprintf("%s-%d", v.name("find"), i+1), "pickup", v.arts[i], at, findSize, 5)
 			e.Components = []string{"collider", "collectible", "physics_body"}
 			e.Tweens = append(bob(i), wobble("offset_y", 0, -7, 700, i*130))
 			c.entities = append(c.entities, e)
-			c.on("collected", e.ID, append(found(e.ID), gameir.Action{Type: "destroy_entity", Target: e.ID}, count))
+			c.on("collected", e.ID, append(found(e.ID, i), gameir.Action{Type: "destroy_entity", Target: e.ID}, count))
 			continue
 		}
 		cover := touchable(fmt.Sprintf("%s-%d", v.name("cover"), i+1), "trigger", c.stock(v.kind.Cover, "prop"), at, coverSize, 5)
@@ -649,19 +722,35 @@ func (v *visit) things() {
 			})
 			continue
 		}
-		inside := hidden(picture(fmt.Sprintf("%s-%d", v.name("inside"), i+1), v.goodieArt, []float64{at[0], at[1] - 8}, 38, 38, 6))
+		// The empty one is the second, so what comes after it is one less.
+		thing := i
+		if i > 1 {
+			thing--
+		}
+		inside := hidden(picture(fmt.Sprintf("%s-%d", v.name("inside"), i+1), v.arts[thing], []float64{at[0], at[1] - 8}, 38, 38, 6))
 		inside.Tweens = []gameir.Tween{wobble("offset_y", 0, -8, 420, 0)}
 		c.entities = append(c.entities, inside)
-		c.on("region_entered", cover.ID, append(found(cover.ID), show(open.ID), show(inside.ID), v.park(cover.ID), count))
+		c.on("region_entered", cover.ID, append(found(cover.ID, thing), show(open.ID), show(inside.ID), v.park(cover.ID), count))
 	}
-	for i := 0; i < v.stop.finds; i++ {
-		id := fmt.Sprintf("%s-%d", v.name("got"), i+1)
-		c.at("found-"+id, v.stop.base+i+1, []gameir.Action{show(id)})
+	for i := 0; i < v.stop.finds && !mixed; i++ {
+		c.at("found-"+v.got(i), v.stop.base+i+1, []gameir.Action{show(v.got(i))})
 	}
 }
 
+func (v *visit) got(i int) string { return fmt.Sprintf("%s-%d", v.name("got"), i+1) }
+
+// kinds is how many kinds of thing there are to find here.
+func (sp spot) kinds() int {
+	seen := map[int]bool{}
+	for _, k := range sp.finds {
+		seen[k] = true
+	}
+	return len(seen)
+}
+
 // trouble puts in what gets in the way: one that swings up and down, and
-// when the game is not going easy, another that swings from side to side.
+// when the game is not going easy, or there are more kinds than places,
+// another that swings from side to side.
 func (v *visit) trouble(art []string, i int) {
 	for k := 0; k < v.troubles(); k++ {
 		t := v.lay.trouble[k]
@@ -677,17 +766,31 @@ func (v *visit) trouble(art []string, i int) {
 }
 
 func (v *visit) troubles() int {
-	if v.c.n.Risk == "normal" {
+	if v.c.n.Risk == "normal" || len(v.c.n.Hazards) >= v.stops {
 		return 2
 	}
 	return 1
+}
+
+// lastTrouble is a kind of trouble that a journey of two places has no room
+// for until the things there are found, or -1.
+func (v *visit) lastTrouble() int {
+	if v.stops == 2 && v.step == 2 && len(v.c.n.Hazards) > 2 {
+		return 2
+	}
+	return -1
 }
 
 // ready is what happens when everything here is found: the keeper is the
 // next thing to reach.
 func (v *visit) ready() []gameir.Action {
 	at := v.at(v.lay.keeper)
-	return []gameir.Action{show(v.name("ring")), v.park(v.name("hello")), send(v.name("ready"), at)}
+	out := []gameir.Action{show(v.name("ring")), v.park(v.name("hello")), send(v.name("ready"), at)}
+	if k := v.lastTrouble(); k >= 0 {
+		art := v.c.sprite(v.c.n.Hazards[k], fmt.Sprintf("hazard%d-art", k+1), "hazard")
+		out = append(out, gameir.Action{Type: "set_asset", Target: v.name("trouble") + "-1", AssetID: art})
+	}
+	return out
 }
 
 // open adds the keeper's thanks and the ways on, and returns what opens
@@ -696,7 +799,7 @@ func (v *visit) open(next *stop) []gameir.Action {
 	c := v.c
 	thanks := []gameir.Action{
 		{Type: "emit_particles", Target: v.name("ready"), Value: 26},
-		{Type: "show_text", Value: c.say(v.kind.Done, v.spot, v.goodie, v.stop.finds)},
+		{Type: "show_text", Value: c.say(v.kind.Done, v.spot)},
 		{Type: "add_score", Target: "hero", Value: 2},
 		hide(v.name("ring")), hide(v.name("keeper")), show(v.name("keeper-done")),
 		v.park(v.name("ready")),
@@ -760,33 +863,28 @@ func (v *visit) open(next *stop) []gameir.Action {
 		c.on("region_entered", id, []gameir.Action{
 			{Type: "play_sound", AssetID: c.sound(sfxPop)},
 			{Type: "enter_place", Value: w.to.id},
-			{Type: "show_text", Value: c.arrival(*w.to, next)},
+			{Type: "show_text", Value: c.arrival(*w.to)},
 		})
 	}
 	return opened
 }
 
 // arrival is the line for arriving at a place.
-func (c *compiler) arrival(to spot, s *stop) string {
+func (c *compiler) arrival(to spot) string {
 	stops := c.n.plan()
 	told := storyMoments(c.n.Story, len(stops))
 	line := to.kind.Enter
-	seen, find := 0, 0
 	for i := range stops {
 		for _, sp := range stops[i].places {
-			if sp.id == to.id {
-				find = seen % len(c.n.Goodies)
-				if own := told[i].enter; own != "" {
-					line = own
-				}
+			if own := told[i].enter; sp.id == to.id && own != "" {
+				line = own
 			}
-			seen++
 		}
 	}
 	if to.keeper != nil {
 		to.kind.Keeper = to.keeper.Name
 	}
-	return c.say(line, to, c.n.Goodies[find], s.finds)
+	return c.say(line, to)
 }
 
 // finale fills the last place with everyone met on the way.
@@ -852,18 +950,56 @@ func (c *compiler) sceneryAlong(stops []stop) {
 }
 
 // say fills in a line of the journey.
-func (c *compiler) say(line string, at spot, thing Actor, n int) string {
-	things := thing.Name
-	if n != 1 {
-		things = plural(things)
-	}
+func (c *compiler) say(line string, at spot) string {
+	counted, things := c.n.wanted(at.finds)
+	line = strings.ReplaceAll(line, "{n} {things}", counted)
 	hero := Spoken(c.n.Hero.Name)
 	keeper := at.kind.Keeper
-	line = strings.NewReplacer("{hero}", hero, "{keeper}", keeper, "{n}", fmt.Sprint(n), "{things}", things).Replace(line)
+	line = strings.NewReplacer("{hero}", hero, "{keeper}", keeper, "{things}", things).Replace(line)
 	for _, v := range "aeiou" {
 		line = strings.ReplaceAll(strings.ReplaceAll(line, " a "+string(v), " an "+string(v)), "A "+string(v), "An "+string(v))
 	}
 	return clip(Voiced(line, hero), MaxStoryLine)
+}
+
+// wanted is what a place asks for in words: "3 shells" and "shells", or
+// "2 shells and 1 pearl" and "shells and pearls".
+func (n normalized) wanted(finds []int) (counted, things string) {
+	var kinds []int
+	each := map[int]int{}
+	for _, k := range finds {
+		if each[k]++; each[k] == 1 {
+			kinds = append(kinds, k)
+		}
+	}
+	if len(kinds) == 1 {
+		name := n.Goodies[kinds[0]].Name
+		if len(finds) != 1 {
+			name = plural(name)
+		}
+		return fmt.Sprintf("%d %s", len(finds), name), name
+	}
+	var some, names []string
+	for _, k := range kinds {
+		name := n.Goodies[k].Name
+		names = append(names, plural(name))
+		if each[k] != 1 {
+			name = plural(name)
+		}
+		some = append(some, fmt.Sprintf("%d %s", each[k], name))
+	}
+	if counted, things = andList(some), andList(names); len(counted) > 48 || len(things) == 0 {
+		return fmt.Sprintf("%d things", len(finds)), "things"
+	}
+	return counted, things
+}
+
+// andList is "a, b and c".
+func andList(words []string) string {
+	if len(words) < 2 {
+		return strings.Join(words, "")
+	}
+	return strings.Join(words[:len(words)-1], ", ") + " and " + words[len(words)-1]
 }
 
 // sentences starts every sentence with a capital.

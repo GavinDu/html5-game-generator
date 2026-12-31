@@ -17,10 +17,10 @@ import (
 )
 
 // Content kit limits. Every picture is in the game, whatever the way to
-// play: the least roomy one has a hero, two hazards and a row of scenery.
+// play: the least roomy one has a hero, a few hazards and a row of scenery.
 const (
 	MaxContentAssets   = 12
-	MaxContentImages   = recipe.MaxHazards + recipe.MaxScenery + 1
+	MaxContentImages   = 10
 	MaxCaptionRunes    = 80
 	MaxNoteRunes       = 280
 	MaxContentTitle    = 60
@@ -345,18 +345,9 @@ func roleOf(doc *model.DesignDoc, sprite string) (string, *recipe.Actor) {
 }
 
 // noRoom reports a pinned role that a game has no more room for: friends
-// are met only on an adventure and only where nobody lives yet, and an
-// adventure shows one kind of thing in each place. What does not fit is
-// shown as scenery.
-func noRoom(r *recipe.Recipe, role string) bool {
-	switch role {
-	case "friend":
-		return true
-	case "goodie":
-		return r.Genre == recipe.GenreAdventure && len(r.Goodies) >= recipe.FindSpots(r.Trail)
-	}
-	return false
-}
+// are met only on an adventure and only where nobody lives yet. Whoever does
+// not fit is shown as scenery.
+func noRoom(role string) bool { return role == "friend" }
 
 // GistProblems reports every way a design loses the creator's gist,
 // worded so a model can fix it. Nil for a design with no gist.
@@ -382,7 +373,7 @@ func GistProblems(doc *model.DesignDoc) []string {
 		role, actor := roleOf(doc, s.ElementID)
 		picture := s.Picture
 		switch {
-		case s.RoleFrom == "creator" && role != s.Role && !(role == "scenery" && noRoom(r, s.Role)):
+		case s.RoleFrom == "creator" && role != s.Role && !(role == "scenery" && noRoom(s.Role)):
 			p = append(p, fmt.Sprintf("%s (sprite %s) must be the %s, as the creator chose", s.Name, s.ElementID, s.Role))
 		case picture && role == "":
 			p = append(p, fmt.Sprintf("%s (sprite %s) is from the creator's pictures and must be in the game; give it a role", s.Name, s.ElementID))

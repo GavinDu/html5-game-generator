@@ -129,7 +129,7 @@ var (
 const (
 	// MaxGoodies is one kind for each thing in the pool that falls.
 	MaxGoodies   = 4
-	MaxHazards   = 2
+	MaxHazards   = 3
 	MinCatchGoal = 5
 	MaxCatchGoal = 30
 	MinSurvive   = 15
