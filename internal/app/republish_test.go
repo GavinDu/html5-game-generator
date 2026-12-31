@@ -234,6 +234,20 @@ func TestGamesMadeOnTheLiveAppSurviveARepublish(t *testing.T) {
 	first.must("POST", "/v1/games/"+two+"/visibility", "leo", map[string]any{"visibility": "public"}, nil)
 	first.stop()
 
+	// The old server can finish saving a game just after the new one read the
+	// database. The new one takes it in when it next looks.
+	second.wait("took in the last games", func() bool {
+		for _, id := range []string{one, two, secret} {
+			owner := "mia"
+			if id == two {
+				owner = "leo"
+			}
+			if code, _ := second.ask("GET", "/v1/games/"+id+"/package", owner, nil); code != http.StatusOK {
+				return false
+			}
+		}
+		return true
+	})
 	if got := second.feed(); !slices.Equal(got, want) {
 		t.Fatalf("feed after the republish %v, want %v", got, want)
 	}

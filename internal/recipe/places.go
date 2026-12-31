@@ -30,7 +30,7 @@ type PlaceKind struct {
 	// when the task is done. {hero}, {keeper}, {n} and {things} are filled in.
 	Enter, Ask, Done string
 	// Next are the places a journey that starts here goes through by
-	// default; the two in the middle are a choice.
+	// default; the two before the last are a choice.
 	Next []string
 }
 
@@ -55,19 +55,19 @@ var placeKinds = []PlaceKind{
 		Done: "Welcome, {hero}! The gate is open!", Next: []string{"reef", "kelp", "grotto"}},
 	{ID: "moon", Name: "The moon", Task: "bring", Keeper: "robot", Ground: true,
 		Enter: "One small hop! {hero} is on the moon.", Ask: "Beep! I lost {n} {things}.",
-		Done: "Beep boop! All fixed, {hero}!", Next: []string{"snowfield", "sweets", "meadow"}},
+		Done: "Beep boop! All fixed, {hero}!", Next: []string{"hollow", "snowfield", "sweets", "meadow"}},
 	{ID: "meadow", Name: "Sunny meadow", Task: "bring", Keeper: "unicorn", Ground: true,
 		Enter: "A sunny meadow! Who is that by the path?", Ask: "Have you seen my {n} {things}?",
-		Done: "You found them! What a friend!", Next: []string{"hollow", "sweets", "moon"}},
+		Done: "You found them! What a friend!", Next: []string{"snowfield", "hollow", "sweets", "moon"}},
 	{ID: "sweets", Name: "Candy hills", Task: "peek", Keeper: "bear", Cover: "present", Ground: true,
 		Enter: "Candy hills! What is in the presents?", Ask: "Open the presents. I need {n} {things}!",
-		Done: "Yum and thank you, {hero}!", Next: []string{"meadow", "snowfield", "moon"}},
+		Done: "Yum and thank you, {hero}!", Next: []string{"hollow", "meadow", "snowfield", "moon"}},
 	{ID: "hollow", Name: "Pumpkin hollow", Task: "peek", Keeper: "little ghost", Cover: "present", Ground: true,
 		Enter: "It is dark here. {hero} is brave.", Ask: "Boo! Help me find {n} {things}?",
-		Done: "Hee hee! You are not scared at all!", Next: []string{"meadow", "sweets", "moon"}},
+		Done: "Hee hee! You are not scared at all!", Next: []string{"snowfield", "meadow", "sweets", "moon"}},
 	{ID: "snowfield", Name: "Snowfield", Task: "bring", Keeper: "penguin", Ground: true,
 		Enter: "Brrr! Fresh snow, and small footprints.", Ask: "My {n} {things} are in the snow!",
-		Done: "Hooray! Belly slide!", Next: []string{"hollow", "sweets", "moon"}},
+		Done: "Hooray! Belly slide!", Next: []string{"meadow", "hollow", "sweets", "moon"}},
 }
 
 // PlaceIDs are the places a trail can go through.
@@ -155,8 +155,9 @@ func DefaultTrail(start string, goal int) []Place {
 }
 
 // TrailThrough is the journey through the places a creator picked, in the
-// order they picked them. One place alone starts from start; when it is
-// start, that is the default journey (nil). With four or more, the two
+// order they picked them. One place alone is where the journey from start
+// ends up, with another on the way; when it is start, that is the default
+// journey (nil). With four or more, the two
 // before the last are a choice, as on the default journey, when both have
 // something to find.
 func TrailThrough(picks []string, start string) []Place {
@@ -164,7 +165,16 @@ func TrailThrough(picks []string, start string) []Place {
 		if start == picks[0] {
 			return nil
 		}
-		picks = []string{start, picks[0]}
+		way := []string{start, picks[0]}
+		if k, ok := LookupPlace(start); ok {
+			for _, id := range k.Next {
+				if id != picks[0] {
+					way = []string{start, id, picks[0]}
+					break
+				}
+			}
+		}
+		picks = way
 	}
 	var out []Place
 	for i := 0; i < len(picks); i++ {
@@ -190,18 +200,6 @@ func FindStops(trail []Place) int {
 			n++
 		}
 	}
-	return n
-}
-
-// FindSpots is how many places of a trail have something to find, the two
-// of a choice both counted: as many kinds of thing as a journey can show.
-func FindSpots(trail []Place) int {
-	n := 0
-	eachPlace(trail, func(_ string, p *Place) {
-		if k, ok := LookupPlace(p.Scene); ok && k.Task != "turn" {
-			n++
-		}
-	})
 	return n
 }
 

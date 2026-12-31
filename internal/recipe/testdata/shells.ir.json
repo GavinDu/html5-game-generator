@@ -5860,7 +5860,7 @@
     "failure": {
       "mode": "health",
       "health": 5,
-      "invulnerableMs": 1200
+      "invulnerableMs": 2400
     },
     "pacing": {
       "targetSessionSec": 51,

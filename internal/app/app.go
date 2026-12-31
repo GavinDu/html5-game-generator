@@ -61,7 +61,8 @@ func Run() {
 	// Persisted goroutines cannot resume across restarts. Retire orphaned
 	// queued/running work before accepting creator requests; awaiting-confirm
 	// questionnaires and completed releases remain intact.
-	if interrupted := pipeline.RecoverInterruptedJobs(st); interrupted > 0 {
+	// With a database the server this one replaces may still be finishing some.
+	if interrupted := live.recoverJobs(st); interrupted > 0 {
 		log.Printf("recovered %d interrupted generation job(s) as failed", interrupted)
 	}
 	runner := pipeline.NewRunner(st)

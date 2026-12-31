@@ -61,7 +61,7 @@ func Schema(sprites []string) map[string]any {
 			"pitch":   str("one sentence that sells the game"),
 			"hero":    actor("the character the player moves", false),
 			"goodies": map[string]any{"type": "array", "items": actor("something to catch", true), "description": "0 to 4 kinds of things to catch"},
-			"hazards": map[string]any{"type": "array", "items": actor("something to avoid", false), "description": "0 to 2 kinds of things to dodge"},
+			"hazards": map[string]any{"type": "array", "items": actor("something to avoid", false), "description": "0 to 3 kinds of things to dodge"},
 			"goal":    map[string]any{"type": "integer", "description": "with goodies: how many to catch to win (5 to 30); hazards only: seconds to survive (15 to 90)"},
 			"lives":   map[string]any{"type": "integer", "description": "hits allowed before losing, 1 to 5; 0 when there are no hazards"},
 			"pace":    map[string]any{"type": "string", "enum": Paces},

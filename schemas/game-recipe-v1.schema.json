@@ -96,7 +96,7 @@
       "type": "array"
     },
     "hazards": {
-      "description": "0 to 2 kinds of things to dodge",
+      "description": "0 to 3 kinds of things to dodge",
       "items": {
         "additionalProperties": false,
         "description": "something to avoid",

@@ -35,12 +35,11 @@ func PinJourney(doc *model.DesignDoc, j Journey, length string) {
 		r.Trail = recipe.TrailThrough(j.Trail, recipe.StartPlace(r.Scene))
 	}
 	r.FillTrail()
+	if length == "" && r.Goal == 3*finds["regular"] {
+		length = "regular" // what an open length means, however many places
+	}
 	if n, ok := finds[length]; ok {
 		r.Goal = n * recipe.FindStops(r.Trail)
-	}
-	// Each place asks for one kind of thing. More kinds than places look on.
-	if n := max(1, recipe.FindSpots(r.Trail)); len(r.Goodies) > n {
-		r.Goodies = append([]recipe.Actor(nil), r.Goodies[:n]...)
 	}
 	pinnedScenery := map[string]bool{}
 	var friends []model.Element
