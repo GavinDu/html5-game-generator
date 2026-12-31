@@ -100,3 +100,42 @@ func TestAnAdventureIsNotItsOwnHero(t *testing.T) {
 		}
 	}
 }
+
+// Whoever the story is about finding waits in the last place, whatever order
+// the pictures came in, and everyone else is met before.
+func TestWhoeverIsLostIsFoundLast(t *testing.T) {
+	box := &[4]float64{0, 0, 1, 1}
+	el := func(id, label, kind string) model.Element {
+		return model.Element{ID: id, Label: label, Kind: kind, Box: box, SourceRef: "asset_" + id}
+	}
+	els := []model.Element{el("el_1", "dog", "character"), el("el_2", "horse", "character"), el("el_3", "cat", "character"), el("el_4", "ball", "prop")}
+	gist := &model.Gist{Subjects: []model.GistSubject{
+		{Asset: 0, ElementID: "el_1", Picture: true, Name: "dog", NameFrom: "creator", Role: "hero", RoleFrom: "creator"},
+		{Asset: 1, ElementID: "el_2", Picture: true, Name: "horse", NameFrom: "creator", Role: "friend", RoleFrom: "creator", Last: true},
+		{Asset: 2, ElementID: "el_3", Picture: true, Name: "cat", NameFrom: "creator", Role: "friend", RoleFrom: "creator"},
+		{Asset: 3, ElementID: "el_4", Picture: true, Name: "ball", NameFrom: "creator", Role: "goodie", RoleFrom: "creator"},
+	}}
+	for _, scene := range []string{"ocean", "space", "garden", "home"} {
+		doc, _, err := Heuristic{}.Specify(context.Background(), SpecRequest{Elements: els, Gist: gist, Scene: scene, Genre: recipe.GenreAdventure})
+		if err != nil {
+			t.Fatal(err)
+		}
+		doc.Gist = gist
+		for pass := 0; pass < 2; pass++ {
+			PinJourney(doc, Journey{}, "regular")
+			trail := doc.Recipe.Trail
+			end, met := trail[len(trail)-1].Keeper, 0
+			for _, k := range doc.Recipe.Keepers() {
+				if k.Name == "cat" || k.Name == "horse" {
+					met++
+				}
+			}
+			if end == nil || end.Name != "horse" || met != 2 {
+				t.Fatalf("%s pass %d: the end is %+v, met %d, trail %+v", scene, pass, end, met, trail)
+			}
+		}
+		if problems := ValidateDesign(doc); len(problems) > 0 {
+			t.Errorf("%s: %v", scene, problems)
+		}
+	}
+}

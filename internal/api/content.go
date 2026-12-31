@@ -58,6 +58,9 @@ func contentProblem(k *model.ContentKit) string {
 		if err := media.ValidPersonCut(a.Figure); err != nil {
 			return fmt.Sprintf("assets[%d].%s", n, err)
 		}
+		if a.At != "" && (a.At != "end" || a.Role != "friend") {
+			return fmt.Sprintf("assets[%d].at can only be end, for a friend", n)
+		}
 		if a.Role != "" {
 			if !slices.Contains(creative.ContentRoles, a.Role) {
 				return fmt.Sprintf("assets[%d].role must be one of %s", n, strings.Join(creative.ContentRoles, ", "))
@@ -80,6 +83,9 @@ func contentProblem(k *model.ContentKit) string {
 	}
 	if len(k.Story) > recipe.MaxStory {
 		return fmt.Sprintf("story can have at most %d beats", recipe.MaxStory)
+	}
+	if k.StoryFrom != "" && k.StoryFrom != creative.StorySuggested {
+		return "story_from can only be " + creative.StorySuggested
 	}
 	for i, b := range k.Story {
 		if strings.TrimSpace(b) == "" {
@@ -136,9 +142,9 @@ type decodedContent struct {
 // ingest upload) and returns the pipeline's input. The error is the
 // creator's input problem.
 func decodeContent(k *model.ContentKit) (*decodedContent, error) {
-	out := &decodedContent{input: &pipeline.ContentInput{Story: k.Story, Title: k.Title, Mood: k.Mood}, pictures: map[string][]byte{}}
+	out := &decodedContent{input: &pipeline.ContentInput{Story: k.Story, StoryFrom: k.StoryFrom, Title: k.Title, Mood: k.Mood}, pictures: map[string][]byte{}}
 	for i, a := range k.Assets {
-		piece := pipeline.ContentPiece{Caption: a.Caption, Text: a.Text, Role: a.Role, Figure: a.Figure}
+		piece := pipeline.ContentPiece{Caption: a.Caption, Text: a.Text, Role: a.Role, Figure: a.Figure, At: a.At}
 		if a.Image != nil && strings.TrimSpace(a.Image.DataURL) != "" {
 			img, err := media.DecodeDataURL(a.Image.DataURL)
 			if err != nil {

@@ -110,7 +110,11 @@ type ContentKit struct {
 	// Story is the creator's plot beats, in order; each is kept word for
 	// word as a line of the game's story.
 	Story []string `json:"story,omitempty"`
-	Title string   `json:"title,omitempty"`
+	// StoryFrom is "suggested" when the client made the story by rule from
+	// what the pictures show, and the creator let it stand. The lines are
+	// kept all the same, and never said to be the creator's.
+	StoryFrom string `json:"story_from,omitempty"`
+	Title     string `json:"title,omitempty"`
 	// Mood is the music mood (adventurous, calm, spooky, playful).
 	Mood string `json:"mood,omitempty"`
 }
@@ -126,6 +130,9 @@ type ContentAsset struct {
 	// Figure says that the picture is of a person whom its edge cuts off, and
 	// how much of them it shows: head, chest, waist or knees.
 	Figure string `json:"figure,omitempty"`
+	// At is "end" for a friend the story is about finding: they wait in the
+	// last place of an adventure.
+	At string `json:"at,omitempty"`
 }
 
 // Gist is the part of a creator's content a generated game must keep.
@@ -133,8 +140,10 @@ type Gist struct {
 	Subjects []GistSubject `json:"subjects"`
 	// Story is the creator's beats, word for word, in order.
 	Story []string `json:"story,omitempty"`
-	Title string   `json:"title,omitempty"`
-	Mood  string   `json:"mood,omitempty"`
+	// StoryFrom is suggested when a client wrote them by rule.
+	StoryFrom string `json:"story_from,omitempty"`
+	Title     string `json:"title,omitempty"`
+	Mood      string `json:"mood,omitempty"`
 	// MoodFrom is creator when the creator named the mood, inferred when
 	// it was read from their words.
 	MoodFrom string `json:"mood_from,omitempty"`
@@ -160,7 +169,9 @@ type GistSubject struct {
 	// words for one read from their notes ("scared of the vacuum"), which
 	// is a strong hint a generator may override.
 	RoleFrom string `json:"role_from,omitempty"`
-	Detail   string `json:"detail,omitempty"`
+	// Last says that an adventure ends with them.
+	Last   bool   `json:"last,omitempty"`
+	Detail string `json:"detail,omitempty"`
 }
 
 // LLMUsage records one model call's provider, tokens, cost and latency.

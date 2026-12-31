@@ -78,6 +78,11 @@ func FindGaps(doc *model.DesignDoc, req SpecRequest, pictures func(ref string) [
 	if doc == nil || doc.Recipe == nil {
 		return GapRequest{}, false
 	}
+	if doc.Gist != nil && doc.Gist.StoryFrom == StorySuggested {
+		// The app read the pictures on the phone and planned the whole game
+		// there, so nothing is left to ask a model.
+		return GapRequest{}, false
+	}
 	r := doc.Recipe
 	out := GapRequest{Idea: strings.TrimSpace(req.Intent), Title: r.Title, Scene: r.Scene, Mood: doc.MusicMood,
 		TitleOpen: req.Title == "" && (doc.Gist == nil || doc.Gist.Title == ""),

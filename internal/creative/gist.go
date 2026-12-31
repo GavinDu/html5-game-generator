@@ -548,13 +548,18 @@ func sameLine(a, b string) bool {
 	return strings.EqualFold(strings.TrimSpace(a), strings.TrimSpace(b))
 }
 
-// StoryLines restates a design's story with who wrote each line.
+// StorySuggested marks a story that a client made by rule from what the
+// creator's pictures show, and that the creator let stand.
+const StorySuggested = "suggested"
+
+// StoryLines restates a design's story with who wrote each line. A suggested
+// one is kept like a creator's own and is still not said to be theirs.
 func StoryLines(doc *model.DesignDoc) []model.StoryLine {
 	if doc == nil || doc.Recipe == nil || len(doc.Recipe.Story) == 0 {
 		return nil
 	}
 	var beats []string
-	if doc.Gist != nil {
+	if doc.Gist != nil && doc.Gist.StoryFrom != StorySuggested {
 		beats = doc.Gist.Story
 	}
 	out := make([]model.StoryLine, 0, len(doc.Recipe.Story))
