@@ -49,7 +49,7 @@ func answer(p Pick, question, id string) (Pick, string) {
 	case "catch":
 		p.Catch = []string{id}
 	case "dodge":
-		p.Dodge = id
+		p.Dodge = []string{id}
 	case "trail":
 		p.Trail = []string{id}
 	case "meet":
@@ -118,7 +118,7 @@ func TestDefaultsAreWhatSkippingMeans(t *testing.T) {
 
 // A cast from anywhere keeps its art and gets words of its own.
 func TestCreatorsCanMixACast(t *testing.T) {
-	pick := Pick{Play: "dodge", Pack: "snow", Hero: "more/robot", Catch: []string{"ocean/shell", "more/coin"}, Dodge: "more/crab"}
+	pick := Pick{Play: "dodge", Pack: "snow", Hero: "more/robot", Catch: []string{"ocean/shell", "more/coin"}, Dodge: []string{"more/crab"}}
 	r := made(t, pick, "")
 	if r.Title != "Robot and the Shells" {
 		t.Errorf("title %q", r.Title)
@@ -130,7 +130,7 @@ func TestCreatorsCanMixACast(t *testing.T) {
 	if strings.ContainsAny(told, "{}") {
 		t.Errorf("words left open: %q", told)
 	}
-	for _, bad := range []Pick{{Hero: "ocean/shell"}, {Hero: "more/car", Catch: []string{"more/robot"}}, {Dodge: "nope/nope"},
+	for _, bad := range []Pick{{Hero: "ocean/shell"}, {Hero: "more/car", Catch: []string{"more/robot"}}, {Dodge: []string{"nope/nope"}}, {Dodge: []string{"more/crab", "more/bee", "more/fire", "more/sock"}},
 		{Catch: []string{"more/coin", "more/gem", "more/heart", "more/apple", "more/bone"}}, {Level: "brutal"}, {Length: "forever"}, {Surprise: "cash"}, {Progress: "bar"},
 		{Trail: []string{"volcano"}}, {Trail: []string{"reef", "reef"}}, {Trail: []string{"ship", "reef", "kelp", "grotto", "castle", "moon"}},
 		{Meet: []string{"ocean/shell"}}, {Meet: []string{"more/cat", "more/dog", "more/bear", "more/frog"}}} {

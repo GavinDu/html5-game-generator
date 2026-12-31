@@ -12,11 +12,11 @@ list the way to play.
 
 | Page | Question | Answers | Default | What the answer changes |
 |---|---|---|---|---|
-| play | How do you play? (`play`) | catch and dodge, catch, dodge, tap, tap with care, adventure, gentle adventure, run the lanes, eat and grow, sort it | catch and dodge | the controls, which roles the game has, how it is won and lost |
+| play | How do you play? (`play`) | adventure, gentle adventure, then under Advanced: catch and dodge, catch, dodge, tap, tap with care, run the lanes, eat and grow, sort it | adventure | the controls, which roles the game has, how it is won and lost |
 | world | Where does it happen? (`pack`) | space, ocean, garden, snacks, spooky night, snow day | space | the painted scene behind play, the music, the story's words, and the cast nobody picked |
 | cast | Who is the hero? (`hero`) | 22 characters | the world's own | who you play as, and the game's name |
-| cast | What do you collect? (`catch`, up to 2) | 26 things | the world's own two | what falls or drifts, and the story |
-| cast | What gets in the way? (`dodge`) | 17 troubles | the world's own | what costs a life |
+| cast | What do you collect? (`catch`, up to 4) | 26 things | the world's own two | what is found, falls or drifts, and the story. Every pick is in the game |
+| cast | What gets in the way? (`dodge`, up to 3) | 17 troubles | the world's own | what costs a life. Every pick is in the game |
 | cast | Where does the adventure go? (`trail`, up to 5, adventures only) | 10 places | the journey that starts in the world | the places, in the order they were picked |
 | cast | Who do you meet? (`meet`, up to 3, adventures only) | the same 22 characters | whoever lives there | who needs help on the way |
 | feel | How hard is it? (`level`) | easy, just right, tricky | just right | speed (calm, normal, fast), lives (5, 3, 2) and whether hazards hold back |
@@ -26,6 +26,12 @@ list the way to play.
 | look | How does it look? (`style`) | as drawn, sticker, pixel, neon, cozy | the best for the way to play | how the cast and the scene are drawn; never how it plays |
 
 A name is optional and is asked on the last page.
+
+An answer whose `advanced` is true belongs under Advanced in a client. A
+question's `most` is how many answers it takes now; `max` is how many it
+took before that (2 to collect, 1 to dodge), kept for apps that read it.
+What a creator picks is added to the pictures they put in the same part, up
+to `most` together.
 
 `TestEveryAnswerChangesTheGame` makes a game from each answer in every way
 to play and fails when two answers give the same one, so a question cannot

@@ -1,6 +1,7 @@
 package creative
 
 import (
+	"slices"
 	"strings"
 
 	"doodlequest/internal/model"
@@ -14,8 +15,11 @@ const playSurviveGoal = 30
 // Spare is ready-made art for the roles a way to play needs. An empty
 // Goodie falls back to a procedural star.
 type Spare struct {
-	Goodie model.Element
-	Hazard model.Element
+	// Catch and Dodge are what the creator picked. All of it is in the game,
+	// next to their own pictures, as far as there is room.
+	Catch, Dodge []model.Element
+	Goodie       model.Element
+	Hazard       model.Element
 	// Hero plays when nobody in the creator's own content does.
 	Hero model.Element
 }
@@ -82,6 +86,12 @@ func PinPlay(doc *model.DesignDoc, play string, spare Spare) {
 			}
 		}
 	}
+	if m.Goodies {
+		join(&r.Goodies, spare.Catch, 1, recipe.MaxGoodies)
+	}
+	if m.Hazards {
+		join(&r.Hazards, spare.Dodge, 0, recipe.MaxHazards)
+	}
 	if m.Hazards && len(r.Hazards) == 0 {
 		changed = true
 		if _, free := split(r.Goodies); m.Goodies && len(r.Goodies) > 1 && len(free) > 0 {
@@ -125,6 +135,16 @@ func PinPlay(doc *model.DesignDoc, play string, spare Spare) {
 	}
 }
 
+// join adds what a creator picked to a role, each thing once and no more
+// than the role holds.
+func join(role *[]recipe.Actor, picked []model.Element, points, most int) {
+	for _, e := range picked {
+		if len(*role) < most && !slices.ContainsFunc(*role, func(a recipe.Actor) bool { return a.Sprite == e.ID }) {
+			*role = append(*role, recipe.Actor{Name: e.Label, Sprite: e.ID, Points: points})
+		}
+	}
+}
+
 func without(list []recipe.Actor, drop recipe.Actor) []recipe.Actor {
 	out := make([]recipe.Actor, 0, len(list))
 	for _, a := range list {
@@ -138,7 +158,7 @@ func without(list []recipe.Actor, drop recipe.Actor) []recipe.Actor {
 // keepSpareElements lists the spare art a recipe uses among the design's
 // elements, where ART finds every sprite.
 func keepSpareElements(doc *model.DesignDoc, spare Spare) {
-	for _, e := range []model.Element{spare.Goodie, spare.Hazard, spare.Hero} {
+	for _, e := range slices.Concat([]model.Element{spare.Goodie, spare.Hazard, spare.Hero}, spare.Catch, spare.Dodge) {
 		if e.ID == "" {
 			continue
 		}

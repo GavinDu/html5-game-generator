@@ -16,7 +16,10 @@ const (
 	sortLineY    = 640.0
 	sortHeroSize = 72.0
 	sortBinY     = 744.0
-	sortMaxBins  = MaxGoodies + MaxHazards
+	// sortRow is how many baskets stand side by side; more are in two rows.
+	sortRow = 6
+	// Where two rows are.
+	sortBinsTop, sortBinsLow = 698.0, 790.0
 	// sortParkY is where the kinds that are not next wait, far enough above
 	// the screen that none drifts into it during a round.
 	sortParkY = -50000.0
@@ -112,33 +115,45 @@ func compileSort(c *compiler) genrePlay {
 			{Type: "set_velocity", Target: item(k), Value: []any{0, v}},
 		}
 	}
-	width := worldW / float64(len(kinds))
+	row := len(kinds)
+	if row > sortRow {
+		row = (row + 1) / 2
+	}
+	width := worldW / float64(row)
 	size := math.Min(104, width-10)
+	if row < len(kinds) {
+		size = 84
+	}
 	for k, it := range kinds {
-		y, speed := sortParkY-float64(k)*400, 0.0
+		drop, speed := sortParkY-float64(k)*400, 0.0
 		if k == order[0] {
-			y, speed = sortDropY, v
+			drop, speed = sortDropY, v
 		}
 		c.entities = append(c.entities, gameir.Entity{
-			ID: item(k), Kind: "obstacle", AssetID: it.art, Position: []float64{worldW / 2, y},
+			ID: item(k), Kind: "obstacle", AssetID: it.art, Position: []float64{worldW / 2, drop},
 			Size: []float64{sortItemSize, sortItemSize}, ZIndex: 1, Components: []string{"collider", "physics_body"},
 			Physics: sensorBody(speed, groupGoodie), Tweens: bob(k),
 		})
-		x := math.Round(width * (float64(k) + 0.5))
+		x, y := math.Round(width*(float64(k%row)+0.5)), sortBinY
+		if row < len(kinds) {
+			// A lower row with fewer in it stands in the middle.
+			y = []float64{sortBinsTop, sortBinsLow}[k/row]
+			x += math.Round(width / 2 * float64((k/row)*(2*row-len(kinds))))
+		}
 		plate, picture, glass := 0.6, 1.0, 0.12
 		c.entities = append(c.entities,
 			// A plate behind it, so a basket stands out from any scene.
 			gameir.Entity{
-				ID: bin(k) + "-plate", Kind: "decoration", Position: []float64{x, sortBinY}, Size: []float64{size, size}, Components: []string{},
+				ID: bin(k) + "-plate", Kind: "decoration", Position: []float64{x, y}, Size: []float64{size, size}, Components: []string{},
 				Render: &gameir.Render{Alpha: &plate, Shape: &gameir.Shape{Type: "rounded_rect", Fill: "#ffffff", CornerRadius: f64(18)}},
 			},
 			gameir.Entity{
-				ID: bin(k) + "-picture", Kind: "decoration", AssetID: it.art, Position: []float64{x, sortBinY},
+				ID: bin(k) + "-picture", Kind: "decoration", AssetID: it.art, Position: []float64{x, y},
 				Size: []float64{size * 0.66, size * 0.66}, ZIndex: 1, Components: []string{}, Render: &gameir.Render{Alpha: &picture},
 			},
 			// The basket itself, over its picture, takes the tap.
 			gameir.Entity{
-				ID: bin(k), Kind: "decoration", Position: []float64{x, sortBinY}, Size: []float64{size, size}, ZIndex: 2, Components: []string{},
+				ID: bin(k), Kind: "decoration", Position: []float64{x, y}, Size: []float64{size, size}, ZIndex: 2, Components: []string{},
 				Render: &gameir.Render{Alpha: &glass, Shape: &gameir.Shape{
 					Type: "rounded_rect", Fill: "#ffffff", Stroke: "#ffffff", StrokeWidth: f64(6), CornerRadius: f64(18)}},
 			})

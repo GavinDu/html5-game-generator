@@ -9,7 +9,9 @@ answers, like every other game, and needs no model.
 - **Touch where to go.** The hero walks (or swims) there at a steady speed.
   Holding and dragging leads them.
 - **Someone needs something.** A bubble over them shows what and how many,
-  filled in as it is found, so nobody has to read. In some places the
+  filled in as it is found, so nobody has to read. With several kinds of
+  thing picked, each place asks for its own kind, or for some of each when
+  there are more kinds than places. Every kind is met whichever way is taken. In some places the
   things are hidden, in clams or presents, and one is always empty.
 - **A golden ring shows what is next:** first who to go back to, then the
   way on.
@@ -18,7 +20,9 @@ answers, like every other game, and needs no model.
 - **The last place** opens its gate with everyone met on the way cheering.
 - **Trouble** swings through every place but the first. With *Just right* or
   *Easy* there is one, and each friend helped gives a heart back; *Tricky*
-  has two and gives none. A gentle adventure (`wander`) has no trouble and
+  has two and gives none. With two or three kinds of trouble picked they
+  take turns, and a place has two when there are more kinds than places to
+  meet them. After a bump nothing hurts for 2.4 seconds. A gentle adventure (`wander`) has no trouble and
   cannot be lost.
 
 ## What shapes it
@@ -35,7 +39,7 @@ answers, like every other game, and needs no model.
 
 With no `trail`, the journey starts where the world does and goes through
 the places that place lists (`PlaceKind.Next`). One picked place is where
-the journey ends up. With four or more, the two before the last are the
+the journey ends up, with another on the way. With four or more, the two before the last are the
 choice. A creator's own characters that play no other part are met on the
 way, so nobody they drew is left standing around. An idea that says it is
 an adventure, or that someone explores, becomes one.

@@ -92,8 +92,8 @@ func compileTap(c *compiler) genrePlay {
 		for k, h := range n.Hazards {
 			hazardArt[k] = c.sprite(h, fmt.Sprintf("hazard%d-art", k+1), "hazard")
 		}
-		starts := [][2]float64{{130, -260}, {265, -600}}
-		for i := 0; i < tapHazardPool; i++ {
+		starts := [][2]float64{{130, -260}, {265, -600}, {195, -940}}
+		for i := 0; i < max(tapHazardPool, len(n.Hazards)); i++ {
 			k := i % len(n.Hazards)
 			id := fmt.Sprintf("hazard-%d", i+1)
 			pos := starts[i]

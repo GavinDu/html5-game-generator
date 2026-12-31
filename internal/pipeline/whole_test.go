@@ -49,9 +49,6 @@ func TestNoGameShowsHalfOfSomebody(t *testing.T) {
 	for i, play := range templates.Plays {
 		genre, _, _ := recipe.LookupMechanic(play)
 		style := genre.Styles[i%len(genre.Styles)]
-		if play == "grow" {
-			style = "" // played as another genre, with other looks
-		}
 		// One after another: a slow test machine doesn't get through ten at
 		// once in the time that a job has here.
 		t.Run(play+" "+style, func(t *testing.T) {
@@ -73,7 +70,7 @@ func TestNoGameShowsHalfOfSomebody(t *testing.T) {
 				st.PutArtifact(id, src, croppedFigure(c.keep, color.NRGBA{uint8(200 - 30*k), uint8(90 + 40*k), 150, 255}), "image/png")
 				in.Assets = append(in.Assets, ContentPiece{Caption: c.name, Role: c.role, Figure: c.figure, Source: src})
 			}
-			job := NewRunner(st).CreateAndStartWith(game, nil, in.Title, nil, StartOptions{AutoConfirm: true, Content: in, Style: style,
+			job := NewRunner(st).CreateAndStartWith(game, nil, in.Title, nil, StartOptions{AutoConfirm: true, Content: in, Genre: genre.ID, Style: style,
 				Template: templates.Pick{Play: play}})
 			doc := waitPipelineStatus(t, st, job.ID, model.JobDone).DesignDoc
 			seen := map[string]bool{}

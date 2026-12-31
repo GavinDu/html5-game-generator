@@ -88,6 +88,10 @@ func compileFalling(c *compiler) genrePlay {
 			v *= lowRiskSpeed
 			starts = [][2]float64{{300, -760}, {90, -1180}}
 			pool, hitY = len(starts), -420
+			if len(n.Hazards) > pool {
+				// One of every kind, the third well after the others.
+				starts, pool = append(starts, [2]float64{200, -1600}), len(n.Hazards)
+			}
 		}
 		for i := 0; i < pool; i++ {
 			k := i % len(n.Hazards)

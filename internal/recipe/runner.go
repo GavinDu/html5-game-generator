@@ -13,7 +13,8 @@ const (
 	runGoodieSize = 48.0
 	runHazardSize = 60.0
 	runGoodiePool = 3
-	// runHazardPool is two, so one lane is always free of trouble.
+	// runHazardPool is two, so one lane is always free of trouble. A third
+	// kind takes the place of the first half way.
 	runHazardPool = 2
 	runRate       = 0.5
 	runStreaks    = 4
@@ -112,6 +113,9 @@ func compileRunner(c *compiler) genrePlay {
 					gameir.Action{Type: "destroy_entity", Target: id},
 				),
 			})
+		}
+		for k := runHazardPool; k < len(n.Hazards); k++ {
+			c.at("new-hazard", n.Goal/2, []gameir.Action{{Type: "set_asset", Target: fmt.Sprintf("hazard-%d", k-runHazardPool+1), AssetID: hazardArt[k]}})
 		}
 	}
 	c.bonus(bonusSize, groupGoodie, func(id string) gameir.Condition {
