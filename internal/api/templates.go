@@ -26,8 +26,10 @@ type questionView struct {
 	Step string `json:"step"`
 	// Plays are the ways to play the question is asked for; absent, all.
 	Plays []string `json:"plays,omitempty"`
-	// Max is how many answers can be picked.
+	// Max is how many answers can be picked. Most, when it is there, is the
+	// same for clients that can show and send more than they once could.
 	Max     int          `json:"max"`
+	Most    int          `json:"most,omitempty"`
 	Choices []choiceView `json:"choices"`
 }
 
@@ -60,6 +62,8 @@ type playView struct {
 	// creator's own cast (templates.Line).
 	Pitch  string   `json:"pitch"`
 	Titles []string `json:"titles"`
+	// Advanced says a client keeps it apart from the game it recommends.
+	Advanced bool `json:"advanced,omitempty"`
 }
 
 type packItemView struct {
@@ -174,7 +178,8 @@ func (s *Server) handleTemplates(w http.ResponseWriter, r *http.Request) {
 	for _, id := range templates.Plays {
 		g, m, _ := recipe.LookupMechanic(id)
 		line := templates.LineFor(m.ID)
-		v.Plays = append(v.Plays, playView{ID: m.ID, Name: m.Name, Summary: m.Blurb, Genre: g.ID, Styles: g.Styles, Pitch: line.Pitch, Titles: line.Titles})
+		v.Plays = append(v.Plays, playView{ID: m.ID, Name: m.Name, Summary: m.Blurb, Genre: g.ID, Styles: g.Styles, Pitch: line.Pitch, Titles: line.Titles,
+			Advanced: templates.Advanced(m.ID)})
 	}
 	for _, p := range templates.Packs() {
 		item := func(it templates.Item) packItemView {
@@ -196,7 +201,7 @@ func (s *Server) handleTemplates(w http.ResponseWriter, r *http.Request) {
 		v.Subjects = append(v.Subjects, subjectView{ID: sub.ID, Words: sub.Words, Alive: sub.Alive, Handy: sub.Handy, Broad: sub.Broad, Place: sub.Place, Goes: sub.Goes, Told: told(sub.Told())})
 	}
 	for _, q := range templates.Questions() {
-		qv := questionView{ID: q.ID, Prompt: q.Prompt, Default: q.Default, Step: q.Step, Plays: q.Plays, Max: q.Max}
+		qv := questionView{ID: q.ID, Prompt: q.Prompt, Default: q.Default, Step: q.Step, Plays: q.Plays, Max: q.Max, Most: q.Most}
 		for _, a := range q.Choices {
 			c := choiceView{ID: a.ID, Name: a.Name, Summary: a.Blurb, Plays: a.Plays, Words: a.Words, Own: templates.Own(q.ID, a.ID)}
 			if q.Step == "cast" {

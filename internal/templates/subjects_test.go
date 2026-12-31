@@ -43,7 +43,7 @@ func TestWhatGoesWithAPictureCanBePlayed(t *testing.T) {
 		for _, play := range s.Goes["play"] {
 			for _, pack := range s.Goes["pack"] {
 				p := Pick{Play: play, Pack: pack, Hero: s.Goes["hero"][0], Catch: s.Goes["catch"][:min(2, len(s.Goes["catch"]))],
-					Dodge: s.Goes["dodge"][0], Trail: s.Goes["trail"], Meet: s.Goes["meet"], Surprise: s.Goes["surprise"][0]}
+					Dodge: s.Goes["dodge"][:1], Trail: s.Goes["trail"], Meet: s.Goes["meet"], Surprise: s.Goes["surprise"][0]}
 				if r := made(t, p, ""); r.Mechanic() != play {
 					t.Errorf("%s: %s plays %s", s.ID, play, r.Mechanic())
 				}

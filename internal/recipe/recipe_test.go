@@ -147,12 +147,12 @@ func TestCompileDoesNotMutateRecipe(t *testing.T) {
 func TestCheckReportsEveryProblemAtOnce(t *testing.T) {
 	r := &recipe.Recipe{
 		Recipe: "2", Hero: recipe.Actor{Sprite: "bad sprite!"}, Pace: "turbo", Controls: "tilt", Sky: "blue",
-		Hazards: []recipe.Actor{{Name: "a"}, {Name: "b"}, {Name: "c", Points: 2}},
+		Hazards: []recipe.Actor{{Name: "a"}, {Name: "b"}, {Name: "c", Points: 2}, {Name: "d"}},
 	}
 	got := strings.Join(r.Check(), "\n")
 	for _, want := range []string{
 		`recipe must be "1"`, "title is required", "hero.name is required", `hero.sprite "bad sprite!"`,
-		"at most 2 hazards", "hazards[2].points is only for goodies", "pace must be one of",
+		"at most 3 hazards", "hazards[2].points is only for goodies", "pace must be one of",
 		"controls must be one of", "sky must be a hex color",
 	} {
 		if !strings.Contains(got, want) {

@@ -13,6 +13,8 @@ import (
 
 	"doodlequest/internal/api"
 	"doodlequest/internal/durable"
+	"doodlequest/internal/model"
+	"doodlequest/internal/pipeline"
 	"doodlequest/internal/store"
 )
 
@@ -22,6 +24,9 @@ type liveData struct {
 	db     *durable.DB
 	keeper *durable.Keeper
 	done   chan struct{}
+	// others are the unfinished jobs that this server did not start. The one
+	// it replaces may still finish them.
+	others map[string]bool
 }
 
 // databaseWakesWithin is how long a start waits for the database, which
@@ -169,7 +174,33 @@ func (l *liveData) settle() error {
 	return l.keeper.Flush(ctx)
 }
 
+// recoverJobs retires the jobs that no server works on any more. In a
+// publish the old server still runs while this one starts, and a game that it
+// finishes in that moment must not be overwritten with a failed one, so a job
+// that changed lately waits for followOthers.
+func (l *liveData) recoverJobs(st *store.MemoryStore) int {
+	if l == nil {
+		return pipeline.RecoverInterruptedJobs(st)
+	}
+	l.others = map[string]bool{}
+	for _, id := range pipeline.UnfinishedJobs(st) {
+		l.others[id] = true
+	}
+	return l.retireOthers(st, time.Now().Add(-quietFor))
+}
+
+// retireOthers marks the jobs of other servers that have not changed since
+// quietSince as interrupted.
+func (l *liveData) retireOthers(st *store.MemoryStore, quietSince time.Time) int {
+	return pipeline.RecoverJobs(st, func(job *model.Job) bool {
+		return l.others[job.ID] && job.UpdatedAt.Before(quietSince)
+	})
+}
+
 const (
+	// quietFor is how long another server's job goes without a change before
+	// it counts as interrupted.
+	quietFor    = time.Minute
 	followEvery = 15 * time.Second
 	// followFor is short because the database only sleeps, and stops costing
 	// compute time, when nobody asks it anything.
@@ -192,10 +223,15 @@ func (l *liveData) followOthers(st *store.MemoryStore) {
 			case <-l.done:
 				return
 			case <-until:
+				l.retireOthers(st, time.Now())
 				return
 			case <-tick.C:
 				if err := l.takeInOthers(st, seen); err != nil {
 					log.Printf("live data: could not look for games from the last server: %v", err)
+					continue
+				}
+				if n := l.retireOthers(st, time.Now().Add(-quietFor)); n > 0 {
+					log.Printf("recovered %d interrupted generation job(s) as failed", n)
 				}
 			}
 		}
@@ -218,6 +254,9 @@ func (l *liveData) takeInOthers(st *store.MemoryStore, seen map[string][32]byte)
 			return err
 		}
 		seen[key] = sum
+		if r.Kind == store.KindJob {
+			l.others[r.ID] = true
+		}
 	}
 	return nil
 }

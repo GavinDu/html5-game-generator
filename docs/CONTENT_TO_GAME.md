@@ -60,7 +60,7 @@ game: `intent`, `keywords`, `genre`, `style`, `auto_confirm`.
 | `assets` | 1 to 12; each is a picture (`image.data_url`) or a note (`text`), never both; at most 10 pictures. A picture may arrive with its subject already cut out (a PNG with a see-through background) |
 | `caption` | up to 80 characters; says what a picture is |
 | `text` | up to 280 characters |
-| `role` | `hero`, `goodie`, `hazard`, `scenery`, `friend` or `place`; one hero, at most 4 goodies, 2 hazards and 4 places. A `friend` is met on an adventure and looks on in any other game. A `place` is a picture that becomes the scene behind play |
+| `role` | `hero`, `goodie`, `hazard`, `scenery`, `friend` or `place`; one hero, at most 4 goodies, 3 hazards and 4 places. A `friend` is met on an adventure and looks on in any other game. A `place` is a picture that becomes the scene behind play |
 | `figure` | `head`, `chest`, `waist` or `knees`: the picture is of a person whom the photo cuts off, and this is how much of them it shows. `GET /v1/templates` says `limits.figures` when it is understood |
 | `at` | `end`, for a `friend` the story is about finding: an adventure ends with them. `GET /v1/templates` says `limits.plots` when this and `story_from` are understood |
 | `story` | up to 6 beats of up to 120 characters |

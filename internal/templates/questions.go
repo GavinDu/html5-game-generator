@@ -19,8 +19,10 @@ type Question struct {
 	// answer or the whole question means something for.
 	Choices []Answer
 	Plays   []string
-	// Max is how many answers can be picked (1 unless it says more).
-	Max int
+	// Max is how many answers can be picked (1 unless it says more). Most,
+	// where it is set, is the real limit: clients from before it only know
+	// how to show and send Max.
+	Max, Most int
 }
 
 // Answer is one choice.
@@ -82,8 +84,8 @@ func Questions() []Question {
 		{ID: "play", Step: "play", Prompt: "How do you play?", Default: Plays[0], Choices: plays, Max: 1},
 		{ID: "pack", Step: "world", Prompt: "Where does it happen?", Default: packs[0].ID, Choices: worlds, Max: 1},
 		{ID: "hero", Step: "cast", Prompt: "Who is the hero?", Choices: castAnswers("hero"), Max: 1},
-		{ID: "catch", Step: "cast", Prompt: "What do you collect?", Choices: castAnswers("goodie"), Plays: catching, Max: 2},
-		{ID: "dodge", Step: "cast", Prompt: "What gets in the way?", Choices: castAnswers("hazard"), Plays: dodging, Max: 1},
+		{ID: "catch", Step: "cast", Prompt: "What do you collect?", Choices: castAnswers("goodie"), Plays: catching, Max: 2, Most: recipe.MaxGoodies},
+		{ID: "dodge", Step: "cast", Prompt: "What gets in the way?", Choices: castAnswers("hazard"), Plays: dodging, Max: 1, Most: recipe.MaxHazards},
 		{ID: "trail", Step: "cast", Prompt: "Where does the adventure go?", Choices: places, Plays: exploring, Max: MaxTrail},
 		{ID: "meet", Step: "cast", Prompt: "Who do you meet?", Choices: castAnswers("hero"), Plays: exploring, Max: MaxMeet},
 		{ID: "level", Step: "feel", Prompt: "How hard is it?", Default: "normal", Choices: answers(creative.Levels), Max: 1},

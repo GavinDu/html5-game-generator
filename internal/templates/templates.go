@@ -25,7 +25,14 @@ import (
 
 // Plays are the ways to play offered to a creator, in order; the first is
 // the default. Each is a recipe mechanic.
-var Plays = []string{"dodge", "catch", "survive", "pop", "whack", "quest", "wander", "run", "grow", "sort"}
+var Plays = []string{"quest", "wander", "dodge", "catch", "survive", "pop", "whack", "run", "grow", "sort"}
+
+// Advanced reports whether a way to play is one a client keeps apart, for
+// creators who go looking for it. A new game is an adventure.
+func Advanced(play string) bool {
+	g, _, ok := recipe.LookupMechanic(play)
+	return ok && g.ID != recipe.GenreAdventure
+}
 
 // MaxTitleRunes bounds a creator's own name for their game.
 const MaxTitleRunes = 60
@@ -261,30 +268,44 @@ func (p Pack) element(it Item) model.Element { return p.piece(it).Element(it.Nam
 type casting struct {
 	hero    CastItem
 	goodies []CastItem
-	hazard  CastItem
+	hazards []CastItem
 	mixed   bool // the creator recast it, so the world's own names don't fit
 }
 
 func (p Pack) casting(pick Pick) casting {
-	c := casting{hero: p.piece(p.Hero), hazard: p.piece(p.Hazard)}
+	c := casting{hero: p.piece(p.Hero)}
 	if h, ok := byRef[pick.Hero]; ok && h.Ref() != c.hero.Ref() {
 		c.hero, c.mixed = h, true
 	}
-	for _, ref := range pick.Catch {
-		if g, ok := byRef[ref]; ok {
-			c.goodies = append(c.goodies, g)
-			c.mixed = c.mixed || g.Dir != p.ID
-		}
+	c.goodies = pieces(pick.Catch)
+	for _, g := range c.goodies {
+		c.mixed = c.mixed || g.Dir != p.ID
 	}
 	if len(c.goodies) == 0 {
 		for _, g := range p.Goodies {
 			c.goodies = append(c.goodies, p.piece(g))
 		}
 	}
-	if h, ok := byRef[pick.Dodge]; ok && h.Ref() != c.hazard.Ref() {
-		c.hazard, c.mixed = h, true
+	own := p.piece(p.Hazard)
+	c.hazards = pieces(pick.Dodge)
+	for _, h := range c.hazards {
+		c.mixed = c.mixed || h.Ref() != own.Ref()
+	}
+	if len(c.hazards) == 0 {
+		c.hazards = []CastItem{own}
 	}
 	return c
+}
+
+// pieces are the pieces of art named, each once.
+func pieces(refs []string) []CastItem {
+	var out []CastItem
+	for i, ref := range refs {
+		if it, ok := byRef[ref]; ok && !slices.Contains(refs[:i], ref) {
+			out = append(out, it)
+		}
+	}
+	return out
 }
 
 // Elements is the cast for a pick, in role order: only the roles the way
@@ -302,7 +323,9 @@ func (p Pack) Elements(pick Pick) []model.Element {
 		}
 	}
 	if m.Hazards {
-		out = append(out, c.hazard.Element(c.hazard.Name))
+		for _, it := range c.hazards {
+			out = append(out, it.Element(it.Name))
+		}
 	}
 	if g.ID == recipe.GenreAdventure {
 		// Its places bring their own scenery, and friends to meet.
@@ -384,8 +407,7 @@ func Resolve(p Pick, genre string) (Pick, string, string) {
 	if len(p.Meet) > MaxMeet {
 		return p, genre, fmt.Sprintf("pick at most %d friends to meet", MaxMeet)
 	}
-	cast := append([][2]string{{"hero", p.Hero}, {"hazard", p.Dodge}}, pairs("goodie", p.Catch)...)
-	for _, c := range append(cast, pairs("hero", p.Meet)...) {
+	for _, c := range slices.Concat([][2]string{{"hero", p.Hero}}, pairs("hazard", p.Dodge), pairs("goodie", p.Catch), pairs("hero", p.Meet)) {
 		if it, ok := byRef[c[1]]; c[1] != "" && (!ok || it.Role != c[0]) {
 			return p, genre, fmt.Sprintf("there is no ready-made %s called %q", c[0], c[1])
 		}
@@ -393,7 +415,10 @@ func Resolve(p Pick, genre string) (Pick, string, string) {
 	if len(p.Catch) > recipe.MaxGoodies {
 		return p, genre, fmt.Sprintf("pick at most %d things to catch", recipe.MaxGoodies)
 	}
-	if p.Pack == "" && (p.Hero != "" || len(p.Catch) > 0 || p.Dodge != "") {
+	if len(p.Dodge) > recipe.MaxHazards {
+		return p, genre, fmt.Sprintf("pick at most %d things to dodge", recipe.MaxHazards)
+	}
+	if p.Pack == "" && (p.Hero != "" || len(p.Catch) > 0 || len(p.Dodge) > 0) {
 		p.Pack = packs[0].ID
 	}
 	if p.Pack != "" {
@@ -440,17 +465,24 @@ func pairs(role string, refs []string) [][2]string {
 	return out
 }
 
-// Spare is the ready-made art that fills a role the way to play needs and
-// the creator's own content leaves empty: what they picked for it, then
-// their world's, then a star and a rain cloud, which suit any game. The
-// hero is only named with a world, when none of their pictures is one.
+// Spare is the ready-made art that joins a creator's own content: what they
+// picked to catch and to dodge, all of it, and one thing for a role the way
+// to play needs and nothing fills, their world's or else a star and a rain
+// cloud, which suit any game. The hero is only named with a world, when none
+// of their pictures is one.
 func Spare(pick Pick) creative.Spare {
 	goodie, hazard := byRef["space/star"], byRef["garden/cloud"]
 	if p, ok := LookupPack(pick.Pack); ok {
 		c := p.casting(pick)
-		goodie, hazard = c.goodies[0], c.hazard
+		goodie, hazard = c.goodies[0], c.hazards[0]
 	}
 	spare := creative.Spare{Goodie: goodie.Element(goodie.Name), Hazard: hazard.Element(hazard.Name)}
+	for _, it := range pieces(pick.Catch) {
+		spare.Catch = append(spare.Catch, it.Element(it.Name))
+	}
+	for _, it := range pieces(pick.Dodge) {
+		spare.Dodge = append(spare.Dodge, it.Element(it.Name))
+	}
 	if p, ok := LookupPack(pick.Pack); ok {
 		hero := p.casting(pick).hero
 		spare.Hero = hero.Element(hero.Name)
@@ -490,7 +522,9 @@ func (s Specifier) Specify(_ context.Context, req creative.SpecRequest) (*model.
 		}
 	}
 	if m.Hazards {
-		r.Hazards = []recipe.Actor{actor(c.hazard, 0)}
+		for _, it := range c.hazards {
+			r.Hazards = append(r.Hazards, actor(it, 0))
+		}
 	}
 	doc := &model.DesignDoc{Elements: req.Elements, MusicMood: p.Mood, Recipe: r}
 	creative.PinFeel(doc, creative.Feel{Level: Default("level", m.ID), Length: Default("length", m.ID),
@@ -515,12 +549,12 @@ func (s Specifier) Specify(_ context.Context, req creative.SpecRequest) (*model.
 func (c casting) say(line string) string {
 	hero := recipe.Spoken(c.hero.Name)
 	return recipe.Voiced(strings.NewReplacer("{hero}", hero, "{goodies}", recipe.Plural(c.goodies[0].Name),
-		"{hazards}", recipe.Plural(c.hazard.Name)).Replace(line), hero)
+		"{hazards}", recipe.Plural(c.hazards[0].Name)).Replace(line), hero)
 }
 
 // mixedTitle names a game whose cast the creator put together.
 func mixedTitle(play string, c casting) string {
-	hero, goodie, hazard := titleCase(c.hero.Name), titleCase(c.goodies[0].Name), titleCase(c.hazard.Name)
+	hero, goodie, hazard := titleCase(c.hero.Name), titleCase(c.goodies[0].Name), titleCase(c.hazards[0].Name)
 	switch play {
 	case "catch":
 		return hero + "'s " + goodie + " Hunt"
